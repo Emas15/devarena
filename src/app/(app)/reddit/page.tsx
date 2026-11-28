@@ -4,8 +4,6 @@ import { INTEREST_SUBREDDITS } from "@/lib/constants";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
 import { getPersonalizedFeed } from "@/lib/feed";
 import { createClient } from "@/lib/supabase/server";
-import { MessageSquare } from "lucide-react";
-
 export const metadata = { title: "Reddit" };
 
 export default async function RedditPage() {
@@ -57,7 +55,7 @@ export default async function RedditPage() {
         items={items}
         topics={topics}
         searchPlaceholder="Search Reddit posts on DevArena…"
-        emptyIcon={MessageSquare}
+        emptyIcon="message"
         emptyTitle="No discussions matched"
         emptyDescription="Try another keyword, or wait for the next Reddit seed/sync."
       />

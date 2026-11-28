@@ -6,9 +6,17 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { PAGE_SEARCH_EVENT, type PageSearchDetail } from "@/lib/page-search";
 import type { ContentItem } from "@/lib/types";
-import type { LucideIcon } from "lucide-react";
-import { Search } from "lucide-react";
+import { BookOpen, MessageSquare, Search, Video } from "lucide-react";
 import { useEffect, useMemo, useState, useTransition } from "react";
+
+const EMPTY_ICONS = {
+  video: Video,
+  book: BookOpen,
+  message: MessageSquare,
+  search: Search,
+} as const;
+
+export type EmptyIconName = keyof typeof EMPTY_ICONS;
 
 function matchesTopic(item: ContentItem, topic: string) {
   const needle = topic.toLowerCase().replace(/-/g, " ");
@@ -44,7 +52,7 @@ export function FeedExplorer({
   items,
   topics,
   searchPlaceholder,
-  emptyIcon: EmptyIcon,
+  emptyIcon = "search",
   emptyTitle,
   emptyDescription,
   bookmarkedIds,
@@ -52,7 +60,7 @@ export function FeedExplorer({
   items: ContentItem[];
   topics: string[];
   searchPlaceholder: string;
-  emptyIcon: LucideIcon;
+  emptyIcon?: EmptyIconName;
   emptyTitle: string;
   emptyDescription: string;
   bookmarkedIds?: string[];
@@ -60,6 +68,7 @@ export function FeedExplorer({
   const [topic, setTopic] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [isPending, startTransition] = useTransition();
+  const EmptyIcon = EMPTY_ICONS[emptyIcon] ?? Search;
 
   useEffect(() => {
     function onPageSearch(event: Event) {
