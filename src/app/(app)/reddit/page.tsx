@@ -1,7 +1,5 @@
-import { FeedList } from "@/components/content/feed-actions";
-import { TopicChip } from "@/components/content/topic-chip";
+import { FeedExplorer } from "@/components/content/feed-explorer";
 import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { INTEREST_SUBREDDITS } from "@/lib/constants";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
 import { getPersonalizedFeed } from "@/lib/feed";
@@ -10,31 +8,16 @@ import { MessageSquare } from "lucide-react";
 
 export const metadata = { title: "Reddit" };
 
-export default async function RedditPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ sort?: string; community?: string }>;
-}) {
-  const params = await searchParams;
+export default async function RedditPage() {
   const { user } = await requireUser();
   const interests = await getUserInterestSlugs(user.id);
-  const sort =
-    (params.sort as "relevant" | "latest" | "trending" | "upvoted" | "discussed") || "relevant";
 
-  let items = await getPersonalizedFeed({
+  const items = await getPersonalizedFeed({
     userId: user.id,
     contentType: "reddit",
-    sort,
-    limit: 40,
+    sort: "latest",
+    limit: 48,
   });
-
-  if (params.community) {
-    items = items.filter(
-      (i) =>
-        String(i.engagement?.subreddit ?? "").toLowerCase() === params.community?.toLowerCase() ||
-        i.tags?.some((t) => t.toLowerCase().includes(params.community!.toLowerCase()))
-    );
-  }
 
   const recommended = [
     ...new Set(interests.flatMap((slug) => INTEREST_SUBREDDITS[slug] ?? []).slice(0, 12)),
@@ -43,8 +26,14 @@ export default async function RedditPage({
   const supabase = await createClient();
   const { data: followed } = await supabase
     .from("followed_communities")
-    .select("*")
+    .select("community_name")
     .eq("user_id", user.id);
+
+  // Treat subreddit names as quick filters via tags in FeedExplorer topics list.
+  const topics = [
+    ...interests.slice(0, 6),
+    ...recommended.map((sub) => sub),
+  ];
 
   return (
     <div className="space-y-6">
@@ -52,62 +41,26 @@ export default async function RedditPage({
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Reddit discussions</h1>
           <p className="mt-2 text-[color:var(--muted-foreground)]">
-            Communities matched to your interests. Engagement stats come from the Reddit API.
+            Communities matched to your interests. Search filters this page only.
           </p>
         </div>
-        <RefreshFeedButton />
+        <RefreshFeedButton sources={["reddit", "hackernews"]} />
       </div>
 
-      <section className="card-surface p-5">
-        <h2 className="font-semibold">Recommended communities</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {recommended.map((sub) => (
-            <TopicChip
-              key={sub}
-              label={`r/${sub}`}
-              href={`/reddit?community=${sub}`}
-              active={params.community === sub}
-            />
-          ))}
-        </div>
-        {(followed ?? []).length ? (
-          <p className="mt-3 text-xs text-[color:var(--muted-foreground)]">
-            Following: {(followed ?? []).map((f) => f.community_name).join(", ")}
-          </p>
-        ) : null}
-      </section>
+      {(followed ?? []).length ? (
+        <p className="text-xs text-[color:var(--muted-foreground)]">
+          Following: {(followed ?? []).map((f) => f.community_name).join(", ")}
+        </p>
+      ) : null}
 
-      <div className="flex flex-wrap gap-3 text-sm">
-        {[
-          ["relevant", "Most relevant"],
-          ["latest", "Latest"],
-          ["trending", "Trending"],
-          ["upvoted", "Most upvoted"],
-          ["discussed", "Most discussed"],
-        ].map(([key, label]) => (
-          <a
-            key={key}
-            href={`/reddit?sort=${key}${params.community ? `&community=${params.community}` : ""}`}
-            className={
-              sort === key
-                ? "font-medium text-[color:var(--accent)]"
-                : "text-[color:var(--muted-foreground)]"
-            }
-          >
-            {label}
-          </a>
-        ))}
-      </div>
-
-      {items.length ? (
-        <FeedList items={items} />
-      ) : (
-        <EmptyState
-          icon={MessageSquare}
-          title="No Reddit discussions yet"
-          description="Configure Reddit API credentials in .env.local, then refresh the feed."
-        />
-      )}
+      <FeedExplorer
+        items={items}
+        topics={topics}
+        searchPlaceholder="Search Reddit posts on DevArena…"
+        emptyIcon={MessageSquare}
+        emptyTitle="No discussions matched"
+        emptyDescription="Try another keyword, or wait for the next Reddit seed/sync."
+      />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import {
   getUserInterestSlugs,
   getUserLearningPreferenceSlugs,
 } from "@/lib/auth/session";
+import { CONTENT_FEED_COLUMNS } from "@/lib/feed-columns";
 import { rankContent } from "@/lib/recommendations/rank";
 import { createClient } from "@/lib/supabase/server";
 import type { ContentItem, ContentType } from "@/lib/types";
@@ -15,15 +16,16 @@ export async function getPersonalizedFeed(options: {
 }) {
   const supabase = await createClient();
   const limit = options.limit ?? 40;
-  const interests = await getUserInterestSlugs(options.userId);
-  const prefs = await getUserLearningPreferenceSlugs(options.userId);
+  const sort = options.sort ?? "relevant";
+  // Fetch a modest pool — large selects with body_html were freezing pages.
+  const pool = Math.min(Math.max(limit * 3, limit + 10), 60);
 
   let query = supabase
     .from("content_items")
-    .select("*")
+    .select(CONTENT_FEED_COLUMNS)
     .eq("is_active", true)
     .order("published_at", { ascending: false, nullsFirst: false })
-    .limit(120);
+    .limit(pool);
 
   if (options.contentType) {
     const types = Array.isArray(options.contentType)
@@ -36,26 +38,40 @@ export async function getPersonalizedFeed(options: {
     query = query.contains("topics", [options.topic]);
   }
 
-  const { data, error } = await query;
+  // Latest path: skip preference/history joins — biggest win for YouTube/Reddit pages.
+  if (sort === "latest") {
+    const { data, error } = await query;
+    if (error) throw error;
+    return ((data ?? []) as ContentItem[]).slice(0, limit);
+  }
+
+  const interests = await getUserInterestSlugs(options.userId);
+  const prefs = await getUserLearningPreferenceSlugs(options.userId);
+
+  const [{ data, error }, { data: history }, { data: feedback }, { data: sources }] =
+    await Promise.all([
+      query,
+      supabase
+        .from("reading_history")
+        .select("content_item_id")
+        .eq("user_id", options.userId)
+        .order("last_read_at", { ascending: false })
+        .limit(40),
+      supabase
+        .from("content_feedback")
+        .select("feedback_type, source_key, content_item_id")
+        .eq("user_id", options.userId)
+        .limit(100),
+      supabase.from("content_sources").select("key, quality_score"),
+    ]);
+
   if (error) throw error;
 
   const items = (data ?? []) as ContentItem[];
 
-  const [{ data: history }, { data: feedback }, { data: sources }] = await Promise.all([
-    supabase
-      .from("reading_history")
-      .select("content_item_id")
-      .eq("user_id", options.userId)
-      .order("last_read_at", { ascending: false })
-      .limit(50),
-    supabase
-      .from("content_feedback")
-      .select("feedback_type, source_key, content_item_id")
-      .eq("user_id", options.userId),
-    supabase.from("content_sources").select("key, quality_score"),
-  ]);
-
-  const recentIds = new Set((history ?? []).map((h) => h.content_item_id).filter(Boolean));
+  const recentIds = new Set(
+    (history ?? []).map((h) => h.content_item_id).filter(Boolean)
+  );
   const hiddenSources = new Set(
     (feedback ?? [])
       .filter((f) => f.feedback_type === "hide_source" && f.source_key)
@@ -84,15 +100,11 @@ export async function getPersonalizedFeed(options: {
     (sources ?? []).map((s) => [s.key, Number(s.quality_score) || 0.7])
   );
 
-  let filtered = items.filter(
+  const filtered = items.filter(
     (item) => !hiddenSources.has(item.source) && !notInterested.has(item.id)
   );
 
-  if (options.sort === "latest") {
-    return filtered.slice(0, limit);
-  }
-
-  if (options.sort === "upvoted") {
+  if (sort === "upvoted") {
     return [...filtered]
       .sort(
         (a, b) =>
@@ -102,7 +114,7 @@ export async function getPersonalizedFeed(options: {
       .slice(0, limit);
   }
 
-  if (options.sort === "discussed") {
+  if (sort === "discussed") {
     return [...filtered]
       .sort(
         (a, b) =>
@@ -112,7 +124,7 @@ export async function getPersonalizedFeed(options: {
       .slice(0, limit);
   }
 
-  if (options.sort === "trending") {
+  if (sort === "trending") {
     return [...filtered]
       .sort((a, b) => {
         const scoreA =
@@ -144,42 +156,29 @@ export async function searchAll(query: string, userId?: string) {
   const [contentRes, blogsRes, roadmapsRes] = await Promise.all([
     supabase
       .from("content_items")
-      .select("*")
+      .select(CONTENT_FEED_COLUMNS)
       .eq("is_active", true)
       .or(`title.ilike.%${q}%,description.ilike.%${q}%,author_name.ilike.%${q}%`)
       .order("published_at", { ascending: false })
-      .limit(30),
+      .limit(24),
     supabase
       .from("blogs")
-      .select("*, profiles(id, full_name, username, avatar_url)")
+      .select("id, title, slug, excerpt, cover_image_url, published_at, profiles(id, full_name, username, avatar_url)")
       .eq("status", "published")
       .or(`title.ilike.%${q}%,excerpt.ilike.%${q}%`)
-      .limit(20),
+      .limit(12),
     supabase
       .from("roadmaps")
-      .select("*")
+      .select("id, slug, title, summary, category, role_name, difficulty, estimated_months")
       .eq("is_published", true)
       .or(`title.ilike.%${q}%,role_name.ilike.%${q}%,summary.ilike.%${q}%`)
-      .limit(20),
+      .limit(12),
   ]);
 
-  let content = (contentRes.data ?? []) as ContentItem[];
-  if (userId && content.length) {
-    try {
-      content = await getPersonalizedFeed({
-        userId,
-        limit: 30,
-      }).then((ranked) => {
-        const ids = new Set(content.map((c) => c.id));
-        return ranked.filter((c) => ids.has(c.id));
-      });
-    } catch {
-      // fall through with unranked
-    }
-  }
+  void userId;
 
   return {
-    content,
+    content: (contentRes.data ?? []) as ContentItem[],
     blogs: blogsRes.data ?? [],
     roadmaps: roadmapsRes.data ?? [],
   };
