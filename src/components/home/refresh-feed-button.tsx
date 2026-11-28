@@ -45,7 +45,16 @@ export function RefreshFeedButton({
             const err = (data.results as Array<{ error?: string }> | undefined)?.[0]
               ?.error;
             if (upserted > 0) return { source, upserted, note: `${source}+${upserted}` };
-            if (err) return { source, upserted: 0, note: `${source}: blocked` };
+            if (err) {
+              const lower = err.toLowerCase();
+              const label =
+                lower.includes("403") || lower.includes("blocked")
+                  ? "blocked"
+                  : lower.includes("timeout") || lower.includes("aborted")
+                    ? "slow"
+                    : "unavailable";
+              return { source, upserted: 0, note: `${source}: ${label}` };
+            }
             return { source, upserted: 0, note: `${source}+0` };
           } catch {
             return { source, upserted: 0, note: `${source}: timeout` };

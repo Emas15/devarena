@@ -73,29 +73,43 @@ function mapArticle(article: DevToArticle, slugs: string[]): NormalizedContent {
   });
 }
 
+async function fetchTag(tag: string): Promise<DevToArticle[]> {
+  const res = await fetch(
+    `https://dev.to/api/articles?per_page=20&tag=${encodeURIComponent(tag)}`,
+    { headers: { Accept: "application/json" }, next: { revalidate: 0 } },
+  );
+  if (!res.ok) throw new Error(`devto:${tag} HTTP ${res.status}`);
+  const articles = (await res.json()) as DevToArticle[];
+  return Array.isArray(articles) ? articles : [];
+}
+
 export const devtoAdapter: ContentAdapter = {
   key: "devto",
 
   async fetch(interestSlugs) {
     const slugs = resolveSlugs(interestSlugs);
-    const tags = tagsFromInterestKeywords(slugs).slice(0, 10);
+    // Fewer tags + parallel batches — avoids the client 25s abort.
+    const tags = tagsFromInterestKeywords(slugs).slice(0, 6);
     const items: NormalizedContent[] = [];
     const errors: string[] = [];
     const seen = new Set<number>();
 
-    for (const tag of tags) {
-      try {
-        const res = await fetch(
-          `https://dev.to/api/articles?per_page=30&tag=${encodeURIComponent(tag)}`,
-          { headers: { Accept: "application/json" }, next: { revalidate: 0 } },
-        );
-        if (!res.ok) {
-          errors.push(`devto:${tag} HTTP ${res.status}`);
+    const batchSize = 3;
+    for (let i = 0; i < tags.length; i += batchSize) {
+      const batch = tags.slice(i, i + batchSize);
+      const settled = await Promise.allSettled(batch.map((tag) => fetchTag(tag)));
+      for (let j = 0; j < settled.length; j += 1) {
+        const outcome = settled[j]!;
+        const tag = batch[j]!;
+        if (outcome.status === "rejected") {
+          errors.push(
+            outcome.reason instanceof Error
+              ? outcome.reason.message
+              : `devto:${tag} failed`,
+          );
           continue;
         }
-        const articles = (await res.json()) as DevToArticle[];
-        if (!Array.isArray(articles)) continue;
-        for (const article of articles) {
+        for (const article of outcome.value) {
           if (!article?.id || !article.title || !(article.url || article.canonical_url)) {
             continue;
           }
@@ -103,8 +117,6 @@ export const devtoAdapter: ContentAdapter = {
           seen.add(article.id);
           items.push(mapArticle(article, slugs));
         }
-      } catch (e) {
-        errors.push(e instanceof Error ? e.message : "devto fetch failed");
       }
     }
 
