@@ -1,34 +1,22 @@
-import { FeedList } from "@/components/content/feed-actions";
-import { TopicChip } from "@/components/content/topic-chip";
+import { FeedExplorer } from "@/components/content/feed-explorer";
 import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
 import { getPersonalizedFeed } from "@/lib/feed";
-import { recordActivity } from "@/lib/gamification";
 import { Video } from "lucide-react";
 
 export const metadata = { title: "YouTube" };
 
-export default async function YouTubePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ topic?: string }>;
-}) {
-  const params = await searchParams;
+export default async function YouTubePage() {
   const { user } = await requireUser();
   const interests = await getUserInterestSlugs(user.id);
 
+  // One slim fetch — topic/search filter client-side (chip clicks stay instant).
   const items = await getPersonalizedFeed({
     userId: user.id,
     contentType: "youtube",
-    topic: params.topic,
     sort: "latest",
-    limit: 24,
+    limit: 48,
   });
-
-  if (items.length) {
-    await recordActivity(user.id, "discover_video", 2, { count: items.length });
-  }
 
   return (
     <div className="space-y-6">
@@ -39,30 +27,17 @@ export default async function YouTubePage({
             Educational videos matched to your interests. Clicking opens YouTube.
           </p>
         </div>
-        <RefreshFeedButton />
+        <RefreshFeedButton sources={["youtube"]} />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <TopicChip label="All" href="/youtube" active={!params.topic} />
-        {interests.map((slug) => (
-          <TopicChip
-            key={slug}
-            label={slug.replace(/-/g, " ")}
-            href={`/youtube?topic=${slug}`}
-            active={params.topic === slug}
-          />
-        ))}
-      </div>
-
-      {items.length ? (
-        <FeedList items={items} />
-      ) : (
-        <EmptyState
-          icon={Video}
-          title="No videos yet"
-          description="Add YOUTUBE_API_KEY to .env.local and refresh the feed."
-        />
-      )}
+      <FeedExplorer
+        items={items}
+        topics={interests}
+        searchPlaceholder="Search YouTube videos on DevArena…"
+        emptyIcon={Video}
+        emptyTitle="No videos matched"
+        emptyDescription="Try another keyword, or refresh the YouTube feed."
+      />
     </div>
   );
 }

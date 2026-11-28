@@ -5,30 +5,60 @@ import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function RefreshFeedButton() {
+type Source = "youtube" | "hackernews" | "medium" | "devto" | "reddit" | "hashnode";
+
+const DEFAULT_SOURCES: Source[] = ["youtube", "hackernews", "medium", "devto"];
+
+export function RefreshFeedButton({
+  sources = DEFAULT_SOURCES,
+}: {
+  sources?: Source[];
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   async function refresh() {
     setLoading(true);
-    setMessage(null);
+    setMessage("Updating…");
+    let total = 0;
+    const notes: string[] = [];
+
     try {
-      const res = await fetch("/api/sync", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Sync failed");
-      const parts = (data.results as Array<{ source: string; upserted: number; error?: string }> | undefined)
-        ?.filter((r) => r.upserted > 0 || r.error)
-        .map((r) =>
-          r.error && !r.upserted ? `${r.source}: ${r.error}` : `${r.source}+${r.upserted}`
-        )
-        .slice(0, 4);
-      setMessage(
-        data.message ||
-          (parts?.length
-            ? `Updated ${data.upserted ?? 0} · ${parts.join(" · ")}`
-            : `Updated ${data.upserted ?? 0} items`)
+      // Parallel, but capped — keeps UI responsive vs one giant sync.
+      const results = await Promise.all(
+        sources.map(async (source) => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 20_000);
+          try {
+            const res = await fetch("/api/sync", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ source }),
+              signal: controller.signal,
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) return { source, upserted: 0, note: `${source}: failed` };
+            const upserted = Number(data.upserted ?? 0);
+            const err = (data.results as Array<{ error?: string }> | undefined)?.[0]
+              ?.error;
+            if (upserted > 0) return { source, upserted, note: `${source}+${upserted}` };
+            if (err) return { source, upserted: 0, note: `${source}: blocked` };
+            return { source, upserted: 0, note: `${source}+0` };
+          } catch {
+            return { source, upserted: 0, note: `${source}: timeout` };
+          } finally {
+            clearTimeout(timer);
+          }
+        })
       );
+
+      for (const r of results) {
+        total += r.upserted;
+        notes.push(r.note);
+      }
+
+      setMessage(`Updated ${total} · ${notes.slice(0, 4).join(" · ")}`);
       router.refresh();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Sync failed");
@@ -38,12 +68,14 @@ export function RefreshFeedButton() {
   }
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <Button variant="outline" onClick={refresh} disabled={loading}>
         <RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
         {loading ? "Refreshing…" : "Refresh feed"}
       </Button>
-      {message ? <span className="text-xs text-[color:var(--muted-foreground)]">{message}</span> : null}
+      {message ? (
+        <span className="max-w-md text-xs text-[color:var(--muted-foreground)]">{message}</span>
+      ) : null}
     </div>
   );
 }
