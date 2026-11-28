@@ -150,16 +150,36 @@ async function fetchListingPublic(
 
   // RSS often still works when JSON is blocked from cloud IPs.
   const rssUrl = `https://www.reddit.com/r/${encodeURIComponent(subreddit)}/${sort}/.rss?limit=25`;
-  const rssRes = await fetch(rssUrl, {
-    headers: { "User-Agent": userAgent(), Accept: "application/rss+xml,application/xml,text/xml,*/*" },
-    next: { revalidate: 0 },
-  });
-  if (!rssRes.ok) {
-    throw new Error(`r/${subreddit}/${sort} HTTP ${lastStatus || rssRes.status}`);
+  const rssAttempts = [
+    rssUrl,
+    // Proxy fallback — Vercel/datacenter IPs frequently get Reddit 403.
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(rssUrl)}`,
+  ];
+
+  let lastRssStatus = 0;
+  for (const url of rssAttempts) {
+    try {
+      const rssRes = await fetch(url, {
+        headers: {
+          "User-Agent": userAgent(),
+          Accept: "application/rss+xml,application/xml,text/xml,*/*",
+        },
+        next: { revalidate: 0 },
+      });
+      lastRssStatus = rssRes.status;
+      if (!rssRes.ok) continue;
+      const xml = await rssRes.text();
+      if (!xml.includes("<entry") && !xml.includes("<item")) continue;
+      const parsed = parseRedditRss(xml, subreddit);
+      if (parsed.length) return parsed;
+    } catch {
+      // try next
+    }
   }
 
-  const xml = await rssRes.text();
-  return parseRedditRss(xml, subreddit);
+  throw new Error(
+    `r/${subreddit}/${sort} HTTP ${lastStatus || lastRssStatus || 403}`,
+  );
 }
 
 function parseRedditRss(xml: string, subreddit: string): RedditChild[] {
@@ -294,14 +314,29 @@ export const redditAdapter: ContentAdapter = {
       const errors: string[] = [];
       const seen = new Set<string>();
 
-      // Cap work so Hobby cron (60s) can finish without keys.
-      const limitedSubs = subreddits.slice(0, 8);
-      for (const sub of limitedSubs) {
-        try {
-          const children = token
-            ? await fetchListingOAuth(token, sub, "hot")
-            : await fetchListingPublic(sub, "hot");
-          for (const child of children) {
+      // Cap + parallel — interactive refresh must finish under ~25–50s.
+      const limitedSubs = subreddits.slice(0, 6);
+      const batchSize = 3;
+      for (let i = 0; i < limitedSubs.length; i += batchSize) {
+        const batch = limitedSubs.slice(i, i + batchSize);
+        const settled = await Promise.allSettled(
+          batch.map(async (sub) => {
+            const children = token
+              ? await fetchListingOAuth(token, sub, "hot")
+              : await fetchListingPublic(sub, "hot");
+            return { sub, children };
+          }),
+        );
+        for (const outcome of settled) {
+          if (outcome.status === "rejected") {
+            errors.push(
+              outcome.reason instanceof Error
+                ? outcome.reason.message
+                : String(outcome.reason),
+            );
+            continue;
+          }
+          for (const child of outcome.value.children) {
             const mapped = mapPost(child, slugs);
             if (!mapped) continue;
             const key = mapped.externalId || mapped.originalUrl;
@@ -309,10 +344,6 @@ export const redditAdapter: ContentAdapter = {
             seen.add(key);
             items.push(mapped);
           }
-        } catch (e) {
-          errors.push(
-            `r/${sub}/hot: ${e instanceof Error ? e.message : String(e)}`,
-          );
         }
       }
 
