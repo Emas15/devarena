@@ -6,16 +6,51 @@ import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/ui/relative-time";
 import type { ContentItem } from "@/lib/types";
 import { cn, truncate } from "@/lib/utils";
+import { SOURCE_LABELS } from "@/lib/constants";
 import {
   Bookmark,
+  BookOpen,
   ExternalLink,
   EyeOff,
   MessageCircle,
+  Newspaper,
   ThumbsUp,
+  Video,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+
+const THUMB_PLACEHOLDERS: Record<string, { tint: string; Icon: typeof BookOpen }> = {
+  hackernews: {
+    tint: "from-amber-500/25 via-orange-500/10 to-[color:var(--muted)]",
+    Icon: Newspaper,
+  },
+  medium: {
+    tint: "from-emerald-500/25 via-teal-500/10 to-[color:var(--muted)]",
+    Icon: BookOpen,
+  },
+  devto: {
+    tint: "from-sky-500/25 via-cyan-500/10 to-[color:var(--muted)]",
+    Icon: BookOpen,
+  },
+  hashnode: {
+    tint: "from-blue-500/25 via-indigo-500/10 to-[color:var(--muted)]",
+    Icon: BookOpen,
+  },
+  reddit: {
+    tint: "from-red-500/25 via-rose-500/10 to-[color:var(--muted)]",
+    Icon: MessageCircle,
+  },
+  youtube: {
+    tint: "from-rose-500/30 via-red-500/10 to-[color:var(--muted)]",
+    Icon: Video,
+  },
+  substack: {
+    tint: "from-orange-500/25 via-amber-500/10 to-[color:var(--muted)]",
+    Icon: Newspaper,
+  },
+};
 
 function CardLink({
   href,
@@ -69,6 +104,13 @@ export function ContentCard({
   const upvotes = item.engagement?.score ?? item.engagement?.ups;
   const comments = item.engagement?.num_comments ?? item.engagement?.comments;
   const duration = item.engagement?.duration;
+  const placeholder =
+    THUMB_PLACEHOLDERS[item.source] ?? {
+      tint: "from-[color:var(--accent)]/20 via-[color:var(--muted)] to-[color:var(--muted)]",
+      Icon: BookOpen,
+    };
+  const PlaceholderIcon = placeholder.Icon;
+  const sourceLabel = SOURCE_LABELS[item.source] ?? item.source;
 
   return (
     <article
@@ -78,12 +120,12 @@ export function ContentCard({
       )}
     >
       <div className="flex flex-col sm:flex-row gap-0">
-        {item.thumbnail_url ? (
-          <CardLink
-            href={target}
-            external={isExternal}
-            className="relative sm:w-44 h-40 sm:h-auto shrink-0 overflow-hidden bg-[color:var(--muted)] block"
-          >
+        <CardLink
+          href={target}
+          external={isExternal}
+          className="relative block h-40 shrink-0 overflow-hidden bg-[color:var(--muted)] sm:h-auto sm:w-44 sm:min-h-[9.5rem]"
+        >
+          {item.thumbnail_url ? (
             <Image
               src={item.thumbnail_url}
               alt=""
@@ -92,8 +134,21 @@ export function ContentCard({
               sizes="176px"
               unoptimized
             />
-          </CardLink>
-        ) : null}
+          ) : (
+            <div
+              className={cn(
+                "absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br px-3 text-center",
+                placeholder.tint,
+              )}
+              aria-hidden
+            >
+              <PlaceholderIcon className="h-7 w-7 text-[color:var(--foreground)]/55 transition-transform duration-500 group-hover:scale-110" />
+              <span className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--muted-foreground)]">
+                {sourceLabel}
+              </span>
+            </div>
+          )}
+        </CardLink>
 
         <div className="flex flex-1 flex-col p-4 sm:p-5">
           <div className="flex items-center gap-2 flex-wrap">
