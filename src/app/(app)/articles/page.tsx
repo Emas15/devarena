@@ -3,8 +3,6 @@ import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
 import { getPersonalizedFeed } from "@/lib/feed";
 import { createClient } from "@/lib/supabase/server";
-import { BookOpen } from "lucide-react";
-
 export const metadata = { title: "Blogs & Articles" };
 
 export default async function ArticlesPage() {
@@ -39,7 +37,7 @@ export default async function ArticlesPage() {
         items={items}
         topics={interests}
         searchPlaceholder="Search articles on DevArena…"
-        emptyIcon={BookOpen}
+        emptyIcon="book"
         emptyTitle="No articles matched"
         emptyDescription="Try another keyword, or refresh the feed."
         bookmarkedIds={

@@ -2,8 +2,6 @@ import { FeedExplorer } from "@/components/content/feed-explorer";
 import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
 import { getPersonalizedFeed } from "@/lib/feed";
-import { Video } from "lucide-react";
-
 export const metadata = { title: "YouTube" };
 
 export default async function YouTubePage() {
@@ -34,7 +32,7 @@ export default async function YouTubePage() {
         items={items}
         topics={interests}
         searchPlaceholder="Search YouTube videos on DevArena…"
-        emptyIcon={Video}
+        emptyIcon="video"
         emptyTitle="No videos matched"
         emptyDescription="Try another keyword, or refresh the YouTube feed."
       />
