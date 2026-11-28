@@ -36,10 +36,9 @@ export default async function ArticlesPage() {
       <FeedExplorer
         items={items}
         topics={interests}
-        searchPlaceholder="Search articles on DevArena…"
         emptyIcon="book"
         emptyTitle="No articles matched"
-        emptyDescription="Try another keyword, or refresh the feed."
+        emptyDescription="Try another keyword in the header search, or refresh the feed."
         bookmarkedIds={
           (bookmarksRes.data ?? [])
             .map((b) => b.content_item_id)

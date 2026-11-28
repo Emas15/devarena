@@ -54,10 +54,9 @@ export default async function RedditPage() {
       <FeedExplorer
         items={items}
         topics={topics}
-        searchPlaceholder="Search Reddit posts on DevArena…"
         emptyIcon="message"
         emptyTitle="No discussions matched"
-        emptyDescription="Try another keyword, or wait for the next Reddit seed/sync."
+        emptyDescription="Try another keyword in the header search, or wait for the next Reddit seed/sync."
       />
     </div>
   );

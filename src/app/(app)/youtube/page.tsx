@@ -31,10 +31,9 @@ export default async function YouTubePage() {
       <FeedExplorer
         items={items}
         topics={interests}
-        searchPlaceholder="Search YouTube videos on DevArena…"
         emptyIcon="video"
         emptyTitle="No videos matched"
-        emptyDescription="Try another keyword, or refresh the YouTube feed."
+        emptyDescription="Try another keyword in the header search, or refresh the feed."
       />
     </div>
   );

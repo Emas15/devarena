@@ -77,7 +77,8 @@ function collectQueries(slugs: string[]): string[] {
     }
   }
 
-  return queries.slice(0, 12);
+  // Cap queries — sequential Google calls blow past the refresh timeout.
+  return queries.slice(0, 6);
 }
 
 function collectChannelIds(slugs: string[]): string[] {
@@ -230,9 +231,26 @@ export const youtubeAdapter: ContentAdapter = {
 
     if (apiKey) {
       const queries = collectQueries(slugs);
-      for (const query of queries) {
-        try {
-          const results = await searchYouTube(apiKey, query);
+      // Parallel batches keep interactive refresh under the client abort window.
+      const batchSize = 3;
+      for (let i = 0; i < queries.length; i += batchSize) {
+        const batch = queries.slice(i, i + batchSize);
+        const settled = await Promise.allSettled(
+          batch.map(async (query) => {
+            const results = await searchYouTube(apiKey, query);
+            return { query, results };
+          }),
+        );
+        for (const outcome of settled) {
+          if (outcome.status === "rejected") {
+            errors.push(
+              outcome.reason instanceof Error
+                ? outcome.reason.message
+                : String(outcome.reason),
+            );
+            continue;
+          }
+          const { query, results } = outcome.value;
           for (const item of results) {
             const mapped = mapVideo(item, slugs, query);
             if (!mapped?.externalId) continue;
@@ -240,10 +258,6 @@ export const youtubeAdapter: ContentAdapter = {
             seen.add(mapped.externalId);
             items.push(mapped);
           }
-        } catch (e) {
-          errors.push(
-            `"${query}": ${e instanceof Error ? e.message : String(e)}`,
-          );
         }
       }
     } else {
