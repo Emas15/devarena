@@ -3,7 +3,6 @@
 import { FeedList } from "@/components/content/feed-actions";
 import { TopicChip } from "@/components/content/topic-chip";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
 import { PAGE_SEARCH_EVENT, type PageSearchDetail } from "@/lib/page-search";
 import type { ContentItem } from "@/lib/types";
 import { BookOpen, MessageSquare, Search, Video } from "lucide-react";
@@ -51,7 +50,6 @@ function matchesQuery(item: ContentItem, q: string) {
 export function FeedExplorer({
   items,
   topics,
-  searchPlaceholder,
   emptyIcon = "search",
   emptyTitle,
   emptyDescription,
@@ -59,7 +57,6 @@ export function FeedExplorer({
 }: {
   items: ContentItem[];
   topics: string[];
-  searchPlaceholder: string;
   emptyIcon?: EmptyIconName;
   emptyTitle: string;
   emptyDescription: string;
@@ -92,20 +89,6 @@ export function FeedExplorer({
 
   return (
     <div className="space-y-4">
-      <form className="relative max-w-xl" onSubmit={(e) => e.preventDefault()}>
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--muted-foreground)]" />
-        <Input
-          value={q}
-          onChange={(e) => {
-            const value = e.target.value;
-            startTransition(() => setQ(value));
-          }}
-          placeholder={searchPlaceholder}
-          className="pl-9"
-          aria-label={searchPlaceholder}
-        />
-      </form>
-
       <div className="flex flex-wrap gap-2">
         <TopicChip
           label="All"

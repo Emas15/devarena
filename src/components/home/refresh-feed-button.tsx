@@ -29,7 +29,9 @@ export function RefreshFeedButton({
       const results = await Promise.all(
         sources.map(async (source) => {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 20_000);
+          // YouTube can need ~30–45s on Hobby; keep under function maxDuration (60s).
+          const abortMs = source === "youtube" ? 50_000 : 25_000;
+          const timer = setTimeout(() => controller.abort(), abortMs);
           try {
             const res = await fetch("/api/sync", {
               method: "POST",
