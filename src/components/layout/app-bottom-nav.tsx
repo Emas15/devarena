@@ -69,25 +69,27 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
         <button
           type="button"
           aria-label="Close more menu"
-          className="fixed inset-0 z-40 bg-[color:var(--ink)]/35 backdrop-blur-[2px]"
+          className="fixed inset-0 z-40 bg-[color:var(--ink)]/45 backdrop-blur-[2px]"
           onClick={() => setMoreOpen(false)}
         />
       ) : null}
 
       {moreOpen ? (
-        <div className="fixed inset-x-0 bottom-[5.5rem] z-50 mx-auto w-[min(28rem,calc(100%-1.5rem))] rounded-[1.35rem] glass-panel p-3 shadow-lift animate-arena-in">
-          <div className="mb-2 flex items-center justify-between px-2">
+        <div className="fixed inset-x-0 bottom-[5.75rem] z-50 mx-auto w-[min(28rem,calc(100%-1.25rem))] overflow-hidden rounded-[1.25rem] ink-panel shadow-lift animate-arena-in">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-semibold">
+              <p className="truncate font-display text-sm font-bold uppercase tracking-tight text-[color:var(--panel-ink-fg)]">
                 {userName || "Learner"}
               </p>
-              <p className="text-xs text-[color:var(--muted-foreground)]">More</p>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[color:var(--accent)]">
+                More
+              </p>
             </div>
             <div className="flex items-center gap-1">
               <ThemeToggle />
               <button
                 type="button"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl hover:bg-[color:var(--muted)]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[color:var(--panel-ink-fg)] hover:bg-white/10"
                 onClick={() => setMoreOpen(false)}
                 aria-label="Close"
               >
@@ -95,7 +97,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-1">
+          <div className="grid grid-cols-2 gap-1 p-2">
             {secondary.map((item) => {
               const Icon = ICONS[item.icon as keyof typeof ICONS];
               const active =
@@ -106,10 +108,10 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                   href={item.href}
                   prefetch
                   className={cn(
-                    "flex min-h-11 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+                    "flex min-h-11 items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors",
                     active
-                      ? "bg-[color:var(--accent-soft)] text-[color:var(--accent)]"
-                      : "text-[color:var(--muted-foreground)] hover:bg-[color:var(--muted)] hover:text-[color:var(--foreground)]",
+                      ? "bg-[color:var(--accent)] text-[color:var(--accent-foreground)]"
+                      : "text-[color:var(--panel-ink-fg)]/80 hover:bg-white/10",
                   )}
                 >
                   {Icon ? <Icon className="h-4 w-4 shrink-0" /> : null}
@@ -121,10 +123,8 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
         </div>
       ) : null}
 
-      <nav
-        className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2"
-      >
-        <div className="mx-auto flex h-[4.35rem] max-w-3xl items-stretch justify-between gap-0.5 rounded-[1.5rem] border border-[color:var(--border)] glass-panel px-1.5 shadow-lift sm:px-2">
+      <nav className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+        <div className="mx-auto flex h-[4.5rem] max-w-3xl items-stretch gap-0.5 rounded-[1.35rem] ink-panel px-1.5 shadow-lift sm:px-2">
           {primary.map((item) => {
             const Icon = ICONS[item.icon as keyof typeof ICONS];
             const active =
@@ -135,33 +135,35 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                 href={item.href}
                 prefetch
                 className={cn(
-                  "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[10px] font-medium transition-all sm:text-[11px]",
+                  "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[9px] font-bold uppercase tracking-wide transition-all sm:text-[10px]",
                   active
-                    ? "text-[color:var(--accent)]"
-                    : "text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]",
+                    ? "text-[color:var(--accent-foreground)]"
+                    : "text-[color:var(--panel-ink-fg)]/55 hover:text-[color:var(--panel-ink-fg)]",
                 )}
               >
                 <span
                   className={cn(
-                    "flex h-9 w-9 items-center justify-center rounded-xl transition-transform duration-200",
+                    "flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-200",
                     active
-                      ? "scale-105 bg-[color:var(--accent-soft)] shadow-soft"
-                      : "scale-100",
+                      ? "scale-105 bg-[color:var(--accent)] shadow-soft"
+                      : "",
                   )}
                 >
                   {Icon ? (
                     <Icon
-                      className="h-[1.15rem] w-[1.15rem]"
-                      strokeWidth={active ? 2.35 : 1.85}
+                      className={cn(
+                        "h-[1.1rem] w-[1.1rem]",
+                        active
+                          ? "text-[color:var(--accent-foreground)]"
+                          : "text-[color:var(--panel-ink-fg)]/70",
+                      )}
+                      strokeWidth={active ? 2.4 : 1.9}
                     />
                   ) : null}
                 </span>
                 <span className="max-w-full truncate">
                   {item.label.split(" & ")[0]}
                 </span>
-                {active ? (
-                  <span className="absolute bottom-1 h-1 w-1 rounded-full signal-gradient-bg" />
-                ) : null}
               </Link>
             );
           })}
@@ -169,29 +171,29 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
             type="button"
             onClick={() => setMoreOpen((v) => !v)}
             className={cn(
-              "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[10px] font-medium transition-all sm:text-[11px]",
+              "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[9px] font-bold uppercase tracking-wide transition-all sm:text-[10px]",
               moreOpen || moreActive
-                ? "text-[color:var(--accent)]"
-                : "text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]",
+                ? "text-[color:var(--accent-foreground)]"
+                : "text-[color:var(--panel-ink-fg)]/55 hover:text-[color:var(--panel-ink-fg)]",
             )}
           >
             <span
               className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-xl transition-transform duration-200",
-                moreOpen || moreActive
-                  ? "scale-105 bg-[color:var(--accent-soft)]"
-                  : "",
+                "flex h-9 w-9 items-center justify-center rounded-xl transition-all",
+                moreOpen || moreActive ? "bg-[color:var(--accent)]" : "",
               )}
             >
               <MoreHorizontal
-                className="h-[1.15rem] w-[1.15rem]"
-                strokeWidth={moreOpen || moreActive ? 2.35 : 1.85}
+                className={cn(
+                  "h-[1.1rem] w-[1.1rem]",
+                  moreOpen || moreActive
+                    ? "text-[color:var(--accent-foreground)]"
+                    : "text-[color:var(--panel-ink-fg)]/70",
+                )}
+                strokeWidth={moreOpen || moreActive ? 2.4 : 1.9}
               />
             </span>
             <span>More</span>
-            {moreOpen || moreActive ? (
-              <span className="absolute bottom-1 h-1 w-1 rounded-full signal-gradient-bg" />
-            ) : null}
           </button>
         </div>
       </nav>

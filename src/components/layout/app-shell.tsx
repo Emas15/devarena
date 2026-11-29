@@ -17,21 +17,22 @@ export function AppShell({
   return (
     <div className="relative flex min-h-screen flex-col">
       {demoMode ? (
-        <div className="signal-gradient-bg px-4 py-2 text-center text-sm font-medium text-white">
-          Preview mode — no Supabase. Click Refresh feed to pull live content.
+        <div className="signal-gradient-bg px-4 py-2 text-center text-sm font-bold uppercase tracking-wide text-[color:var(--accent-foreground)]">
+          Preview mode — Refresh feed to pull live content
         </div>
       ) : null}
 
-      <header className="sticky top-0 z-30 border-b border-[color:var(--border)] glass-panel">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-3 sm:h-16 sm:gap-4 sm:px-6">
-          <BrandLogo href="/home" size="sm" className="shrink-0" />
+      <header className="sticky top-0 z-30 border-b border-[color:var(--border)] ink-panel">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-3 sm:h-[4.25rem] sm:gap-5 sm:px-6">
+          <BrandLogo href="/home" size="sm" inverted className="shrink-0" />
           <div className="min-w-0 flex-1">
             <GlobalSearch />
           </div>
         </div>
+        <div className="h-1 w-full signal-gradient-bg" />
       </header>
 
-      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-3 py-5 pb-32 sm:px-6 sm:py-8 sm:pb-36">
+      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-3 py-6 pb-36 sm:px-6 sm:py-10 sm:pb-40">
         {children}
       </main>
 

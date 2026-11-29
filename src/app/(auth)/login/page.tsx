@@ -11,27 +11,45 @@ export default async function LoginPage({
   const params = await searchParams;
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute left-1/2 top-0 h-[40vh] w-[70vw] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--accent)_20%,transparent),transparent_70%)] blur-2xl" />
-      </div>
-      <div className="w-full max-w-md glass-panel rounded-[var(--radius-panel)] p-8 animate-arena-in">
-        <BrandLogo href="/" size="md" animate className="mb-8" />
-        <h1 className="font-display text-2xl font-bold tracking-tight">
-          Welcome back
-        </h1>
-        <p className="mt-2 text-sm text-[color:var(--muted-foreground)]">
-          Use email/password now, or Google once OAuth is enabled.
-        </p>
-        {params.error ? (
-          <p className="mt-4 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-[color:var(--danger)]">
-            {params.error === "config"
-              ? "Supabase is not configured. Add credentials to .env.local."
-              : "Authentication failed. Please try again."}
+    <div className="relative flex min-h-screen">
+      <div className="relative hidden w-[42%] flex-col justify-between ink-panel p-10 lg:flex">
+        <BrandLogo href="/" size="md" inverted animate />
+        <div>
+          <h1 className="font-display text-5xl font-bold uppercase leading-[0.95] tracking-[-0.04em] text-[color:var(--panel-ink-fg)]">
+            Back in
+            <br />
+            <span className="text-[color:var(--accent)]">the arena</span>
+          </h1>
+          <p className="mt-5 max-w-sm text-[color:var(--panel-ink-fg)]/65">
+            Your personalized engineering signal is waiting.
           </p>
-        ) : null}
-        <div className="mt-8">
-          <LoginForm nextPath={params.next || "/home"} />
+        </div>
+        <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[color:var(--accent)]">
+          DevArena · Lumen
+        </p>
+      </div>
+
+      <div className="relative flex flex-1 items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md animate-arena-in">
+          <div className="mb-8 lg:hidden">
+            <BrandLogo href="/" size="md" animate />
+          </div>
+          <h2 className="font-display text-3xl font-bold uppercase tracking-tight">
+            Sign in
+          </h2>
+          <p className="mt-2 text-sm text-[color:var(--muted-foreground)]">
+            Email/password now — Google when OAuth is enabled.
+          </p>
+          {params.error ? (
+            <p className="mt-4 border-2 border-[color:var(--danger)]/40 bg-red-500/10 px-3 py-2 text-sm text-[color:var(--danger)]">
+              {params.error === "config"
+                ? "Supabase is not configured. Add credentials to .env.local."
+                : "Authentication failed. Please try again."}
+            </p>
+          ) : null}
+          <div className="mt-8">
+            <LoginForm nextPath={params.next || "/home"} />
+          </div>
         </div>
       </div>
     </div>

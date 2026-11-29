@@ -8,15 +8,15 @@ import { FormEvent, useEffect, useState, useTransition } from "react";
 
 function scopeFor(pathname: string) {
   if (pathname.startsWith("/youtube")) {
-    return { hint: "Search YouTube on this page…", local: true as const };
+    return { hint: "Search YouTube…", local: true as const };
   }
   if (pathname.startsWith("/reddit")) {
-    return { hint: "Search Reddit on this page…", local: true as const };
+    return { hint: "Search Reddit…", local: true as const };
   }
   if (pathname.startsWith("/articles")) {
-    return { hint: "Search articles on this page…", local: true as const };
+    return { hint: "Search articles…", local: true as const };
   }
-  return { hint: "Search DevArena…", local: false as const };
+  return { hint: "Search the arena…", local: false as const };
 }
 
 export function GlobalSearch() {
@@ -26,7 +26,6 @@ export function GlobalSearch() {
   const [, startTransition] = useTransition();
   const scoped = scopeFor(pathname);
 
-  // Clear header box when switching sections so it doesn't look "stuck".
   useEffect(() => {
     setQ("");
   }, [pathname]);
@@ -48,7 +47,7 @@ export function GlobalSearch() {
 
   return (
     <form onSubmit={onSubmit} className="relative w-full max-w-xl">
-      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--muted-foreground)]" />
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--panel-ink-fg)]/45" />
       <Input
         value={q}
         onChange={(e) => {
@@ -59,7 +58,7 @@ export function GlobalSearch() {
           }
         }}
         placeholder={scoped.hint}
-        className="h-11 rounded-full border-[color:var(--border)] pl-10 pr-4"
+        className="h-11 rounded-md border-white/15 bg-white/10 pl-10 pr-4 text-[color:var(--panel-ink-fg)] placeholder:text-[color:var(--panel-ink-fg)]/40 focus:bg-white/15"
         aria-label="Search"
       />
     </form>

@@ -66,7 +66,7 @@ export default async function HomePage({
     ]);
 
   const bookmarkedIds = (bookmarksRes.data ?? [])
-    .map((b) => b.content_item_id)
+    .map((b: { content_item_id: string | null }) => b.content_item_id)
     .filter(Boolean) as string[];
 
   const firstName = profile?.full_name?.split(" ")[0] || "there";
@@ -79,59 +79,67 @@ export default async function HomePage({
     videos.length < 2;
 
   return (
-    <div className="space-y-8 sm:space-y-10">
+    <div className="space-y-10 sm:space-y-14">
       <AutoInterestSync thinFeed={thinFeed} />
 
-      <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="animate-fade-up">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
-            Signal Arena
-          </p>
-          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            Good to see you,{" "}
-            <span className="signal-gradient-text">{firstName}</span>
-          </h1>
-          <p className="mt-2 text-sm text-[color:var(--muted-foreground)] sm:text-base">
-            Your feed is tuned to {interests.slice(0, 3).join(", ") || "your interests"}
-            {interests.length > 3 ? ` and ${interests.length - 3} more` : ""}.
-          </p>
-        </div>
-        <RefreshFeedButton />
-      </section>
-
-      {profile?.show_gamification !== false && stats.data ? (
-        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {(
-            [
-              { label: "XP", value: stats.data.xp, ember: true },
-              { label: "Streak", value: `${stats.data.current_streak}d`, ember: false },
-              { label: "Articles read", value: stats.data.articles_read, ember: false },
-              { label: "Topics done", value: stats.data.topics_completed, ember: false },
-            ] as const
-          ).map((stat) => (
-            <div key={stat.label} className="card-surface px-4 py-3.5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--muted-foreground)]">
-                {stat.label}
+      {/* Ink hero band — unmistakably different from old SaaS header */}
+      <section className="animate-arena-in overflow-hidden rounded-[1.25rem] ink-panel">
+        <div className="relative px-5 py-8 sm:px-8 sm:py-10">
+          <div className="pointer-events-none absolute -right-10 top-0 h-40 w-40 rounded-full bg-[color:var(--accent)]/30 blur-2xl animate-signal-pulse" />
+          <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.28em] text-[color:var(--accent)]">
+                Live lane
               </p>
-              <p
-                className={
-                  stat.ember
-                    ? "mt-1 font-display text-xl font-bold text-[color:var(--ember)] sm:text-2xl"
-                    : "mt-1 font-display text-xl font-bold sm:text-2xl"
-                }
-              >
-                {stat.value}
+              <h1 className="mt-3 font-display text-4xl font-bold uppercase leading-[0.95] tracking-[-0.04em] text-[color:var(--panel-ink-fg)] sm:text-5xl md:text-6xl">
+                Hey {firstName}
+              </h1>
+              <p className="mt-4 max-w-xl text-sm text-[color:var(--panel-ink-fg)]/65 sm:text-base">
+                Tuned to{" "}
+                <span className="text-[color:var(--accent)]">
+                  {interests.slice(0, 3).map((s) => s.replace(/-/g, " ")).join(" · ") ||
+                    "your interests"}
+                </span>
+                {interests.length > 3 ? ` +${interests.length - 3}` : ""}.
               </p>
             </div>
-          ))}
-        </section>
-      ) : null}
+            <RefreshFeedButton />
+          </div>
+
+          {profile?.show_gamification !== false && stats.data ? (
+            <div className="relative mt-8 flex flex-wrap gap-x-8 gap-y-4 border-t border-white/10 pt-6">
+              {(
+                [
+                  { label: "XP", value: stats.data.xp },
+                  { label: "Streak", value: `${stats.data.current_streak}d` },
+                  { label: "Read", value: stats.data.articles_read },
+                  { label: "Topics", value: stats.data.topics_completed },
+                ] as const
+              ).map((stat) => (
+                <div key={stat.label}>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--accent)]">
+                    {stat.label}
+                  </p>
+                  <p className="mt-1 font-display text-2xl font-bold text-[color:var(--panel-ink-fg)] sm:text-3xl">
+                    {stat.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </section>
 
       <section>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-semibold">Your topics</h2>
-          <Link href="/settings?edit=onboarding" className="text-sm font-medium text-[color:var(--accent)]">
-            Edit interests
+        <div className="mb-4 flex items-end justify-between gap-3 border-b-2 border-[color:var(--ink)] pb-3">
+          <h2 className="font-display text-xl font-bold uppercase tracking-tight sm:text-2xl">
+            Your topics
+          </h2>
+          <Link
+            href="/settings?edit=onboarding"
+            className="text-xs font-bold uppercase tracking-wide text-[color:var(--accent-2)] dark:text-[color:var(--accent)]"
+          >
+            Edit
           </Link>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -146,80 +154,116 @@ export default async function HomePage({
       </section>
 
       {failedSources.length ? (
-        <div className="rounded-xl border border-[color:var(--warning)]/40 bg-amber-500/5 px-4 py-3 text-sm">
-          Some sources could not be updated:{" "}
-          {failedSources.map((s) => s.key).join(", ")}. Showing the latest available content.
+        <div className="border-2 border-[color:var(--warning)]/50 bg-[color:var(--ember)]/10 px-4 py-3 text-sm font-medium">
+          Sources lagging:{" "}
+          {(failedSources as Array<{ key: string }>).map((s) => s.key).join(", ")}. Showing
+          latest available.
         </div>
       ) : null}
 
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-semibold">Blogs & articles for you</h2>
-          <Link href="/articles" className="text-sm text-[color:var(--accent)]">
+      <section className="space-y-1">
+        <div className="mb-2 flex items-end justify-between gap-3 border-b-2 border-[color:var(--ink)] pb-3">
+          <h2 className="font-display text-xl font-bold uppercase tracking-tight sm:text-2xl">
+            Articles
+          </h2>
+          <Link
+            href="/articles"
+            className="text-xs font-bold uppercase tracking-wide text-[color:var(--accent-2)] dark:text-[color:var(--accent)]"
+          >
             View all
           </Link>
         </div>
-        <HomeFeedSection
-          items={rankedArticles}
-          bookmarkedIds={bookmarkedIds}
-          emptyIcon="book"
-          emptyTitle="No articles yet"
-          emptyDescription="Hit Refresh feed to pull DEV, Medium, HN, and more."
-        />
+        <div className="overflow-hidden rounded-[var(--radius-panel)] border border-[color:var(--border)] bg-[color:var(--card)]">
+          <HomeFeedSection
+            items={rankedArticles}
+            bookmarkedIds={bookmarkedIds}
+            emptyIcon="book"
+            emptyTitle="No articles yet"
+            emptyDescription="Hit Refresh feed to pull DEV, Medium, HN, and more."
+          />
+        </div>
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-semibold">Reddit discussions</h2>
-            <Link href="/reddit" className="text-sm text-[color:var(--accent)]">
-              View all
+      <div className="grid gap-10 lg:grid-cols-2">
+        <section className="space-y-1">
+          <div className="mb-2 flex items-end justify-between gap-3 border-b-2 border-[color:var(--ink)] pb-3">
+            <h2 className="font-display text-xl font-bold uppercase tracking-tight">
+              Reddit
+            </h2>
+            <Link
+              href="/reddit"
+              className="text-xs font-bold uppercase tracking-wide text-[color:var(--accent-2)] dark:text-[color:var(--accent)]"
+            >
+              All
             </Link>
           </div>
-          <HomeFeedSection
-            items={reddit}
-            bookmarkedIds={bookmarkedIds}
-            emptyIcon="inbox"
-            emptyTitle="No Reddit posts yet"
-            emptyDescription="Refresh feed after Reddit sync."
-          />
+          <div className="overflow-hidden rounded-[var(--radius-panel)] border border-[color:var(--border)] bg-[color:var(--card)]">
+            <HomeFeedSection
+              items={reddit}
+              bookmarkedIds={bookmarkedIds}
+              emptyIcon="inbox"
+              emptyTitle="No Reddit posts yet"
+              emptyDescription="Refresh feed after Reddit sync."
+            />
+          </div>
         </section>
 
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-semibold">Videos</h2>
-            <Link href="/youtube" className="text-sm text-[color:var(--accent)]">
-              View all
+        <section className="space-y-1">
+          <div className="mb-2 flex items-end justify-between gap-3 border-b-2 border-[color:var(--ink)] pb-3">
+            <h2 className="font-display text-xl font-bold uppercase tracking-tight">
+              Videos
+            </h2>
+            <Link
+              href="/youtube"
+              className="text-xs font-bold uppercase tracking-wide text-[color:var(--accent-2)] dark:text-[color:var(--accent)]"
+            >
+              All
             </Link>
           </div>
-          <HomeFeedSection
-            items={videos}
-            bookmarkedIds={bookmarkedIds}
-            emptyIcon="video"
-            emptyTitle="No videos yet"
-            emptyDescription="Refresh feed to pull YouTube."
-          />
+          <div className="overflow-hidden rounded-[var(--radius-panel)] border border-[color:var(--border)] bg-[color:var(--card)]">
+            <HomeFeedSection
+              items={videos}
+              bookmarkedIds={bookmarkedIds}
+              emptyIcon="video"
+              emptyTitle="No videos yet"
+              emptyDescription="Refresh feed to pull YouTube."
+            />
+          </div>
         </section>
       </div>
 
       <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-semibold">Career roadmaps</h2>
-          <Link href="/roadmaps" className="text-sm text-[color:var(--accent)]">
-            Browse all
+        <div className="flex items-end justify-between gap-3 border-b-2 border-[color:var(--ink)] pb-3">
+          <h2 className="font-display text-xl font-bold uppercase tracking-tight sm:text-2xl">
+            Roadmaps
+          </h2>
+          <Link
+            href="/roadmaps"
+            className="text-xs font-bold uppercase tracking-wide text-[color:var(--accent-2)] dark:text-[color:var(--accent)]"
+          >
+            Browse
           </Link>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          {(roadmaps.data ?? []).map((roadmap) => (
+          {(roadmaps.data ?? []).map((roadmap: {
+            id: string;
+            slug: string;
+            title: string;
+            summary: string | null;
+          }) => (
             <a
               key={roadmap.id}
               href={`/roadmaps/${encodeURIComponent(String(roadmap.slug))}`}
-              className="card-surface block p-5 transition-colors hover:border-[color:var(--accent)]/40"
+              className="group block border-2 border-[color:var(--border)] bg-[color:var(--card)] p-5 transition-all hover:-translate-y-0.5 hover:border-[color:var(--ink)] hover:shadow-lift"
             >
               <div className="flex items-start gap-3">
-                <Map className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--accent)]" />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md signal-gradient-bg">
+                  <Map className="h-4 w-4 text-[color:var(--accent-foreground)]" />
+                </span>
                 <div className="min-w-0">
-                  <h3 className="font-semibold">{roadmap.title}</h3>
+                  <h3 className="font-display font-bold uppercase tracking-tight">
+                    {roadmap.title}
+                  </h3>
                   <p className="mt-1 text-sm text-[color:var(--muted-foreground)] line-clamp-2">
                     {roadmap.summary}
                   </p>

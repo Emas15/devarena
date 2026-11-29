@@ -96,12 +96,12 @@ export function RefreshFeedButton({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button variant="outline" onClick={refresh} disabled={loading}>
+      <Button variant="primary" onClick={refresh} disabled={loading}>
         <RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
         {loading ? "Refreshing…" : "Refresh feed"}
       </Button>
       {message ? (
-        <span className="max-w-md text-xs text-[color:var(--muted-foreground)]">
+        <span className="max-w-md text-xs text-[color:var(--panel-ink-fg)]/70 dark:text-[color:var(--muted-foreground)]">
           {message}
         </span>
       ) : null}
