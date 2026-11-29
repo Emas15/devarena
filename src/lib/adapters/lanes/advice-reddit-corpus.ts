@@ -1,3 +1,5 @@
+import { INTEREST_KEYWORDS } from "@/lib/constants";
+
 /**
  * Curated Advice Reddit corpus used when live Reddit is blocked from cloud IPs.
  * Links open real Reddit search/hot pages (not fake stub posts).
@@ -9,6 +11,8 @@ export type AdviceRedditSeed = {
   blurb: string;
   /** Query fragment for /search — keeps the click landing on real threads. */
   q: string;
+  /** Optional interest slugs this thread is most relevant for. */
+  interests?: string[];
 };
 
 export const ADVICE_REDDIT_CORPUS: AdviceRedditSeed[] = [
@@ -59,6 +63,12 @@ export const ADVICE_REDDIT_CORPUS: AdviceRedditSeed[] = [
     title: "Should I become a frontend, backend, or full-stack engineer?",
     blurb: "Role comparison threads for people choosing a first specialization.",
     q: "frontend vs backend vs fullstack career",
+    interests: [
+      "frontend-development",
+      "backend-development",
+      "full-stack-development",
+      "web-development",
+    ],
   },
   {
     sub: "cscareerquestions",
@@ -113,6 +123,13 @@ export const ADVICE_REDDIT_CORPUS: AdviceRedditSeed[] = [
     title: "How to get good at SQL for data / backend roles",
     blurb: "Practice plans and project ideas that show SQL skill beyond basic SELECT.",
     q: "how to get good at SQL for data engineering",
+    interests: [
+      "data-engineering",
+      "data-science",
+      "data-analytics",
+      "backend-development",
+      "database-systems",
+    ],
   },
   {
     sub: "learnprogramming",
@@ -161,6 +178,12 @@ export const ADVICE_REDDIT_CORPUS: AdviceRedditSeed[] = [
     title: "Switching into data engineering / platform — is it worth it?",
     blurb: "Career switch discussions across specialties with tradeoffs spelled out.",
     q: "switching into data engineering career",
+    interests: [
+      "data-engineering",
+      "platform-engineering",
+      "devops",
+      "cloud-computing",
+    ],
   },
   {
     sub: "ITCareerQuestions",
@@ -179,6 +202,12 @@ export const ADVICE_REDDIT_CORPUS: AdviceRedditSeed[] = [
     title: "Cybersecurity beginner roadmap and career advice",
     blurb: "Entry paths into security: skills, labs, and first roles.",
     q: "cybersecurity beginner roadmap career",
+    interests: [
+      "cybersecurity",
+      "application-security",
+      "ethical-hacking",
+      "penetration-testing",
+    ],
   },
   {
     sub: "csMajors",
@@ -227,6 +256,45 @@ export const ADVICE_REDDIT_CORPUS: AdviceRedditSeed[] = [
     title: "Data engineer vs data scientist — which path for beginners?",
     blurb: "Role clarity, skill overlap, and how to choose based on strengths.",
     q: "data engineer vs data scientist beginners",
+    interests: [
+      "data-engineering",
+      "data-science",
+      "machine-learning",
+      "data-analytics",
+    ],
+  },
+  {
+    sub: "cscareerquestions",
+    title: "Frontend developer roadmap — what actually gets you hired?",
+    blurb: "React/JS portfolio advice and what hiring managers scan for in juniors.",
+    q: "frontend developer roadmap hired",
+    interests: ["frontend-development", "web-development", "full-stack-development"],
+  },
+  {
+    sub: "cscareerquestions",
+    title: "DevOps / cloud career path for beginners",
+    blurb: "Linux, CI/CD, cloud certs — realistic first-job paths into platform work.",
+    q: "devops cloud career path beginners",
+    interests: ["devops", "cloud-computing", "aws", "platform-engineering"],
+  },
+  {
+    sub: "cscareerquestions",
+    title: "Machine learning engineer — how to start without a PhD",
+    blurb: "Practical ML career advice: projects, math depth, and junior titles.",
+    q: "machine learning engineer start without PhD",
+    interests: [
+      "machine-learning",
+      "artificial-intelligence",
+      "ai-engineering",
+      "data-science",
+    ],
+  },
+  {
+    sub: "learnprogramming",
+    title: "Backend developer learning path (APIs, DBs, system design basics)",
+    blurb: "What to learn after a language so you can ship backend services.",
+    q: "backend developer learning path APIs databases",
+    interests: ["backend-development", "database-systems", "system-design"],
   },
 ];
 
@@ -238,4 +306,44 @@ export function adviceRedditSearchUrl(seed: AdviceRedditSeed): string {
     t: "year",
   });
   return `https://www.reddit.com/r/${seed.sub}/search/?${params.toString()}`;
+}
+
+function corpusFit(seed: AdviceRedditSeed, interestSlugs: string[]): number {
+  if (!interestSlugs.length) return 1;
+  let score = 0;
+  const hay = `${seed.title} ${seed.blurb} ${seed.q}`.toLowerCase();
+  for (const slug of interestSlugs) {
+    if (seed.interests?.includes(slug)) score += 5;
+    const phrase = slug.replace(/-/g, " ");
+    if (hay.includes(phrase)) score += 3;
+    for (const kw of (INTEREST_KEYWORDS[slug] ?? []).slice(0, 4)) {
+      if (hay.includes(kw.toLowerCase())) score += 1.5;
+    }
+  }
+  // General career threads still get a baseline so the feed isn't tiny.
+  if (!seed.interests?.length) score += 1.2;
+  return score;
+}
+
+/** Personalize curated Reddit Advice by the user's interests. */
+export function pickAdviceRedditCorpus(
+  interestSlugs: string[] = [],
+  limit = 28,
+): AdviceRedditSeed[] {
+  const ranked = [...ADVICE_REDDIT_CORPUS]
+    .map((seed, index) => ({
+      seed,
+      index,
+      score: corpusFit(seed, interestSlugs),
+    }))
+    .sort((a, b) => b.score - a.score || a.index - b.index);
+
+  const matched = ranked.filter((r) => r.score >= 2);
+  const general = ranked.filter((r) => r.score < 2);
+  const picked = [
+    ...matched,
+    ...general.slice(0, Math.max(6, Math.ceil(limit * 0.25))),
+  ].slice(0, limit);
+
+  return picked.map((r) => r.seed);
 }
