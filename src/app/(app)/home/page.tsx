@@ -92,13 +92,13 @@ export default async function HomePage({
           <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="font-mono text-[10px] font-medium uppercase tracking-[0.28em] text-[color:var(--accent)]">
-                Personalized tech-learning dashboard
+                Live lane
               </p>
               <h1 className="mt-3 font-display text-4xl font-bold uppercase leading-[0.95] tracking-[-0.04em] text-[color:var(--panel-ink-fg)] sm:text-5xl md:text-6xl">
                 Hey {firstName}
               </h1>
               <p className="mt-4 max-w-xl text-sm text-[color:var(--panel-ink-fg)]/65 sm:text-base">
-                Feeds and roadmaps tuned to{" "}
+                Tuned to{" "}
                 <span className="text-[color:var(--accent)]">
                   {interests.slice(0, 3).map((s) => s.replace(/-/g, " ")).join(" · ") ||
                     "your interests"}

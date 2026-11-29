@@ -10,7 +10,6 @@ import {
   tagsFromInterestKeywords,
   withDefaults,
 } from "@/lib/adapters/base";
-import { canonicalizeUrl } from "@/lib/utils";
 
 type MediumItem = {
   title?: string;
@@ -109,11 +108,8 @@ export const mediumAdapter: ContentAdapter = {
           const mapped = mapItem(entry, slugs);
           if (!mapped) continue;
           if (!keepInterestMatched(mapped, slugs)) continue;
-          const dedupeKey =
-            canonicalizeUrl(mapped.externalId || mapped.originalUrl) ||
-            canonicalizeUrl(mapped.originalUrl);
-          if (seen.has(dedupeKey)) continue;
-          seen.add(dedupeKey);
+          if (seen.has(mapped.originalUrl)) continue;
+          seen.add(mapped.originalUrl);
           items.push(mapped);
         }
       } catch (e) {

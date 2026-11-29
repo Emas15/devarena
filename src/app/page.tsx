@@ -31,7 +31,7 @@ export default function LandingPage() {
         <div className="animate-fade-up max-w-4xl">
           <BrandLogo href={null} size="lg" animate inverted className="mb-10" />
           <p className="mb-4 font-mono text-xs font-medium uppercase tracking-[0.28em] text-[color:var(--accent)]">
-            Personalized tech-learning dashboard
+            Knowledge · Signal · Career
           </p>
           <h1 className="font-display text-5xl font-bold uppercase leading-[0.92] tracking-[-0.05em] text-[color:var(--panel-ink-fg)] sm:text-7xl md:text-8xl">
             Enter the
@@ -39,8 +39,8 @@ export default function LandingPage() {
             <span className="text-[color:var(--accent)]">arena</span>
           </h1>
           <p className="mt-6 max-w-lg text-base text-[color:var(--panel-ink-fg)]/70 sm:text-lg">
-            {APP_TAGLINE} — matched articles, discussions, videos, and career
-            roadmaps ranked for the path you choose, not a generic firehose.
+            {APP_TAGLINE}. Articles, discussions, videos, and roadmaps ranked
+            for the path you choose — not a generic firehose.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <Link href="/login">
