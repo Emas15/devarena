@@ -7,7 +7,7 @@ import { filterItemsByTopic, scoreInterestChip } from "@/lib/interest-match";
 import { PAGE_SEARCH_EVENT, type PageSearchDetail } from "@/lib/page-search";
 import type { ContentItem } from "@/lib/types";
 import { BookOpen, MessageSquare, Search, Video } from "lucide-react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 
 const EMPTY_ICONS = {
@@ -95,7 +95,6 @@ export function FeedExplorer({
 }: {
   items: ContentItem[];
   topics: string[];
-  /** Optional second chip row (e.g. Reddit communities). */
   communityTopics?: string[];
   initialTopic?: string | null;
   emptyIcon?: EmptyIconName;
@@ -105,19 +104,15 @@ export function FeedExplorer({
   bookmarkedIds?: string[];
 }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const urlTopic = searchParams.get("topic");
-  const [topic, setTopic] = useState<string | null>(
-    urlTopic || initialTopic || null,
-  );
+  // Avoid useSearchParams — it suspends and blanks the feed during client nav.
+  const [topic, setTopic] = useState<string | null>(initialTopic || null);
   const [q, setQ] = useState("");
   const [isPending, startTransition] = useTransition();
   const EmptyIcon = EMPTY_ICONS[emptyIcon] ?? Search;
 
   useEffect(() => {
-    const next = urlTopic || initialTopic || null;
-    setTopic(next);
-  }, [urlTopic, initialTopic]);
+    setTopic(initialTopic || null);
+  }, [initialTopic]);
 
   useEffect(() => {
     function onPageSearch(event: Event) {
@@ -145,10 +140,8 @@ export function FeedExplorer({
 
   function selectTopic(next: string | null) {
     startTransition(() => setTopic(next));
-    // Update the URL without a server round-trip — chips filter client-side.
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams();
     if (next) params.set("topic", next);
-    else params.delete("topic");
     const qs = params.toString();
     const href = qs ? `${pathname}?${qs}` : pathname;
     window.history.replaceState(window.history.state, "", href);
