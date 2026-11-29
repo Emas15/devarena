@@ -55,8 +55,8 @@ function resolveSlugs(interestSlugs: string[]): string[] {
     : Object.keys(INTEREST_YOUTUBE_QUERIES);
 }
 
-function collectQueries(slugs: string[]): string[] {
-  const queries: string[] = [];
+function collectQueries(slugs: string[]): Array<{ query: string; slug: string }> {
+  const out: Array<{ query: string; slug: string }> = [];
   const seen = new Set<string>();
 
   for (const slug of slugs) {
@@ -64,22 +64,21 @@ function collectQueries(slugs: string[]): string[] {
       const key = q.toLowerCase().trim();
       if (!key || seen.has(key)) continue;
       seen.add(key);
-      queries.push(q);
+      out.push({ query: q, slug });
     }
   }
 
-  if (queries.length === 0) {
+  if (out.length === 0) {
     for (const slug of slugs) {
       const q = `${slug.replace(/-/g, " ")} programming tutorial`;
       if (!seen.has(q)) {
         seen.add(q);
-        queries.push(q);
+        out.push({ query: q, slug });
       }
     }
   }
 
-  // Cap queries — sequential Google calls blow past the refresh timeout.
-  return queries.slice(0, 6);
+  return out.slice(0, 6);
 }
 
 function collectChannelIds(slugs: string[]): string[] {
@@ -89,10 +88,9 @@ function collectChannelIds(slugs: string[]): string[] {
       set.add(id);
     }
   }
-  // Only add broad channels when the user has no mapped interest channels.
   if (set.size === 0) {
-    set.add("UC8butISFwT-Wl7EV0hUK0BQ"); // freeCodeCamp
-    set.add("UCsBjURrPoezykLs9EqgamOA"); // Fireship
+    set.add("UC8butISFwT-Wl7EV0hUK0BQ");
+    set.add("UCsBjURrPoezykLs9EqgamOA");
   }
   return [...set].slice(0, 10);
 }
@@ -101,10 +99,19 @@ function mapVideo(
   item: YouTubeSearchItem,
   slugs: string[],
   query: string,
+  querySlug?: string,
 ): NormalizedContent | null {
   const videoId = item.id?.videoId;
   const snippet = item.snippet;
   if (!videoId || !snippet?.title) return null;
+
+  const inferred = inferTopics(
+    [snippet.title, snippet.description, snippet.channelTitle, query],
+    slugs.length ? slugs : Object.keys(INTEREST_KEYWORDS),
+  );
+  const topics = querySlug
+    ? [querySlug, ...inferred.filter((t) => t !== querySlug)].slice(0, 5)
+    : inferred;
 
   const mapped = withDefaults({
     externalId: videoId,
@@ -126,10 +133,7 @@ function mapVideo(
       ? new Date(snippet.publishedAt).toISOString()
       : undefined,
     accessStatus: "public",
-    topics: inferTopics(
-      [snippet.title, snippet.description, snippet.channelTitle],
-      slugs.length ? slugs : Object.keys(INTEREST_KEYWORDS),
-    ),
+    topics,
     tags: [query],
   });
   mapped.readingTimeMinutes = undefined;
@@ -157,6 +161,16 @@ function mapRssItem(
     item.media?.thumbnail?.[0]?.$?.url ||
     `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
 
+  const inferred = inferTopics(
+    [item.title, item.contentSnippet, item.author],
+    slugs.length ? slugs : Object.keys(INTEREST_KEYWORDS),
+  );
+  // Prefer user interest when channel was mapped for those interests.
+  const topics =
+    inferred.length > 0
+      ? inferred
+      : slugs.slice(0, 2);
+
   const mapped = withDefaults({
     externalId: videoId,
     title: item.title,
@@ -170,10 +184,7 @@ function mapRssItem(
     thumbnailUrl: thumb,
     publishedAt: item.pubDate ? new Date(item.pubDate).toISOString() : undefined,
     accessStatus: "public",
-    topics: inferTopics(
-      [item.title, item.contentSnippet, item.author],
-      slugs.length ? slugs : Object.keys(INTEREST_KEYWORDS),
-    ),
+    topics,
     tags: ["channel-rss"],
   });
   mapped.readingTimeMinutes = undefined;
@@ -222,6 +233,41 @@ async function fetchChannelRss(
   return out;
 }
 
+async function fetchViaRss(
+  slugs: string[],
+  seen: Set<string>,
+  items: NormalizedContent[],
+  errors: string[],
+) {
+  const channels = collectChannelIds(slugs).slice(0, 8);
+  for (const channelId of channels) {
+    try {
+      const videos = await fetchChannelRss(channelId, slugs);
+      for (const mapped of videos) {
+        if (!mapped.externalId || seen.has(mapped.externalId)) continue;
+        // Channel already mapped to interest — keep unless totally off-topic.
+        const ok =
+          keepInterestMatched(mapped, slugs) ||
+          (mapped.topics?.some((t) => slugs.includes(t)) ?? false);
+        if (!ok && mapped.topics?.length) continue;
+        // If topics empty but from interest channel, stamp first slug.
+        if (!mapped.topics?.length && slugs[0]) {
+          mapped.topics = [slugs[0]!];
+        }
+        seen.add(mapped.externalId);
+        items.push(mapped);
+      }
+    } catch (e) {
+      errors.push(
+        `channel ${channelId}: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
+  }
+  if (channels.length === 0 && items.length === 0) {
+    errors.push("No INTEREST_YOUTUBE_CHANNELS mapped for selected interests.");
+  }
+}
+
 export const youtubeAdapter: ContentAdapter = {
   key: "youtube",
 
@@ -234,14 +280,13 @@ export const youtubeAdapter: ContentAdapter = {
 
     if (apiKey) {
       const queries = collectQueries(slugs);
-      // Parallel batches keep interactive refresh under the client abort window.
       const batchSize = 3;
       for (let i = 0; i < queries.length; i += batchSize) {
         const batch = queries.slice(i, i + batchSize);
         const settled = await Promise.allSettled(
-          batch.map(async (query) => {
+          batch.map(async ({ query, slug }) => {
             const results = await searchYouTube(apiKey, query);
-            return { query, results };
+            return { query, slug, results };
           }),
         );
         for (const outcome of settled) {
@@ -253,40 +298,27 @@ export const youtubeAdapter: ContentAdapter = {
             );
             continue;
           }
-          const { query, results } = outcome.value;
+          const { query, slug, results } = outcome.value;
           for (const item of results) {
-            const mapped = mapVideo(item, slugs, query);
+            // Interest-targeted search — keep results; stamp the query slug.
+            const mapped = mapVideo(item, slugs, query, slug);
             if (!mapped?.externalId) continue;
-            if (!keepInterestMatched(mapped, slugs)) continue;
             if (seen.has(mapped.externalId)) continue;
             seen.add(mapped.externalId);
             items.push(mapped);
           }
         }
       }
-    } else {
-      // RSS fallback — limit channels so cron stays under Hobby timeout.
-      const channels = collectChannelIds(slugs).slice(0, 8);
-      for (const channelId of channels) {
-        try {
-          const videos = await fetchChannelRss(channelId, slugs);
-          for (const mapped of videos) {
-            if (!mapped.externalId || seen.has(mapped.externalId)) continue;
-            if (!keepInterestMatched(mapped, slugs)) continue;
-            seen.add(mapped.externalId);
-            items.push(mapped);
-          }
-        } catch (e) {
-          errors.push(
-            `channel ${channelId}: ${e instanceof Error ? e.message : String(e)}`,
-          );
-        }
+    }
+
+    // No key, API failures, or empty after filter → RSS fallback.
+    if (items.length === 0) {
+      if (apiKey && errors.length) {
+        errors.push("Falling back to YouTube channel RSS");
+      } else if (!apiKey) {
+        errors.push("YOUTUBE_API_KEY missing — using channel RSS");
       }
-      if (channels.length === 0 && items.length === 0) {
-        errors.push(
-          "No INTEREST_YOUTUBE_CHANNELS mapped for selected interests.",
-        );
-      }
+      await fetchViaRss(slugs, seen, items, errors);
     }
 
     return {
@@ -294,8 +326,8 @@ export const youtubeAdapter: ContentAdapter = {
       error:
         items.length === 0 && errors.length
           ? errors.slice(0, 3).join("; ")
-          : errors.length
-            ? errors.slice(0, 2).join("; ")
+          : items.length === 0
+            ? "No YouTube videos matched interests"
             : undefined,
     };
   },
