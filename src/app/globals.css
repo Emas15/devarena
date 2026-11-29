@@ -248,6 +248,34 @@
     animation: signal-pulse 2.6s ease-in-out infinite;
   }
 
+  .animate-journey-bob {
+    animation: journey-bob 2.2s ease-in-out infinite;
+  }
+
+  .animate-journey-walk {
+    animation: journey-walk 0.42s ease-in-out infinite;
+  }
+
+  @keyframes journey-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+
+  @keyframes journey-walk {
+    0%,
+    100% {
+      transform: translateY(0) rotate(-4deg);
+    }
+    50% {
+      transform: translateY(-7px) rotate(4deg);
+    }
+  }
+
   .animate-hero-drift {
     animation: hero-drift 16s ease-in-out infinite alternate;
   }
@@ -553,7 +581,9 @@
 
   .animate-signal-pulse,
   .animate-hero-drift,
-  .animate-shimmer {
+  .animate-shimmer,
+  .animate-journey-bob,
+  .animate-journey-walk {
     animation: none !important;
   }
 
