@@ -34,8 +34,15 @@ export function scoreInterestChip(item: ContentItem, topic: string): number {
   const keywords = INTEREST_KEYWORDS[slug] ?? [];
   for (const kw of keywords) {
     const k = kw.toLowerCase();
-    // Skip ultra-generic single tokens that collide across tags.
-    if (!k.includes(" ") && k.length < 7) continue;
+    // Skip ultra-generic single tokens (ai, api, ml) that collide across tags.
+    if (!k.includes(" ") && k.length < 4) continue;
+    if (!k.includes(" ") && k.length < 7) {
+      // Prefer exact topic/tag hits for short tokens over bare substring.
+      const exactTag = (item.tags ?? []).some((t) => t.toLowerCase() === k);
+      const exactTopic = (item.topics ?? []).some((t) => t.toLowerCase() === k);
+      if (exactTag || exactTopic) score += 1.6;
+      continue;
+    }
     if (hay.includes(k)) score += k.includes(" ") ? 2.5 : 1.4;
   }
 

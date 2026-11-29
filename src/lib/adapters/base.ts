@@ -130,6 +130,27 @@ export function textMatchesInterests(
   );
 }
 
+/**
+ * Keep ingest rows that clearly match the requested interests.
+ * Prefer non-empty inferred topics; fall back to keyword haystack match.
+ */
+export function keepInterestMatched(
+  item: Pick<NormalizedContent, "title" | "description" | "bodyPreview" | "topics" | "tags">,
+  interestSlugs: string[],
+): boolean {
+  if (interestSlugs.length === 0) return true;
+  if (item.topics?.some((t) => interestSlugs.includes(t))) return true;
+  const hay = [item.title, item.description, item.bodyPreview, ...(item.tags ?? [])]
+    .filter(Boolean)
+    .join(" ");
+  return textMatchesInterests(hay, interestSlugs);
+}
+
+/** All interest slugs from the onboarding catalog (for cron rotation). */
+export function allCatalogInterestSlugs(): string[] {
+  return Object.keys(INTEREST_KEYWORDS);
+}
+
 export function withDefaults(partial: NormalizedContent): NormalizedContent {
   const merged: NormalizedContent = {
     accessStatus: "public" as AccessStatus,

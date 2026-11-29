@@ -8,6 +8,7 @@ import type { NormalizedContent } from "@/lib/types";
 import {
   type ContentAdapter,
   inferTopics,
+  keepInterestMatched,
   withDefaults,
 } from "@/lib/adapters/base";
 
@@ -88,9 +89,11 @@ function collectChannelIds(slugs: string[]): string[] {
       set.add(id);
     }
   }
-  // Always include freeCodeCamp as a broad tech fallback
-  set.add("UC8butISFwT-Wl7EV0hUK0BQ");
-  set.add("UCsBjURrPoezykLs9EqgamOA"); // Fireship
+  // Only add broad channels when the user has no mapped interest channels.
+  if (set.size === 0) {
+    set.add("UC8butISFwT-Wl7EV0hUK0BQ"); // freeCodeCamp
+    set.add("UCsBjURrPoezykLs9EqgamOA"); // Fireship
+  }
   return [...set].slice(0, 10);
 }
 
@@ -254,6 +257,7 @@ export const youtubeAdapter: ContentAdapter = {
           for (const item of results) {
             const mapped = mapVideo(item, slugs, query);
             if (!mapped?.externalId) continue;
+            if (!keepInterestMatched(mapped, slugs)) continue;
             if (seen.has(mapped.externalId)) continue;
             seen.add(mapped.externalId);
             items.push(mapped);
@@ -268,6 +272,7 @@ export const youtubeAdapter: ContentAdapter = {
           const videos = await fetchChannelRss(channelId, slugs);
           for (const mapped of videos) {
             if (!mapped.externalId || seen.has(mapped.externalId)) continue;
+            if (!keepInterestMatched(mapped, slugs)) continue;
             seen.add(mapped.externalId);
             items.push(mapped);
           }
