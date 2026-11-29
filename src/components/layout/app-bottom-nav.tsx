@@ -150,7 +150,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                 className={cn(
                   "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-bold uppercase tracking-wide transition-all sm:px-1 sm:text-[11px]",
                   active
-                    ? "text-[color:var(--accent-foreground)]"
+                    ? "text-[color:var(--accent)]"
                     : "text-[color:var(--panel-ink-fg)]/55 hover:text-[color:var(--panel-ink-fg)]",
                 )}
               >
@@ -175,7 +175,14 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                     />
                   ) : null}
                 </span>
-                <span className="max-w-full truncate px-0.5 text-center leading-tight">
+                <span
+                  className={cn(
+                    "max-w-full truncate px-0.5 text-center leading-tight",
+                    active
+                      ? "text-[color:var(--panel-ink-fg)]"
+                      : "",
+                  )}
+                >
                   {"shortLabel" in item ? item.shortLabel : item.label}
                 </span>
               </Link>
@@ -187,7 +194,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
             className={cn(
               "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-bold uppercase tracking-wide transition-all sm:px-1 sm:text-[11px]",
               moreOpen || moreActive
-                ? "text-[color:var(--accent-foreground)]"
+                ? "text-[color:var(--accent)]"
                 : "text-[color:var(--panel-ink-fg)]/55 hover:text-[color:var(--panel-ink-fg)]",
             )}
           >
@@ -207,7 +214,16 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                 strokeWidth={moreOpen || moreActive ? 2.4 : 1.9}
               />
             </span>
-            <span className="leading-tight">More</span>
+            <span
+              className={cn(
+                "leading-tight",
+                moreOpen || moreActive
+                  ? "text-[color:var(--panel-ink-fg)]"
+                  : "",
+              )}
+            >
+              More
+            </span>
           </button>
         </div>
       </nav>
