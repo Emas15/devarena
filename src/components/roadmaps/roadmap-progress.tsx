@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 export function FollowRoadmapButton({
   roadmapId,
@@ -13,21 +13,35 @@ export function FollowRoadmapButton({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [isFollowing, setIsFollowing] = useState(following);
 
   async function toggle() {
     setBusy(true);
-    await fetch("/api/roadmaps/follow", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ roadmapId, follow: !following }),
-    });
-    router.refresh();
-    setBusy(false);
+    const next = !isFollowing;
+    setIsFollowing(next);
+    try {
+      await fetch("/api/roadmaps/follow", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roadmapId, follow: next }),
+      });
+      router.refresh();
+    } catch {
+      setIsFollowing(!next);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <Button onClick={toggle} disabled={busy} variant={following ? "secondary" : "primary"}>
-      {following ? "Following" : "Follow roadmap"}
+    <Button
+      onClick={toggle}
+      disabled={busy}
+      variant={isFollowing ? "secondary" : "primary"}
+      size="lg"
+      className="min-w-[10rem]"
+    >
+      {isFollowing ? "On this journey" : "Start journey"}
     </Button>
   );
 }
@@ -35,35 +49,51 @@ export function FollowRoadmapButton({
 export function TopicStatusControls({
   topicId,
   status,
+  onChanged,
 }: {
   topicId: string;
   status: string;
+  onChanged?: (status: string) => void;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [current, setCurrent] = useState(status);
+  const [, startTransition] = useTransition();
 
   async function setStatus(next: string) {
     setBusy(true);
-    await fetch("/api/roadmaps/progress", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ topicId, status: next }),
-    });
-    router.refresh();
-    setBusy(false);
+    const prev = current;
+    setCurrent(next);
+    onChanged?.(next);
+    try {
+      const res = await fetch("/api/roadmaps/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topicId, status: next }),
+      });
+      if (!res.ok) throw new Error("failed");
+      startTransition(() => router.refresh());
+    } catch {
+      setCurrent(prev);
+      onChanged?.(prev);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <div className="flex flex-wrap gap-2">
-      {[
-        ["learning", "Learning"],
-        ["completed", "Completed"],
-        ["skipped", "Skip"],
-      ].map(([value, label]) => (
+      {(
+        [
+          ["learning", "Learning"],
+          ["completed", "Done"],
+          ["skipped", "Skip"],
+        ] as const
+      ).map(([value, label]) => (
         <Button
           key={value}
           size="sm"
-          variant={status === value ? "primary" : "outline"}
+          variant={current === value ? "primary" : "outline"}
           disabled={busy}
           onClick={() => setStatus(value)}
         >
