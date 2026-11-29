@@ -9,8 +9,9 @@ import {
 } from "@/lib/auth/session";
 import { getPersonalizedFeed } from "@/lib/feed";
 import { createClient } from "@/lib/supabase/server";
-import { BookOpen, Inbox, Map, Video } from "lucide-react";
+import { Map } from "lucide-react";
 import Link from "next/link";
+import { AutoInterestSync } from "@/components/home/auto-interest-sync";
 
 export const metadata = { title: "Home" };
 
@@ -66,8 +67,13 @@ export default async function HomePage() {
   const firstName = profile?.full_name?.split(" ")[0] || "there";
   const failedSources = sources.data ?? [];
 
+  const thinFeed =
+    rankedArticles.length < 3 || reddit.length < 2 || videos.length < 2;
+
   return (
     <div className="space-y-8 sm:space-y-10">
+      <AutoInterestSync thinFeed={thinFeed} />
+
       <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -134,7 +140,7 @@ export default async function HomePage() {
         <HomeFeedSection
           items={rankedArticles}
           bookmarkedIds={bookmarkedIds}
-          emptyIcon={BookOpen}
+          emptyIcon="book"
           emptyTitle="No articles yet"
           emptyDescription="Hit Refresh feed to pull DEV, Medium, HN, and more."
         />
@@ -151,7 +157,7 @@ export default async function HomePage() {
           <HomeFeedSection
             items={reddit}
             bookmarkedIds={bookmarkedIds}
-            emptyIcon={Inbox}
+            emptyIcon="inbox"
             emptyTitle="No Reddit posts yet"
             emptyDescription="Refresh feed after Reddit sync."
           />
@@ -167,7 +173,7 @@ export default async function HomePage() {
           <HomeFeedSection
             items={videos}
             bookmarkedIds={bookmarkedIds}
-            emptyIcon={Video}
+            emptyIcon="video"
             emptyTitle="No videos yet"
             emptyDescription="Refresh feed to pull YouTube."
           />
