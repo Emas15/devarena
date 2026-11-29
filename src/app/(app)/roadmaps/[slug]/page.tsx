@@ -11,19 +11,17 @@ export default async function RoadmapDetailPage({
 }) {
   const { slug } = await params;
   const { user } = await requireUser();
-  const profile = await getProfile(user.id);
   const supabase = await createClient();
 
-  const { data: roadmap } = await supabase
-    .from("roadmaps")
-    .select("*")
-    .eq("slug", slug)
-    .maybeSingle();
+  const [{ data: roadmap }, profile] = await Promise.all([
+    supabase.from("roadmaps").select("*").eq("slug", slug).maybeSingle(),
+    getProfile(user.id),
+  ]);
   if (!roadmap) notFound();
 
   const { data: stages } = await supabase
     .from("roadmap_stages")
-    .select("*")
+    .select("id, stage_order, title, description, why_it_matters")
     .eq("roadmap_id", roadmap.id)
     .order("stage_order");
 
@@ -56,31 +54,40 @@ export default async function RoadmapDetailPage({
 
   const stageRows = (stages ?? []) as StageRow[];
   const stageIds = stageRows.map((s) => s.id);
+
   const { data: topics } = stageIds.length
     ? await supabase
         .from("roadmap_topics")
-        .select("*")
+        .select(
+          "id, stage_id, title, description, why_it_matters, project_ideas",
+        )
         .in("stage_id", stageIds)
         .order("topic_order")
     : { data: [] as TopicRow[] };
 
   const topicRows = (topics ?? []) as TopicRow[];
   const topicIds = topicRows.map((t) => t.id);
+
   const [{ data: resources }, { data: follow }, { data: progress }] =
     await Promise.all([
       topicIds.length
-        ? supabase.from("roadmap_resources").select("*").in("topic_id", topicIds)
+        ? supabase
+            .from("roadmap_resources")
+            .select(
+              "id, topic_id, title, url, platform, is_free, difficulty, resource_type",
+            )
+            .in("topic_id", topicIds)
         : Promise.resolve({ data: [] as ResourceRow[] }),
       supabase
         .from("user_roadmap_follows")
-        .select("*")
+        .select("roadmap_id")
         .eq("user_id", user.id)
         .eq("roadmap_id", roadmap.id)
         .maybeSingle(),
       topicIds.length
         ? supabase
             .from("user_topic_progress")
-            .select("*")
+            .select("topic_id, status")
             .eq("user_id", user.id)
             .in("topic_id", topicIds)
         : Promise.resolve({ data: [] as ProgressRow[] }),

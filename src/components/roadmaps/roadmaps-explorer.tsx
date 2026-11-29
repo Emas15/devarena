@@ -3,6 +3,7 @@
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Compass, Map, Route } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 
 export type RoadmapListItem = {
@@ -111,9 +112,10 @@ export function RoadmapsExplorer({
           {filtered.map((roadmap, index) => {
             const isFlagship = FLAGSHIP.has(roadmap.slug);
             return (
-              <a
+              <Link
                 key={roadmap.id}
                 href={`/roadmaps/${encodeURIComponent(roadmap.slug)}`}
+                prefetch
                 className="group relative overflow-hidden rounded-[1.25rem] border border-[color:var(--border)] bg-[color:var(--card)] transition-all hover:border-[color:var(--ink)]"
               >
                 <div className="h-24 w-full bg-[linear-gradient(135deg,#d9cbb8_0%,#c4a574_45%,#8b6b3f_100%)] dark:bg-[linear-gradient(135deg,#3a2e22_0%,#2a2218_50%,#1a140e_100%)]">
@@ -152,7 +154,7 @@ export function RoadmapsExplorer({
                     {" · Open map →"}
                   </p>
                 </div>
-              </a>
+              </Link>
             );
           })}
         </div>
