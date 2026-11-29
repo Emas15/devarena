@@ -36,8 +36,14 @@ export default {
         },
       },
       fontFamily: {
-        sans: ["var(--font-dm-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
-        display: ["var(--font-syne)", "var(--font-dm-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ["var(--font-manrope)", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: [
+          "var(--font-space-grotesk)",
+          "var(--font-manrope)",
+          "ui-sans-serif",
+          "system-ui",
+          "sans-serif",
+        ],
         mono: ["var(--font-jetbrains-mono)", "ui-monospace", "monospace"],
       },
       borderRadius: {
@@ -50,11 +56,11 @@ export default {
       },
       keyframes: {
         "fade-up": {
-          "0%": { opacity: "0", transform: "translateY(12px)" },
+          "0%": { opacity: "0", transform: "translateY(14px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         "arena-in": {
-          "0%": { opacity: "0", transform: "translateY(16px) scale(0.98)" },
+          "0%": { opacity: "0", transform: "translateY(20px) scale(0.97)" },
           "100%": { opacity: "1", transform: "translateY(0) scale(1)" },
         },
         shimmer: {
@@ -64,7 +70,7 @@ export default {
       },
       animation: {
         "fade-up": "fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both",
-        "arena-in": "arena-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "arena-in": "arena-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) both",
         shimmer: "shimmer 1.6s infinite linear",
       },
     },

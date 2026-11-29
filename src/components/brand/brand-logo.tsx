@@ -3,13 +3,13 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 const SIZES = {
-  sm: { mark: 28, text: "text-base", gap: "gap-2" },
-  md: { mark: 36, text: "text-lg", gap: "gap-2.5" },
-  lg: { mark: 48, text: "text-2xl sm:text-3xl", gap: "gap-3" },
+  sm: { mark: 32, text: "text-[0.95rem]", gap: "gap-2" },
+  md: { mark: 40, text: "text-xl", gap: "gap-2.5" },
+  lg: { mark: 56, text: "text-3xl sm:text-4xl", gap: "gap-3.5" },
 } as const;
 
 export function BrandMark({
-  size = 36,
+  size = 40,
   className,
   animate = false,
 }: {
@@ -27,38 +27,23 @@ export function BrandMark({
       className={cn(animate && "animate-logo-spin-in", className)}
       aria-hidden
     >
-      <defs>
-        <linearGradient id="da-signal" x1="6" y1="8" x2="42" y2="40" gradientUnits="userSpaceOnUse">
-          <stop stopColor="var(--accent)" />
-          <stop offset="1" stopColor="var(--accent-2)" />
-        </linearGradient>
-      </defs>
-      {/* Outer arena ellipse */}
-      <ellipse
-        cx="24"
-        cy="24"
-        rx="18"
-        ry="14"
-        stroke="url(#da-signal)"
-        strokeWidth="2.25"
-        opacity="0.95"
-      />
-      {/* Inner arena track */}
-      <ellipse
-        cx="24"
-        cy="24"
-        rx="11"
-        ry="8"
-        stroke="url(#da-signal)"
-        strokeWidth="1.5"
-        opacity="0.55"
-      />
-      {/* Signal spark / notch */}
+      {/* Angular arena shield */}
       <path
-        d="M24 10.5 L26.2 16.8 L33 17.4 L27.8 21.6 L29.4 28.2 L24 24.8 L18.6 28.2 L20.2 21.6 L15 17.4 L21.8 16.8 Z"
-        fill="url(#da-signal)"
+        d="M8 10 L40 10 L44 24 L40 38 L8 38 L4 24 Z"
+        fill="var(--ink)"
+        className="dark:fill-[color:var(--card)]"
       />
-      <circle cx="24" cy="24" r="2.2" fill="var(--accent-foreground)" opacity="0.95" />
+      <path
+        d="M12 14 L36 14 L39 24 L36 34 L12 34 L9 24 Z"
+        stroke="var(--accent)"
+        strokeWidth="2"
+        fill="none"
+      />
+      {/* Lightning / lumen slash */}
+      <path
+        d="M26 15 L18 26 H24 L22 33 L32 21 H25 L26 15 Z"
+        fill="var(--accent)"
+      />
     </svg>
   );
 }
@@ -70,6 +55,7 @@ export function BrandLogo({
   showWordmark = true,
   animate = false,
   className,
+  inverted = false,
 }: {
   href?: string | null;
   size?: keyof typeof SIZES;
@@ -77,20 +63,18 @@ export function BrandLogo({
   showWordmark?: boolean;
   animate?: boolean;
   className?: string;
+  inverted?: boolean;
 }) {
   const s = SIZES[size];
   const content = (
     <span className={cn("inline-flex items-center", s.gap, className)}>
-      <span className="relative inline-flex shrink-0 items-center justify-center rounded-[0.9rem] signal-gradient-bg p-[2px] shadow-soft">
-        <span className="flex items-center justify-center rounded-[0.8rem] bg-[color:var(--background)]/90 p-1">
-          <BrandMark size={s.mark - 8} animate={animate} />
-        </span>
-      </span>
+      <BrandMark size={s.mark} animate={animate} />
       {!markOnly && showWordmark ? (
         <span
           className={cn(
-            "font-display font-bold tracking-tight text-[color:var(--foreground)]",
+            "font-display font-bold uppercase tracking-[-0.04em]",
             s.text,
+            inverted ? "text-[color:var(--panel-ink-fg)]" : "text-[color:var(--foreground)]",
           )}
         >
           {APP_NAME}
@@ -101,7 +85,7 @@ export function BrandLogo({
 
   if (!href) return content;
   return (
-    <Link href={href} className="focus-ring rounded-xl">
+    <Link href={href} className="focus-ring rounded-lg">
       {content}
     </Link>
   );

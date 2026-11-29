@@ -41,7 +41,9 @@ export default async function ArticlesPage({
 
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Blogs & Articles</h1>
+          <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">
+            Articles
+          </h1>
           <p className="mt-2 text-[color:var(--muted-foreground)]">
             DEV, Hashnode, HN, Medium, Substack, and DevArena writers — search this page only.
           </p>
