@@ -98,22 +98,28 @@ export const hashnodeAdapter: ContentAdapter = {
     const errors: string[] = [];
     const seen = new Set<string>();
 
-    // Cap feeds so interactive refresh stays under the client abort window.
-    for (const feedUrl of feeds.slice(0, 6)) {
-      try {
+    const settled = await Promise.allSettled(
+      feeds.slice(0, 6).map(async (feedUrl) => {
         const feed = await parser.parseURL(feedUrl);
-        for (const entry of feed.items ?? []) {
-          const mapped = mapItem(entry, slugs);
-          if (!mapped) continue;
-          if (!keepInterestMatched(mapped, slugs)) continue;
-          if (seen.has(mapped.originalUrl)) continue;
-          seen.add(mapped.originalUrl);
-          items.push(mapped);
-        }
-      } catch (e) {
+        return feed.items ?? [];
+      }),
+    );
+    for (const outcome of settled) {
+      if (outcome.status === "rejected") {
         errors.push(
-          `${feedUrl}: ${e instanceof Error ? e.message : String(e)}`,
+          outcome.reason instanceof Error
+            ? outcome.reason.message
+            : String(outcome.reason),
         );
+        continue;
+      }
+      for (const entry of outcome.value) {
+        const mapped = mapItem(entry, slugs);
+        if (!mapped) continue;
+        if (!keepInterestMatched(mapped, slugs)) continue;
+        if (seen.has(mapped.originalUrl)) continue;
+        seen.add(mapped.originalUrl);
+        items.push(mapped);
       }
     }
 
