@@ -1,12 +1,11 @@
 "use client";
 
 import { SourceBadge } from "@/components/content/source-badge";
-import { TopicChip } from "@/components/content/topic-chip";
 import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { SOURCE_LABELS } from "@/lib/constants";
 import type { ContentItem } from "@/lib/types";
 import { cn, truncate } from "@/lib/utils";
-import { SOURCE_LABELS } from "@/lib/constants";
 import {
   Bookmark,
   BookOpen,
@@ -23,31 +22,31 @@ import type { ReactNode } from "react";
 
 const THUMB_PLACEHOLDERS: Record<string, { tint: string; Icon: typeof BookOpen }> = {
   hackernews: {
-    tint: "from-amber-500/25 via-orange-500/10 to-[color:var(--muted)]",
+    tint: "from-amber-500/30 via-[color:var(--muted)] to-[color:var(--muted)]",
     Icon: Newspaper,
   },
   medium: {
-    tint: "from-emerald-500/25 via-teal-500/10 to-[color:var(--muted)]",
+    tint: "from-[color:var(--accent)]/40 via-[color:var(--muted)] to-[color:var(--muted)]",
     Icon: BookOpen,
   },
   devto: {
-    tint: "from-sky-500/25 via-cyan-500/10 to-[color:var(--muted)]",
+    tint: "from-sky-500/25 via-[color:var(--muted)] to-[color:var(--muted)]",
     Icon: BookOpen,
   },
   hashnode: {
-    tint: "from-blue-500/25 via-indigo-500/10 to-[color:var(--muted)]",
+    tint: "from-emerald-500/25 via-[color:var(--muted)] to-[color:var(--muted)]",
     Icon: BookOpen,
   },
   reddit: {
-    tint: "from-red-500/25 via-rose-500/10 to-[color:var(--muted)]",
+    tint: "from-orange-500/30 via-[color:var(--muted)] to-[color:var(--muted)]",
     Icon: MessageCircle,
   },
   youtube: {
-    tint: "from-rose-500/30 via-red-500/10 to-[color:var(--muted)]",
+    tint: "from-rose-500/30 via-[color:var(--muted)] to-[color:var(--muted)]",
     Icon: Video,
   },
   substack: {
-    tint: "from-orange-500/25 via-amber-500/10 to-[color:var(--muted)]",
+    tint: "from-orange-500/25 via-[color:var(--muted)] to-[color:var(--muted)]",
     Icon: Newspaper,
   },
 };
@@ -106,7 +105,7 @@ export function ContentCard({
   const duration = item.engagement?.duration;
   const placeholder =
     THUMB_PLACEHOLDERS[item.source] ?? {
-      tint: "from-[color:var(--accent)]/20 via-[color:var(--muted)] to-[color:var(--muted)]",
+      tint: "from-[color:var(--accent)]/30 via-[color:var(--muted)] to-[color:var(--muted)]",
       Icon: BookOpen,
     };
   const PlaceholderIcon = placeholder.Icon;
@@ -115,23 +114,24 @@ export function ContentCard({
   return (
     <article
       className={cn(
-        "card-surface group overflow-hidden transition-all hover:border-[color:var(--accent)]/30",
+        "group relative overflow-hidden border-b border-[color:var(--border)] bg-transparent transition-colors hover:bg-[color:var(--card)]",
         className,
       )}
     >
-      <div className="flex gap-3 p-3 sm:gap-0 sm:p-0">
+      <div className="absolute left-0 top-0 h-full w-1 bg-transparent transition-colors group-hover:bg-[color:var(--accent)]" />
+      <div className="flex gap-4 py-4 pl-3 pr-2 sm:gap-5 sm:py-5 sm:pl-4 sm:pr-3">
         <CardLink
           href={target}
           external={isExternal}
-          className="relative block h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[color:var(--muted)] sm:h-auto sm:w-44 sm:min-h-[9.5rem] sm:rounded-none"
+          className="relative block h-[5.5rem] w-[5.5rem] shrink-0 overflow-hidden rounded-md bg-[color:var(--muted)] sm:h-28 sm:w-40"
         >
           {item.thumbnail_url ? (
             <Image
               src={item.thumbnail_url}
               alt=""
               fill
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-              sizes="(max-width: 640px) 96px, 176px"
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+              sizes="(max-width: 640px) 88px, 160px"
               unoptimized
             />
           ) : (
@@ -142,72 +142,69 @@ export function ContentCard({
               )}
               aria-hidden
             >
-              <PlaceholderIcon className="h-5 w-5 text-[color:var(--foreground)]/55 sm:h-7 sm:w-7" />
-              <span className="hidden text-[10px] font-medium uppercase tracking-wide text-[color:var(--muted-foreground)] sm:inline">
+              <PlaceholderIcon className="h-5 w-5 text-[color:var(--foreground)]/50 sm:h-6 sm:w-6" />
+              <span className="hidden text-[9px] font-bold uppercase tracking-wider text-[color:var(--muted-foreground)] sm:inline">
                 {sourceLabel}
               </span>
             </div>
           )}
         </CardLink>
 
-        <div className="flex min-w-0 flex-1 flex-col sm:p-5">
+        <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <SourceBadge source={item.source} />
             {item.published_at ? (
               <RelativeTime
                 date={item.published_at}
-                className="text-xs text-[color:var(--muted-foreground)]"
+                className="font-mono text-[10px] uppercase tracking-wide text-[color:var(--muted-foreground)]"
               />
             ) : null}
             {item.reading_time_minutes ? (
-              <span className="text-xs text-[color:var(--muted-foreground)]">
-                {item.reading_time_minutes} min
+              <span className="font-mono text-[10px] text-[color:var(--muted-foreground)]">
+                {item.reading_time_minutes}m
               </span>
             ) : null}
             {duration ? (
-              <span className="text-xs text-[color:var(--muted-foreground)]">{String(duration)}</span>
+              <span className="font-mono text-[10px] text-[color:var(--muted-foreground)]">
+                {String(duration)}
+              </span>
             ) : null}
           </div>
 
-          <CardLink href={target} external={isExternal} className="mt-1.5 sm:mt-2">
-            <h3 className="font-display text-sm font-semibold leading-snug tracking-tight transition-colors group-hover:text-[color:var(--accent)] sm:text-lg">
+          <CardLink href={target} external={isExternal} className="mt-1.5">
+            <h3 className="font-display text-[0.95rem] font-bold leading-snug tracking-tight transition-colors group-hover:text-[color:var(--accent-2)] sm:text-xl dark:group-hover:text-[color:var(--accent)]">
               {item.title}
             </h3>
           </CardLink>
 
           {item.description ? (
-            <p className="mt-1 hidden text-sm text-[color:var(--muted-foreground)] line-clamp-2 sm:mt-2 sm:block">
-              {truncate(item.description, 180)}
+            <p className="mt-1.5 hidden text-sm text-[color:var(--muted-foreground)] line-clamp-2 sm:block">
+              {truncate(item.description, 160)}
             </p>
           ) : null}
 
           <div className="mt-auto flex items-center justify-between gap-2 pt-2">
             <div className="flex min-w-0 items-center gap-2 text-xs text-[color:var(--muted-foreground)]">
               {item.author_name ? (
-                <span className="truncate max-w-[7rem] sm:max-w-[12rem]">{item.author_name}</span>
+                <span className="truncate max-w-[8rem] font-medium sm:max-w-[14rem]">
+                  {item.author_name}
+                </span>
               ) : null}
               {typeof upvotes === "number" ? (
-                <span className="inline-flex shrink-0 items-center gap-1">
-                  <ThumbsUp className="h-3.5 w-3.5" />
+                <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px]">
+                  <ThumbsUp className="h-3 w-3" />
                   {upvotes}
                 </span>
               ) : null}
               {typeof comments === "number" ? (
-                <span className="inline-flex shrink-0 items-center gap-1">
-                  <MessageCircle className="h-3.5 w-3.5" />
+                <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px]">
+                  <MessageCircle className="h-3 w-3" />
                   {comments}
                 </span>
               ) : null}
             </div>
 
             <div className="flex shrink-0 items-center">
-              {item.topics?.slice(0, 1).map((t) => (
-                <TopicChip
-                  key={t}
-                  label={t}
-                  className="pointer-events-none mr-1 hidden sm:inline-flex"
-                />
-              ))}
               {onBookmark ? (
                 <Button
                   variant="ghost"
@@ -222,7 +219,7 @@ export function ContentCard({
                   <Bookmark
                     className={cn(
                       "h-4 w-4",
-                      bookmarked && "fill-current text-[color:var(--accent)]",
+                      bookmarked && "fill-current text-[color:var(--accent-2)]",
                     )}
                   />
                 </Button>
@@ -245,7 +242,7 @@ export function ContentCard({
                 href={item.original_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[color:var(--muted)]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-[color:var(--muted)]"
                 aria-label="Open original"
               >
                 <ExternalLink className="h-4 w-4" />

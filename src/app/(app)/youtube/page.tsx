@@ -32,7 +32,9 @@ export default async function YouTubePage({
 
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">YouTube</h1>
+          <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">
+            YouTube
+          </h1>
           <p className="mt-2 text-[color:var(--muted-foreground)]">
             Educational videos matched to your interests. Clicking opens YouTube.
           </p>
