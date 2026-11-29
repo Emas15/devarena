@@ -137,7 +137,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
       ) : null}
 
       <nav className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
-        <div className="mx-auto flex h-[4.5rem] max-w-3xl items-stretch gap-0.5 rounded-[1.35rem] ink-panel px-1.5 shadow-lift sm:px-2">
+        <div className="mx-auto flex h-[4.5rem] max-w-4xl items-stretch gap-1 rounded-[1.35rem] ink-panel px-2 shadow-lift sm:h-[4.75rem] sm:gap-1.5 sm:px-3">
           {primary.map((item) => {
             const Icon = ICONS[item.icon as keyof typeof ICONS];
             const active =
@@ -148,7 +148,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                 href={item.href}
                 prefetch
                 className={cn(
-                  "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[9px] font-bold uppercase tracking-wide transition-all sm:text-[10px]",
+                  "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-bold uppercase tracking-wide transition-all sm:px-1 sm:text-[11px] sm:tracking-[0.04em]",
                   active
                     ? "text-[color:var(--accent-foreground)]"
                     : "text-[color:var(--panel-ink-fg)]/55 hover:text-[color:var(--panel-ink-fg)]",
@@ -175,8 +175,11 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                     />
                   ) : null}
                 </span>
-                <span className="max-w-full truncate">
-                  {item.label.split(" & ")[0]}
+                <span className="max-w-full px-0.5 text-center leading-tight sm:hidden">
+                  {item.shortLabel}
+                </span>
+                <span className="hidden max-w-full px-0.5 text-center leading-tight sm:block">
+                  {item.label}
                 </span>
               </Link>
             );
@@ -185,7 +188,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
             type="button"
             onClick={() => setMoreOpen((v) => !v)}
             className={cn(
-              "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[9px] font-bold uppercase tracking-wide transition-all sm:text-[10px]",
+              "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-bold uppercase tracking-wide transition-all sm:px-1 sm:text-[11px]",
               moreOpen || moreActive
                 ? "text-[color:var(--accent-foreground)]"
                 : "text-[color:var(--panel-ink-fg)]/55 hover:text-[color:var(--panel-ink-fg)]",

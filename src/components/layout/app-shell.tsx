@@ -35,8 +35,10 @@ export function AppShell({
         <div className="h-1 w-full signal-gradient-bg" />
       </header>
 
-      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-3 py-6 pb-36 sm:px-6 sm:py-10 sm:pb-40">
-        {children}
+      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-3 py-6 pb-36 text-[color:var(--foreground)] sm:px-6 sm:py-10 sm:pb-40">
+        <div className="rounded-[1.35rem] bg-[color:var(--background)]/88 p-3 shadow-[0_0_0_1px_color-mix(in_srgb,var(--border)_80%,transparent)] backdrop-blur-md sm:p-5">
+          {children}
+        </div>
       </main>
 
       <AppBottomNav userName={userName} />
