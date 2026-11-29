@@ -32,18 +32,21 @@ export default async function HomePage({
     await Promise.all([
       getPersonalizedFeed({
         userId: user.id,
+        interests,
         contentType: "article",
         limit: 8,
         sort: "relevant",
       }).catch(() => [] as Awaited<ReturnType<typeof getPersonalizedFeed>>),
       getPersonalizedFeed({
         userId: user.id,
+        interests,
         contentType: "reddit",
         limit: 5,
         sort: "relevant",
       }).catch(() => [] as Awaited<ReturnType<typeof getPersonalizedFeed>>),
       getPersonalizedFeed({
         userId: user.id,
+        interests,
         contentType: "youtube",
         limit: 4,
         sort: "relevant",
