@@ -10,7 +10,11 @@ import {
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
-function LogoImg({
+/**
+ * Brand SVGs are transparent — sit them on a warm cream tile so they stay
+ * readable on both light and dark arena surfaces.
+ */
+function LogoBadge({
   icon,
   size = 14,
   className,
@@ -21,19 +25,33 @@ function LogoImg({
 }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
+
+  const tile = Math.max(size + 8, 22);
+  const glyph = Math.max(size - 1, 11);
+
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- tiny brand CDN SVGs
-    <img
-      src={techIconUrl(icon.slug, size)}
-      alt=""
-      width={size}
-      height={size}
-      loading="lazy"
-      decoding="async"
-      onError={() => setFailed(true)}
-      className={cn("shrink-0 object-contain", className)}
+    <span
       title={icon.label}
-    />
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center rounded-[0.4rem]",
+        "bg-[#fff6eb] shadow-[inset_0_0_0_1px_rgba(16,12,10,0.12)]",
+        "dark:bg-[#f3e8dc] dark:shadow-[inset_0_0_0_1px_rgba(16,12,10,0.18)]",
+        className,
+      )}
+      style={{ width: tile, height: tile }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny brand CDN SVGs */}
+      <img
+        src={techIconUrl(icon.slug, glyph * 2)}
+        alt=""
+        width={glyph}
+        height={glyph}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(true)}
+        className="object-contain"
+      />
+    </span>
   );
 }
 
@@ -49,11 +67,11 @@ export function TechLogoRow({
   if (!icons.length) return null;
   return (
     <span
-      className={cn("inline-flex items-center gap-1", className)}
+      className={cn("inline-flex flex-wrap items-center gap-1", className)}
       aria-hidden={icons.length > 1 ? true : undefined}
     >
       {icons.map((icon) => (
-        <LogoImg key={icon.slug} icon={icon} size={size} />
+        <LogoBadge key={icon.slug} icon={icon} size={size} />
       ))}
     </span>
   );
@@ -64,7 +82,7 @@ export function TechSkillChip({ skill }: { skill: string }) {
   const icons = iconsForSkill(skill);
   return (
     <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[color:var(--border)] bg-[color:var(--muted)]/40 px-2.5 py-1 text-xs font-medium text-[color:var(--foreground)]">
-      <TechLogoRow icons={icons} size={13} />
+      <TechLogoRow icons={icons} size={12} />
       <span className="truncate">{skill}</span>
     </span>
   );
@@ -85,7 +103,7 @@ export function TechTitledText({
   const icons = extractTechIcons(text);
   return (
     <Tag className={cn("flex min-w-0 items-start gap-2", className)}>
-      <TechLogoRow icons={icons} size={logoSize} className="mt-[0.2em]" />
+      <TechLogoRow icons={icons} size={logoSize} className="mt-[0.15em]" />
       <span className="min-w-0">{text}</span>
     </Tag>
   );
@@ -100,5 +118,5 @@ export function PlatformLogo({
 }) {
   const icon = iconForPlatform(platform);
   if (!icon) return null;
-  return <LogoImg icon={icon} size={size} />;
+  return <LogoBadge icon={icon} size={size} />;
 }
