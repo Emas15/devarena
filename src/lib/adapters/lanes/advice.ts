@@ -99,25 +99,78 @@ export const ADVICE_SUBREDDITS = [
 ] as const;
 
 /** High-yield DEV/Medium tags for tips / roadmaps / careers. */
+/** Generic career tags — always useful, but never alone without interest tags. */
 export const ADVICE_BLOG_TAGS = [
   "career",
   "beginners",
   "career-advice",
   "programming-careers",
-  "motivation",
   "interview",
   "junior-developer",
   "learning",
-  "productivity",
   "roadmap",
   "selftaught",
-  "webdev",
   "coding",
-  "devops",
-  "javascript",
-  "python",
   "tips",
 ] as const;
+
+/** Drop pure life/motivation spam that isn't tech-career advice. */
+const LIFE_SPAM_HINTS = [
+  "grief",
+  "gunung",
+  "hobby when nothing",
+  "nice to you has good intentions",
+  "fitness",
+  "relationships",
+  "put effort into my life",
+  "science stream",
+  "almost 30 and feel",
+  "burnout kok",
+];
+
+const TECH_CAREER_HINTS = [
+  "developer",
+  "engineer",
+  "engineering",
+  "programming",
+  "programmer",
+  "software",
+  "coding",
+  "coder",
+  "tech ",
+  " tech",
+  "cs ",
+  "computer science",
+  "devops",
+  "frontend",
+  "backend",
+  "full stack",
+  "fullstack",
+  "data engineer",
+  "data science",
+  "machine learning",
+  "cybersecurity",
+  "junior",
+  "senior",
+  "internship",
+  "interview",
+  "leetcode",
+  "roadmap",
+  "bootcamp",
+  "github",
+  "portfolio",
+  "salary",
+  "faang",
+  "startup",
+  "webdev",
+  "javascript",
+  "python",
+  "react",
+  "sql",
+  "cloud",
+  "aws",
+  "kubernetes",
+];
 
 /** Friendly labels for interest/career slugs used in search queries. */
 const ROLE_QUERY_LABELS: Record<string, string> = {
@@ -239,23 +292,35 @@ export function adviceBlogTags(
   careers: string[] = [],
   limit = 10,
 ): string[] {
-  const tags = new Set<string>(ADVICE_BLOG_TAGS);
-  const seeds = [...interests, ...careers].slice(0, 6);
-  for (const slug of seeds) {
-    tags.add("beginners");
-    tags.add("career");
-    tags.add("roadmap");
-    const kw = INTEREST_KEYWORDS[slug]?.[0];
-    if (kw) {
-      tags.add(
+  // Interest/career tags first so different users fetch different corpora.
+  const prioritized: string[] = [];
+  const seen = new Set<string>();
+  const push = (tag: string) => {
+    const t = tag.trim().toLowerCase();
+    if (!t || seen.has(t)) return;
+    seen.add(t);
+    prioritized.push(t);
+  };
+
+  for (const slug of [...interests, ...careers].slice(0, 6)) {
+    push(slug.replace(/-/g, ""));
+    push(slug);
+    for (const kw of (INTEREST_KEYWORDS[slug] ?? []).slice(0, 3)) {
+      push(kw.toLowerCase().replace(/[^a-z0-9]+/g, ""));
+      push(
         kw
           .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "")
-          .slice(0, 24),
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, ""),
       );
     }
+    push("career");
+    push("roadmap");
+    push("beginners");
   }
-  return [...tags].slice(0, limit);
+
+  for (const tag of ADVICE_BLOG_TAGS) push(tag);
+  return prioritized.slice(0, limit);
 }
 
 /** YouTube channel IDs useful as Advice RSS fallback. */
@@ -318,9 +383,77 @@ export function keepAdviceMatched(
 export type StampAdviceOptions = {
   /** Trust the fetch source (advice sub/tag/query) — only drop hard tooling noise. */
   trustSource?: boolean;
-  /** Stamp user interests onto topics so the feed can soft-rank. */
+  /**
+   * Used to prefer interest-relevant items during THIS user's sync.
+   * Never written onto shared content_items.topics (that made every account identical).
+   */
   interestSlugs?: string[];
 };
+
+function adviceHay(
+  item: Pick<
+    NormalizedContent,
+    "title" | "description" | "bodyPreview" | "tags"
+  >,
+): string {
+  return [
+    item.title,
+    item.description,
+    item.bodyPreview,
+    ...(item.tags ?? []),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
+
+/** True when content is tech/career — not generic life motivation. */
+export function isTechCareerAdvice(
+  item: Pick<
+    NormalizedContent,
+    "title" | "description" | "bodyPreview" | "tags"
+  >,
+): boolean {
+  const hay = adviceHay(item);
+  if (LIFE_SPAM_HINTS.some((h) => hay.includes(h))) return false;
+  if (TECH_CAREER_HINTS.some((h) => hay.includes(h))) return true;
+  // Soft pass: career lexicon + programming-ish tags.
+  const tags = (item.tags ?? []).map((t) => t.toLowerCase());
+  if (
+    tags.some((t) =>
+      /career|programming|developer|coding|interview|roadmap|webdev|devops|python|javascript/.test(
+        t,
+      ),
+    )
+  ) {
+    return true;
+  }
+  return scoreAdviceIntent(item) >= 0.25;
+}
+
+/** How well advice text matches a user's interests (0+). */
+export function scoreAdviceInterestFit(
+  item: Pick<
+    NormalizedContent,
+    "title" | "description" | "bodyPreview" | "tags" | "topics"
+  >,
+  interestSlugs: string[],
+): number {
+  if (!interestSlugs.length) return 0;
+  const hay = adviceHay(item);
+  let score = 0;
+  for (const slug of interestSlugs) {
+    const phrase = slug.replace(/-/g, " ");
+    if (phrase.length > 2 && hay.includes(phrase)) score += 3;
+    if ((item.topics ?? []).includes(slug)) score += 4;
+    for (const kw of INTEREST_KEYWORDS[slug] ?? []) {
+      const k = kw.toLowerCase();
+      if (k.length < 3) continue;
+      if (hay.includes(k)) score += k.includes(" ") ? 2.5 : 1.4;
+    }
+  }
+  return score;
+}
 
 /** Stamp lane + advice tag onto normalized items. */
 export function stampAdviceLane(
@@ -328,29 +461,75 @@ export function stampAdviceLane(
   options: StampAdviceOptions = {},
 ): NormalizedContent[] {
   const trust = Boolean(options.trustSource);
-  const interestSlugs = (options.interestSlugs ?? []).slice(0, 4);
+  const interestSlugs = (options.interestSlugs ?? []).slice(0, 6);
 
-  return items
-    .filter((item) => {
-      if (trust) {
-        // Only drop obvious tooling dumps from trusted advice sources.
-        const hay = `${item.title} ${item.description ?? ""}`.toLowerCase();
-        const tooling = TOOLING_ONLY_HINTS.filter((t) => hay.includes(t)).length;
-        return tooling < 2;
-      }
-      return keepAdviceMatched(item, 0.08);
-    })
-    .map((item) => {
-      const topics = Array.from(
-        new Set([...(item.topics ?? []), ...interestSlugs]),
-      ).slice(0, 6);
-      return {
-        ...item,
-        contentLane: "advice" as const,
-        topics,
-        tags: Array.from(
-          new Set([...(item.tags ?? []), "lane:advice", "career-advice"]),
-        ),
-      };
-    });
+  const filtered = items.filter((item) => {
+    if (!isTechCareerAdvice(item)) return false;
+    if (trust) {
+      const hay = adviceHay(item);
+      const tooling = TOOLING_ONLY_HINTS.filter((t) => hay.includes(t)).length;
+      return tooling < 2;
+    }
+    return keepAdviceMatched(item, 0.08);
+  });
+
+  // Prefer interest-fit items when syncing for a user; keep some general career too.
+  const ranked =
+    interestSlugs.length > 0
+      ? [...filtered].sort(
+          (a, b) =>
+            scoreAdviceInterestFit(b, interestSlugs) -
+            scoreAdviceInterestFit(a, interestSlugs),
+        )
+      : filtered;
+
+  const matched = ranked.filter(
+    (item) => scoreAdviceInterestFit(item, interestSlugs) >= 1.2,
+  );
+  const general = ranked.filter(
+    (item) => scoreAdviceInterestFit(item, interestSlugs) < 1.2,
+  );
+  // Keep personalization visible without emptying the sync for niche interests.
+  const kept =
+    interestSlugs.length > 0
+      ? [
+          ...matched,
+          ...general.slice(0, Math.max(8, Math.ceil(matched.length * 0.35))),
+        ]
+      : ranked;
+
+  return kept.map((item) => {
+    // Re-infer topics from CONTENT only — never the syncing user's interests.
+    const topics = inferTopicsFromAdvice(item);
+    return {
+      ...item,
+      contentLane: "advice" as const,
+      topics,
+      tags: Array.from(
+        new Set([...(item.tags ?? []), "lane:advice", "career-advice"]),
+      ),
+    };
+  });
+}
+
+function inferTopicsFromAdvice(
+  item: Pick<
+    NormalizedContent,
+    "title" | "description" | "bodyPreview" | "tags"
+  >,
+): string[] {
+  // Import cycle avoided: local lightweight match against INTEREST_KEYWORDS.
+  const hay = adviceHay(item);
+  const matched: Array<{ slug: string; score: number }> = [];
+  for (const [slug, keywords] of Object.entries(INTEREST_KEYWORDS)) {
+    let score = 0;
+    if (hay.includes(slug.replace(/-/g, " "))) score += 2;
+    for (const kw of keywords) {
+      const k = kw.toLowerCase();
+      if (k.length >= 3 && hay.includes(k)) score += 1;
+    }
+    if (score > 0) matched.push({ slug, score });
+  }
+  matched.sort((a, b) => b.score - a.score);
+  return matched.slice(0, 5).map((m) => m.slug);
 }

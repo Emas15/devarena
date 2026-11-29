@@ -119,8 +119,9 @@ export async function getPersonalizedFeed(options: {
 
   if (options.topic) {
     overlapQuery = overlapQuery.contains("topics", [options.topic]);
-  } else if (lane === "skills" && interests.length > 0) {
-    // Advice: pull the whole lane (tips/roadmaps/career), soft-rank later.
+  } else if (interests.length > 0) {
+    // Both lanes: prefer interest-overlapping rows first (Advice used to skip this
+    // and every account saw the same recent global pool).
     overlapQuery = overlapQuery.overlaps("topics", interests);
   }
 
@@ -195,7 +196,7 @@ export async function getPersonalizedFeed(options: {
     poolItems = mergeById(poolItems, recentRows as ContentItem[] | null);
   }
 
-  // Advice: show the lane corpus (tips/roadmaps/career), soft-boost interests.
+  // Advice: personalize hard — different interests must yield different feeds.
   // Skills: keep the strict interest filter.
   let candidates =
     lane === "advice"
@@ -207,7 +208,8 @@ export async function getPersonalizedFeed(options: {
             .map((item) => {
               const hard = bestInterestScore(item, focusInterests);
               const soft = scoreTopicOverlap(item, focusInterests);
-              return { item, score: hard * 0.6 + soft * 0.4 };
+              const score = hard * 0.75 + soft * 0.25;
+              return { item, score, hard };
             })
             .sort(
               (a, b) =>
@@ -219,7 +221,21 @@ export async function getPersonalizedFeed(options: {
                     ? new Date(a.item.published_at).getTime()
                     : 0),
             );
-          return scored.map((s) => s.item).slice(0, pool);
+
+          const matched = scored.filter(
+            (s) => s.score >= 1.2 || s.hard >= CHIP_FLOOR * 0.7,
+          );
+          const general = scored.filter(
+            (s) => s.score < 1.2 && s.hard < CHIP_FLOOR * 0.7,
+          );
+          // Majority interest-fit, small general career buffer.
+          const mixed = [
+            ...matched,
+            ...general.slice(0, Math.min(8, Math.ceil(limit * 0.2))),
+          ];
+          return (mixed.length ? mixed : scored)
+            .slice(0, pool)
+            .map((s) => s.item);
         })()
       : filterByInterests(poolItems, focusInterests, pool);
   if (options.topic) {
@@ -231,8 +247,15 @@ export async function getPersonalizedFeed(options: {
     );
   }
 
-  if (sort === "latest" || lite) {
-    // Lite home path: interest-filtered + recency — fast enough for soft nav.
+  if (sort === "latest") {
+    return [...candidates].sort(byPublishedDesc).slice(0, limit);
+  }
+
+  // Lite Advice must KEEP interest ranking (sorting by date made every account identical).
+  if (lite) {
+    if (lane === "advice") {
+      return candidates.slice(0, limit);
+    }
     return [...candidates].sort(byPublishedDesc).slice(0, limit);
   }
 
