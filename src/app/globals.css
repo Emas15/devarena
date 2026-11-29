@@ -310,34 +310,51 @@
   }
 }
 
-@keyframes sakura-fall {
+/* Slow cinematic pan on the real photo backdrop */
+@keyframes atmosphere-drift {
   0% {
-    transform: translate3d(0, -12vh, 0) rotate(0deg);
-    opacity: 0;
+    transform: scale(1.08) translate3d(0, 0, 0);
   }
-  8% {
-    opacity: 0.85;
+  50% {
+    transform: scale(1.14) translate3d(-1.6%, -1.1%, 0);
   }
   100% {
-    transform: translate3d(12vw, 110vh, 0) rotate(360deg);
-    opacity: 0.15;
+    transform: scale(1.08) translate3d(0, 0, 0);
   }
 }
 
-.sakura-petal {
-  width: var(--petal-size, 10px);
-  height: calc(var(--petal-size, 10px) * 0.7);
-  border-radius: 70% 10% 70% 10%;
-  background: hsl(var(--petal-hue, 340) 70% 78% / 0.9);
-  box-shadow: 0 0 8px hsl(var(--petal-hue, 340) 80% 80% / 0.35);
-  animation-name: sakura-fall;
+.atmosphere-drift {
+  animation: atmosphere-drift 48s ease-in-out infinite;
+}
+
+@keyframes atmosphere-mote-fall {
+  0% {
+    transform: translate3d(0, -6vh, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(4vw, 108vh, 0);
+    opacity: 0;
+  }
+}
+
+.atmosphere-mote {
+  width: var(--mote-size, 4px);
+  height: var(--mote-size, 4px);
+  background: rgba(255, 236, 242, 0.7);
+  filter: blur(0.6px);
+  box-shadow: 0 0 6px rgba(255, 220, 230, 0.35);
+  animation-name: atmosphere-mote-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
   will-change: transform, opacity;
 }
 
-.dark .sakura-petal {
-  background: hsl(var(--petal-hue, 340) 55% 62% / 0.55);
+.dark .atmosphere-mote {
+  background: rgba(255, 210, 220, 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -354,7 +371,8 @@
   .animate-signal-pulse,
   .animate-hero-drift,
   .animate-shimmer,
-  .sakura-petal {
+  .atmosphere-drift,
+  .atmosphere-mote {
     animation: none !important;
   }
 
