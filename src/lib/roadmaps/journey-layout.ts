@@ -1,31 +1,28 @@
-/** Serpentine world-path positions for roadmap stages (SVG viewBox coords). */
+/** Compact horizontal winding path (wireframe-style character strip). */
 
 export type JourneyPoint = { x: number; y: number; order: number };
 
-const VIEW_W = 1000;
-/** Extra headroom so traveler + thought bubble never clip the top edge. */
-const VIEW_H = 780;
-const COLS = 3;
-const START_X = 180;
-const START_Y = 200;
-const GAP_X = 280;
-const GAP_Y = 200;
+const VIEW_W = 920;
+const VIEW_H = 168;
+const PAD_X = 48;
+const MID_Y = 84;
+/** Vertical wobble so the strip feels like a path, not a flat ruler. */
+const AMP = 36;
 
 export function getJourneyViewBox() {
   return { width: VIEW_W, height: VIEW_H, viewBox: `0 0 ${VIEW_W} ${VIEW_H}` };
 }
 
+/** Place any number of stages along a left→right zigzag. */
 export function stagePoint(stageOrder: number, total: number): JourneyPoint {
-  const i = Math.max(0, stageOrder - 1);
-  const row = Math.floor(i / COLS);
-  let col = i % COLS;
-  if (row % 2 === 1) col = COLS - 1 - col;
-  const jitter = (i % 2 === 0 ? -10 : 10) * (total > 4 ? 1 : 0.5);
-  return {
-    order: stageOrder,
-    x: START_X + col * GAP_X,
-    y: START_Y + row * GAP_Y + jitter,
-  };
+  const n = Math.max(1, total);
+  const i = Math.max(0, Math.min(n - 1, stageOrder - 1));
+  const span = VIEW_W - PAD_X * 2;
+  const x = n === 1 ? VIEW_W / 2 : PAD_X + (span * i) / (n - 1);
+  // Alternate up/down; slight sine so longer paths stay organic
+  const wave = Math.sin((i / Math.max(1, n - 1)) * Math.PI) * 8;
+  const y = MID_Y + (i % 2 === 0 ? -AMP : AMP) + wave * 0.15;
+  return { order: stageOrder, x, y };
 }
 
 export function buildJourneyPath(points: JourneyPoint[]): string {
@@ -36,7 +33,7 @@ export function buildJourneyPath(points: JourneyPoint[]): string {
     const prev = sorted[i - 1]!;
     const cur = sorted[i]!;
     const mx = (prev.x + cur.x) / 2;
-    const my = (prev.y + cur.y) / 2 + (prev.y < cur.y ? 28 : -28);
+    const my = (prev.y + cur.y) / 2;
     d += ` Q ${mx} ${my} ${cur.x} ${cur.y}`;
   }
   return d;
@@ -57,7 +54,6 @@ export function stageStatus(
   return "upcoming";
 }
 
-/** First incomplete stage, or last if all done. */
 export function resolveTravelerStageOrder(
   stages: Array<{ stage_order: number; topicStatuses: string[] }>,
 ): number {
@@ -66,14 +62,4 @@ export function resolveTravelerStageOrder(
     if (stageStatus(s.topicStatuses) !== "completed") return s.stage_order;
   }
   return sorted[sorted.length - 1]?.stage_order ?? 1;
-}
-
-/** Keep thought bubble inside the map horizontally. */
-export function bubbleAlign(
-  x: number,
-  width: number,
-): "left" | "center" | "right" {
-  if (x < width * 0.28) return "left";
-  if (x > width * 0.72) return "right";
-  return "center";
 }

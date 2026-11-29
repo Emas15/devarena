@@ -356,24 +356,15 @@ export const aiEngineerRoadmap: SeedRoadmap = {
             },
           ],
         },
-      ],
-    },
-    {
-      title: "Evals & production forge",
-      description:
-        "Measure quality, control cost/latency, and operate AI features like real software.",
-      why_it_matters:
-        "Without evals and ops, AI demos never become reliable products.",
-      topics: [
         {
-          title: "Evaluation harnesses",
+          title: "Evals, cost & production ops",
           description:
-            "Golden sets, LLM-as-judge carefully, regression suites, and online feedback.",
+            "Golden sets, caching, model routing, observability — ship agents that stay reliable.",
           why_it_matters:
-            "You cannot improve what you do not measure after every prompt change.",
+            "Without evals and cost control, AI demos never become products.",
           project_ideas: [
-            "Offline eval suite for RAG faithfulness + answer relevance",
-            "CI job that fails PRs when eval scores drop below threshold",
+            "Offline eval suite + CI gate on faithfulness/relevance",
+            "Cheap/strong model router with cost-per-answer dashboard",
           ],
           resources: [
             {
@@ -385,9 +376,9 @@ export const aiEngineerRoadmap: SeedRoadmap = {
               resource_type: "documentation",
             },
             {
-              title: "OpenAI Evals",
-              url: "https://github.com/openai/evals",
-              platform: "OpenAI",
+              title: "Langfuse docs",
+              url: "https://langfuse.com/docs",
+              platform: "Langfuse",
               difficulty: "intermediate",
               is_free: true,
               resource_type: "documentation",
@@ -399,35 +390,6 @@ export const aiEngineerRoadmap: SeedRoadmap = {
               difficulty: "intermediate",
               is_free: false,
               resource_type: "course",
-            },
-          ],
-        },
-        {
-          title: "Cost, latency & production ops",
-          description:
-            "Caching, model routing, rate limits, observability, and fallbacks.",
-          why_it_matters:
-            "Token bills and p95 latency kill products that looked fine in demos.",
-          project_ideas: [
-            "Router that sends easy queries to a cheap model and hard ones to a strong model",
-            "Dashboard of cost per successful answer and cache hit rate",
-          ],
-          resources: [
-            {
-              title: "OpenTelemetry for GenAI",
-              url: "https://opentelemetry.io/docs/",
-              platform: "OpenTelemetry",
-              difficulty: "intermediate",
-              is_free: true,
-              resource_type: "documentation",
-            },
-            {
-              title: "Helicone / Langfuse docs (observability)",
-              url: "https://langfuse.com/docs",
-              platform: "Langfuse",
-              difficulty: "intermediate",
-              is_free: true,
-              resource_type: "documentation",
             },
           ],
         },
