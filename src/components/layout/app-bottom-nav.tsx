@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -44,6 +45,17 @@ const PRIMARY_HREFS = [
   "/roadmaps",
   "/bookmarks",
 ] as const;
+
+function NavPendingPulse() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <span
+      aria-hidden
+      className="absolute inset-0 rounded-xl bg-[color:var(--accent)]/25 animate-pulse"
+    />
+  );
+}
 
 export function AppBottomNav({ userName }: { userName?: string | null }) {
   const pathname = usePathname();
@@ -108,12 +120,13 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                   href={item.href}
                   prefetch
                   className={cn(
-                    "flex min-h-11 items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors",
+                    "relative flex min-h-11 items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors",
                     active
                       ? "bg-[color:var(--accent)] text-[color:var(--accent-foreground)]"
                       : "text-[color:var(--panel-ink-fg)]/80 hover:bg-white/10",
                   )}
                 >
+                  <NavPendingPulse />
                   {Icon ? <Icon className="h-4 w-4 shrink-0" /> : null}
                   <span className="truncate">{item.label}</span>
                 </Link>
@@ -135,12 +148,13 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                 href={item.href}
                 prefetch
                 className={cn(
-                  "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[9px] font-bold uppercase tracking-wide transition-all sm:text-[10px]",
+                  "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[9px] font-bold uppercase tracking-wide transition-all sm:text-[10px]",
                   active
                     ? "text-[color:var(--accent-foreground)]"
                     : "text-[color:var(--panel-ink-fg)]/55 hover:text-[color:var(--panel-ink-fg)]",
                 )}
               >
+                <NavPendingPulse />
                 <span
                   className={cn(
                     "flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-200",

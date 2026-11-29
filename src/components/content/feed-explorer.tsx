@@ -7,7 +7,7 @@ import { filterItemsByTopic, scoreInterestChip } from "@/lib/interest-match";
 import { PAGE_SEARCH_EVENT, type PageSearchDetail } from "@/lib/page-search";
 import type { ContentItem } from "@/lib/types";
 import { BookOpen, MessageSquare, Search, Video } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 
 const EMPTY_ICONS = {
@@ -104,7 +104,6 @@ export function FeedExplorer({
   emptyAction?: ReactNode;
   bookmarkedIds?: string[];
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const urlTopic = searchParams.get("topic");
@@ -146,11 +145,13 @@ export function FeedExplorer({
 
   function selectTopic(next: string | null) {
     startTransition(() => setTopic(next));
+    // Update the URL without a server round-trip — chips filter client-side.
     const params = new URLSearchParams(searchParams.toString());
     if (next) params.set("topic", next);
     else params.delete("topic");
     const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    const href = qs ? `${pathname}?${qs}` : pathname;
+    window.history.replaceState(window.history.state, "", href);
   }
 
   const filtered = useMemo(() => {
