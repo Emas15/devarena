@@ -142,7 +142,7 @@ export function ContentCard({
               )}
               aria-hidden
             >
-              <PlaceholderIcon className="h-5 w-5 text-[color:var(--foreground)]/50 sm:h-6 sm:w-6" />
+              <PlaceholderIcon className="h-5 w-5 text-[color:var(--foreground)]/70 sm:h-6 sm:w-6" />
               <span className="hidden text-[9px] font-bold uppercase tracking-wider text-[color:var(--muted-foreground)] sm:inline">
                 {sourceLabel}
               </span>
