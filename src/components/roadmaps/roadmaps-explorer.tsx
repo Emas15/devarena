@@ -2,7 +2,9 @@
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { roadmapCoverSrc } from "@/lib/roadmaps/cover-art";
 import { Compass, Map, Route } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 
@@ -111,6 +113,7 @@ export function RoadmapsExplorer({
         <div className="relative z-10 grid gap-5 md:grid-cols-2">
           {filtered.map((roadmap, index) => {
             const isFlagship = FLAGSHIP.has(roadmap.slug);
+            const cover = roadmapCoverSrc(roadmap.slug);
             return (
               <Link
                 key={roadmap.id}
@@ -118,9 +121,20 @@ export function RoadmapsExplorer({
                 prefetch
                 className="group relative overflow-hidden rounded-[1.25rem] border border-[color:var(--border)] bg-[color:var(--card)] transition-all hover:border-[color:var(--ink)]"
               >
-                <div className="h-24 w-full bg-[linear-gradient(135deg,#d9cbb8_0%,#c4a574_45%,#8b6b3f_100%)] dark:bg-[linear-gradient(135deg,#3a2e22_0%,#2a2218_50%,#1a140e_100%)]">
-                  <div className="flex h-full items-end justify-between px-5 pb-3">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
+                <div className="relative h-28 w-full overflow-hidden bg-[linear-gradient(135deg,#d9cbb8_0%,#c4a574_45%,#8b6b3f_100%)] dark:bg-[linear-gradient(135deg,#3a2e22_0%,#2a2218_50%,#1a140e_100%)]">
+                  {cover ? (
+                    <Image
+                      src={cover}
+                      alt=""
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      className="object-cover object-center transition-transform duration-500 group-hover:scale-[1.04]"
+                      priority={index < 2}
+                    />
+                  ) : null}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-black/10" />
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between px-5 pb-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
                       {isFlagship ? (
                         <>
                           <Compass className="h-3 w-3" /> Flagship journey
@@ -131,7 +145,7 @@ export function RoadmapsExplorer({
                         </>
                       )}
                     </span>
-                    <span className="font-display text-4xl font-bold text-white/25 transition-transform group-hover:translate-x-1">
+                    <span className="font-display text-4xl font-bold text-white/30 transition-transform group-hover:translate-x-1">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                   </div>
