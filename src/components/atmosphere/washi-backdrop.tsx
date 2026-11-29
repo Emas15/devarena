@@ -69,19 +69,20 @@ export function WashiBackdrop({ className }: { className?: string }) {
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none fixed inset-0 z-0 overflow-hidden cafe-atmosphere",
+        /* top/left/width/height (not inset) — more stable on mobile chrome resize */
+        "pointer-events-none fixed left-0 top-0 z-0 h-[100dvh] w-full overflow-hidden cafe-atmosphere",
         lite && "cafe-atmosphere--lite",
         paused && "cafe-atmosphere--paused",
         className,
       )}
     >
-      <div className="cafe-kenburns absolute -inset-[4%] origin-center">
+      <div className="cafe-kenburns absolute inset-0 origin-center will-change-auto">
         <Image
           src="/atmosphere/anime-cafe.jpg"
           alt=""
           fill
           priority
-          sizes={lite ? "100vw" : "100vw"}
+          sizes="100vw"
           className="cafe-warmth object-cover object-center opacity-45 dark:opacity-55"
           quality={lite ? 55 : 75}
         />
