@@ -160,6 +160,7 @@ export default async function RoadmapDetailPage({
         following={Boolean(follow)}
         stages={journeyStages}
         tip={tip}
+        username={profile?.username || profile?.full_name || null}
         prerequisites={
           (roadmap.prerequisites as Array<{
             title: string;
