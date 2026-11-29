@@ -10,8 +10,8 @@ import {
   stampAdviceLane,
 } from "@/lib/adapters/lanes/advice";
 import {
-  ADVICE_REDDIT_CORPUS,
   adviceRedditSearchUrl,
+  pickAdviceRedditCorpus,
 } from "@/lib/adapters/lanes/advice-reddit-corpus";
 
 interface RedditTokenResponse {
@@ -331,10 +331,12 @@ function mapPost(child: RedditChild, slugs: string[]): NormalizedContent | null 
 /** Curated career/roadmap Reddit deep-links when live API is blocked. */
 function seedAdviceRedditItems(slugs: string[]): NormalizedContent[] {
   const now = Date.now();
-  return ADVICE_REDDIT_CORPUS.map((seed, i) => {
+  const corpus = pickAdviceRedditCorpus(slugs, 28);
+  return corpus.map((seed, i) => {
     const originalUrl = adviceRedditSearchUrl(seed);
+    const idKey = `${seed.sub}_${seed.q}`.replace(/[^a-z0-9]+/gi, "_").slice(0, 48);
     return withDefaults({
-      externalId: `advice_corpus_${seed.sub}_${i}`,
+      externalId: `advice_corpus_${idKey}`,
       title: seed.title,
       description: seed.blurb,
       bodyPreview: `${seed.blurb} Opens live threads on r/${seed.sub}.`,
@@ -345,9 +347,10 @@ function seedAdviceRedditItems(slugs: string[]): NormalizedContent[] {
       originalUrl,
       publishedAt: new Date(now - i * 45 * 60_000).toISOString(),
       accessStatus: "external_only",
+      // Infer from content only — never stamp the syncing user's interests.
       topics: inferTopics(
-        [seed.title, seed.blurb, seed.sub, seed.q, ...slugs.slice(0, 3)],
-        slugs.length ? slugs : Object.keys(INTEREST_KEYWORDS),
+        [seed.title, seed.blurb, seed.q, ...(seed.interests ?? [])],
+        seed.interests?.length ? seed.interests : Object.keys(INTEREST_KEYWORDS),
       ),
       tags: [`r/${seed.sub}`, "lane:advice", "career-advice", "curated"],
       contentLane: "advice",
