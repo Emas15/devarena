@@ -3,12 +3,13 @@
 export type JourneyPoint = { x: number; y: number; order: number };
 
 const VIEW_W = 1000;
-const VIEW_H = 720;
+/** Extra headroom so traveler + thought bubble never clip the top edge. */
+const VIEW_H = 780;
 const COLS = 3;
-const START_X = 140;
-const START_Y = 110;
-const GAP_X = 300;
-const GAP_Y = 160;
+const START_X = 180;
+const START_Y = 200;
+const GAP_X = 280;
+const GAP_Y = 200;
 
 export function getJourneyViewBox() {
   return { width: VIEW_W, height: VIEW_H, viewBox: `0 0 ${VIEW_W} ${VIEW_H}` };
@@ -19,8 +20,7 @@ export function stagePoint(stageOrder: number, total: number): JourneyPoint {
   const row = Math.floor(i / COLS);
   let col = i % COLS;
   if (row % 2 === 1) col = COLS - 1 - col;
-  // Slight vertical jitter so the path feels organic
-  const jitter = (i % 2 === 0 ? -12 : 12) * (total > 4 ? 1 : 0.5);
+  const jitter = (i % 2 === 0 ? -10 : 10) * (total > 4 ? 1 : 0.5);
   return {
     order: stageOrder,
     x: START_X + col * GAP_X,
@@ -66,4 +66,14 @@ export function resolveTravelerStageOrder(
     if (stageStatus(s.topicStatuses) !== "completed") return s.stage_order;
   }
   return sorted[sorted.length - 1]?.stage_order ?? 1;
+}
+
+/** Keep thought bubble inside the map horizontally. */
+export function bubbleAlign(
+  x: number,
+  width: number,
+): "left" | "center" | "right" {
+  if (x < width * 0.28) return "left";
+  if (x > width * 0.72) return "right";
+  return "center";
 }
