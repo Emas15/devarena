@@ -496,16 +496,16 @@ export function JourneyMap({
                     >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0 max-w-2xl">
-                          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--muted-foreground)]">
+                          <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--foreground)]/70 sm:text-sm">
                             Topic {idx + 1}
                           </p>
                           <TechTitledText
                             as="h4"
                             text={topic.title}
-                            logoSize={16}
-                            className="mt-0.5 text-base font-semibold tracking-tight sm:text-lg"
+                            logoSize={18}
+                            className="mt-1 text-lg font-semibold tracking-tight sm:text-xl"
                           />
-                          <p className="mt-1.5 text-sm leading-relaxed text-[color:var(--muted-foreground)]">
+                          <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted-foreground)] sm:text-[15px]">
                             {topic.description}
                           </p>
                           {topic.why_it_matters ? (
