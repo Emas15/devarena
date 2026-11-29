@@ -6,7 +6,7 @@ import { CONTENT_FEED_COLUMNS } from "@/lib/feed-columns";
 import { bestInterestScore } from "@/lib/interest-match";
 import { rankContent, scoreTopicOverlap } from "@/lib/recommendations/rank";
 import { createClient } from "@/lib/supabase/server";
-import type { ContentItem, ContentType } from "@/lib/types";
+import type { ContentItem, ContentLane, ContentType } from "@/lib/types";
 
 const MATCH_STRICT = 0.3;
 const MATCH_RELAXED = 0.15;
@@ -85,11 +85,15 @@ export async function getPersonalizedFeed(options: {
   interests?: string[];
   /** Home/preview: skip history/prefs/feedback round-trips. */
   lite?: boolean;
+  /** Skills (default) vs Advice career/motivation lane. */
+  lane?: ContentLane;
 }) {
   const supabase = await createClient();
   const limit = options.limit ?? 40;
   const sort = options.sort ?? "relevant";
   const lite = Boolean(options.lite);
+  const lane: ContentLane =
+    options.lane === "advice" ? "advice" : "skills";
   // Keep the SQL pool tight — ranking happens in memory on interest match.
   const pool = Math.min(Math.max(limit * 2, lite ? 32 : 48), lite ? 64 : 96);
 
@@ -104,6 +108,7 @@ export async function getPersonalizedFeed(options: {
       .from("content_items")
       .select(CONTENT_FEED_COLUMNS)
       .eq("is_active", true)
+      .eq("content_lane", lane)
       .order("published_at", { ascending: false, nullsFirst: false })
       .limit(pool),
     options.contentType,
@@ -122,7 +127,7 @@ export async function getPersonalizedFeed(options: {
       sort === "upvoted" ||
       sort === "discussed");
 
-  const [{ data: overlapRows, error: overlapError }, prefs, historyRes, feedbackRes] =
+  const [{ data: overlapRows, error: overlapError }, prefsRaw, historyRes, feedbackRes] =
     await Promise.all([
       overlapQuery,
       !lite && sort === "relevant"
@@ -153,6 +158,18 @@ export async function getPersonalizedFeed(options: {
 
   if (overlapError) throw overlapError;
 
+  const prefs =
+    lane === "advice"
+      ? Array.from(
+          new Set([
+            ...prefsRaw,
+            "career-advice",
+            "personal-experiences",
+            "industry-trends",
+          ]),
+        )
+      : prefsRaw;
+
   let poolItems = mergeById(overlapRows as ContentItem[] | null);
 
   // Thin overlap → one recent fallback (not three parallel heavy pools).
@@ -162,6 +179,7 @@ export async function getPersonalizedFeed(options: {
         .from("content_items")
         .select(CONTENT_FEED_COLUMNS)
         .eq("is_active", true)
+        .eq("content_lane", lane)
         .order("published_at", { ascending: false, nullsFirst: false })
         .limit(pool),
       options.contentType,
@@ -173,7 +191,11 @@ export async function getPersonalizedFeed(options: {
     poolItems = mergeById(poolItems, recentRows as ContentItem[] | null);
   }
 
+  // Advice corpus is thinner — prefer lane items over empty when interest soft-match fails.
   let candidates = filterByInterests(poolItems, focusInterests, pool);
+  if (lane === "advice" && candidates.length === 0 && poolItems.length > 0) {
+    candidates = [...poolItems].sort(byPublishedDesc).slice(0, pool);
+  }
   if (options.topic) {
     candidates = candidates.filter(
       (item) =>

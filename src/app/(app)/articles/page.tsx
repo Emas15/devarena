@@ -5,12 +5,17 @@ import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
 import { getPersonalizedFeed } from "@/lib/feed";
 import { createClient } from "@/lib/supabase/server";
+import type { ContentLane } from "@/lib/types";
 import Link from "next/link";
 import { Suspense } from "react";
 
 export const metadata = { title: "Blogs & Articles" };
 
-function ArticlesHeader() {
+function parseLane(raw?: string): ContentLane {
+  return raw === "advice" ? "advice" : "skills";
+}
+
+function ArticlesHeader({ lane }: { lane: ContentLane }) {
   return (
     <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
       <div>
@@ -18,10 +23,19 @@ function ArticlesHeader() {
           Articles
         </h1>
         <p className="mt-2 text-sm text-[color:var(--muted-foreground)] sm:text-base">
-          DEV, Hashnode, HN, Medium, Substack, and DevArena writers — search this page only.
+          {lane === "advice"
+            ? "Career guidance, getting started, and motivation for your path."
+            : "DEV, Hashnode, HN, Medium, Substack, and DevArena writers — search this page only."}
         </p>
       </div>
-      <RefreshFeedButton sources={["hackernews", "medium", "devto", "hashnode"]} />
+      <RefreshFeedButton
+        lane={lane}
+        sources={
+          lane === "advice"
+            ? ["medium", "devto", "reddit", "youtube"]
+            : ["hackernews", "medium", "devto", "hashnode"]
+        }
+      />
     </div>
   );
 }
@@ -29,9 +43,11 @@ function ArticlesHeader() {
 async function ArticlesFeed({
   userId,
   topic,
+  lane,
 }: {
   userId: string;
   topic?: string;
+  lane: ContentLane;
 }) {
   const interests = await getUserInterestSlugs(userId);
   const [items, bookmarksRes] = await Promise.all([
@@ -42,6 +58,7 @@ async function ArticlesFeed({
       sort: "relevant",
       limit: 24,
       lite: true,
+      lane,
     }),
     createClient().then((supabase) =>
       supabase.from("bookmarks").select("content_item_id").eq("user_id", userId),
@@ -49,23 +66,34 @@ async function ArticlesFeed({
   ]);
 
   const thinFeed = items.length < 4;
+  const refreshSources =
+    lane === "advice"
+      ? (["medium", "devto", "reddit", "youtube"] as const)
+      : (["hackernews", "medium", "devto", "hashnode"] as const);
 
   return (
     <>
       <AutoInterestSync
         thinFeed={thinFeed}
-        prioritize={["devto", "hackernews", "medium", "hashnode"]}
+        lane={lane}
+        prioritize={[...refreshSources]}
       />
       <FeedExplorer
         items={items}
         topics={interests}
         initialTopic={topic ?? null}
+        initialLane={lane}
+        syncSources={[...refreshSources]}
         emptyIcon="book"
-        emptyTitle="No articles matched"
-        emptyDescription="Try Refresh feed, or update interests in Settings."
+        emptyTitle={lane === "advice" ? "No advice matched" : "No articles matched"}
+        emptyDescription={
+          lane === "advice"
+            ? "Refreshing career picks for your interests…"
+            : "Try Refresh feed, or update interests in Settings."
+        }
         emptyAction={
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <RefreshFeedButton sources={["hackernews", "medium", "devto", "hashnode"]} />
+            <RefreshFeedButton lane={lane} sources={[...refreshSources]} />
             <Link
               href="/settings?edit=interests"
               className="text-sm text-[color:var(--accent)] underline-offset-4 hover:underline"
@@ -87,16 +115,18 @@ async function ArticlesFeed({
 export default async function ArticlesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ topic?: string }>;
+  searchParams: Promise<{ topic?: string; lane?: string }>;
 }) {
-  const { topic } = await searchParams;
+  const params = await searchParams;
+  const topic = params.topic;
+  const lane = parseLane(params.lane);
   const { user } = await requireUser();
 
   return (
     <div className="space-y-6">
-      <ArticlesHeader />
+      <ArticlesHeader lane={lane} />
       <Suspense fallback={<FeedSkeleton rows={6} />}>
-        <ArticlesFeed userId={user.id} topic={topic} />
+        <ArticlesFeed userId={user.id} topic={topic} lane={lane} />
       </Suspense>
     </div>
   );

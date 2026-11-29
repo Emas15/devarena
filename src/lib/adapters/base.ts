@@ -1,7 +1,9 @@
 import { INTEREST_KEYWORDS } from "@/lib/constants";
 import type {
   AccessStatus,
+  ContentLane,
   ContentSourceKey,
+  ExperienceLevel,
   NormalizedContent,
   SyncResult,
 } from "@/lib/types";
@@ -12,9 +14,18 @@ export interface AdapterFetchResult {
   error?: string;
 }
 
+export type AdapterFetchContext = {
+  lane?: ContentLane;
+  careers?: string[];
+  experienceLevel?: ExperienceLevel | string | null;
+};
+
 export interface ContentAdapter {
   key: ContentSourceKey;
-  fetch(interestSlugs: string[]): Promise<AdapterFetchResult>;
+  fetch(
+    interestSlugs: string[],
+    ctx?: AdapterFetchContext,
+  ): Promise<AdapterFetchResult>;
 }
 
 /** Keep markup for article rendering but drop executable / remote code. */
@@ -156,6 +167,7 @@ export function withDefaults(partial: NormalizedContent): NormalizedContent {
     accessStatus: "public" as AccessStatus,
     topics: [],
     tags: [],
+    contentLane: "skills",
     engagement: {},
     ...partial,
   };
@@ -178,9 +190,15 @@ export function withDefaults(partial: NormalizedContent): NormalizedContent {
 
 /** Map NormalizedContent → content_items upsert row (includes content_hash) */
 export function toUpsertRow(item: NormalizedContent) {
+  const lane: ContentLane = item.contentLane === "advice" ? "advice" : "skills";
+  // Allow the same URL in both lanes without colliding on (source, content_hash).
+  const hashSeed =
+    lane === "advice"
+      ? `${item.originalUrl.trim().toLowerCase()}|lane:advice`
+      : item.originalUrl;
   return {
     external_id: item.externalId ?? null,
-    content_hash: contentHash(item.originalUrl, item.title),
+    content_hash: contentHash(hashSeed, item.title),
     title: item.title.trim(),
     description: item.description?.trim() || null,
     body_preview: item.bodyPreview?.trim() || item.description?.trim() || null,
@@ -197,6 +215,7 @@ export function toUpsertRow(item: NormalizedContent) {
     access_status: item.accessStatus ?? "public",
     topics: item.topics ?? [],
     tags: item.tags ?? [],
+    content_lane: lane,
     reading_time_minutes:
       item.readingTimeMinutes ??
       (item.contentType === "youtube"

@@ -5,12 +5,17 @@ import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
 import { INTEREST_SUBREDDITS } from "@/lib/constants";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
 import { getPersonalizedFeed } from "@/lib/feed";
+import type { ContentLane } from "@/lib/types";
 import Link from "next/link";
 import { Suspense } from "react";
 
 export const metadata = { title: "Reddit" };
 
-function RedditHeader() {
+function parseLane(raw?: string): ContentLane {
+  return raw === "advice" ? "advice" : "skills";
+}
+
+function RedditHeader({ lane }: { lane: ContentLane }) {
   return (
     <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
       <div>
@@ -18,10 +23,15 @@ function RedditHeader() {
           Reddit
         </h1>
         <p className="mt-2 text-sm text-[color:var(--muted-foreground)] sm:text-base">
-          Communities matched to your interests. Search filters this page only.
+          {lane === "advice"
+            ? "Career questions, guidance, and getting-started threads."
+            : "Communities matched to your interests. Search filters this page only."}
         </p>
       </div>
-      <RefreshFeedButton sources={["reddit", "hackernews"]} />
+      <RefreshFeedButton
+        lane={lane}
+        sources={lane === "advice" ? ["reddit"] : ["reddit", "hackernews"]}
+      />
     </div>
   );
 }
@@ -29,13 +39,17 @@ function RedditHeader() {
 async function RedditFeed({
   userId,
   topic,
+  lane,
 }: {
   userId: string;
   topic?: string;
+  lane: ContentLane;
 }) {
   const interests = await getUserInterestSlugs(userId);
   const communities = [
-    ...new Set(interests.flatMap((slug) => INTEREST_SUBREDDITS[slug] ?? []).slice(0, 12)),
+    ...new Set(
+      interests.flatMap((slug) => INTEREST_SUBREDDITS[slug] ?? []).slice(0, 12),
+    ),
   ];
 
   const items = await getPersonalizedFeed({
@@ -45,24 +59,39 @@ async function RedditFeed({
     sort: "relevant",
     limit: 24,
     lite: true,
+    lane,
   });
 
   const thinFeed = items.length < 3;
+  const refreshSources =
+    lane === "advice" ? (["reddit"] as const) : (["reddit", "hackernews"] as const);
 
   return (
     <>
-      <AutoInterestSync thinFeed={thinFeed} prioritize={["reddit", "hackernews"]} />
+      <AutoInterestSync
+        thinFeed={thinFeed}
+        lane={lane}
+        prioritize={[...refreshSources]}
+      />
       <FeedExplorer
         items={items}
         topics={interests}
-        communityTopics={communities}
+        communityTopics={lane === "skills" ? communities : undefined}
         initialTopic={topic ?? null}
+        initialLane={lane}
+        syncSources={[...refreshSources]}
         emptyIcon="message"
-        emptyTitle="No discussions matched"
-        emptyDescription="No posts for your interests yet — tap Refresh feed, or update interests in Settings."
+        emptyTitle={
+          lane === "advice" ? "No advice threads yet" : "No discussions matched"
+        }
+        emptyDescription={
+          lane === "advice"
+            ? "Refreshing career picks for your interests…"
+            : "No posts for your interests yet — tap Refresh feed, or update interests in Settings."
+        }
         emptyAction={
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <RefreshFeedButton sources={["reddit", "hackernews"]} />
+            <RefreshFeedButton lane={lane} sources={[...refreshSources]} />
             <Link
               href="/settings?edit=interests"
               className="text-sm text-[color:var(--accent)] underline-offset-4 hover:underline"
@@ -79,16 +108,18 @@ async function RedditFeed({
 export default async function RedditPage({
   searchParams,
 }: {
-  searchParams: Promise<{ topic?: string }>;
+  searchParams: Promise<{ topic?: string; lane?: string }>;
 }) {
-  const { topic } = await searchParams;
+  const params = await searchParams;
+  const topic = params.topic;
+  const lane = parseLane(params.lane);
   const { user } = await requireUser();
 
   return (
     <div className="space-y-6">
-      <RedditHeader />
+      <RedditHeader lane={lane} />
       <Suspense fallback={<FeedSkeleton rows={6} />}>
-        <RedditFeed userId={user.id} topic={topic} />
+        <RedditFeed userId={user.id} topic={topic} lane={lane} />
       </Suspense>
     </div>
   );

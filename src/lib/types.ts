@@ -6,6 +6,7 @@ export type ExperienceLevel =
   | "professional";
 
 export type ContentType = "article" | "reddit" | "youtube" | "blog" | "newsletter";
+export type ContentLane = "skills" | "advice";
 export type AccessStatus = "public" | "preview" | "paywalled" | "external_only";
 export type ContentSourceKey =
   | "medium"
@@ -60,6 +61,7 @@ export interface ContentItem {
   access_status: AccessStatus;
   topics: string[];
   tags: string[];
+  content_lane: ContentLane;
   reading_time_minutes: number | null;
   engagement: Record<string, number | string | null>;
   is_active: boolean;
@@ -84,6 +86,8 @@ export interface NormalizedContent {
   accessStatus?: AccessStatus;
   topics?: string[];
   tags?: string[];
+  /** skills = tooling/tech; advice = career/motivation/getting-started */
+  contentLane?: ContentLane;
   readingTimeMinutes?: number;
   engagement?: Record<string, number | string | null>;
 }

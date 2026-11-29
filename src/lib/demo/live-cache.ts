@@ -61,6 +61,7 @@ function toContentItem(row: ReturnType<typeof toUpsertRow>, id?: string): Conten
     access_status: row.access_status as ContentItem["access_status"],
     topics: row.topics,
     tags: row.tags,
+    content_lane: (row.content_lane as ContentItem["content_lane"]) ?? "skills",
     reading_time_minutes: row.reading_time_minutes,
     engagement: row.engagement as ContentItem["engagement"],
     is_active: true,
