@@ -26,7 +26,7 @@ const EMPTY_ICONS = {
 
 export type EmptyIconName = keyof typeof EMPTY_ICONS;
 
-const ADVICE_SYNC_SOURCES = ["reddit", "youtube", "medium", "devto"] as const;
+const ADVICE_SYNC_SOURCES = ["devto", "medium"] as const;
 
 function matchesQuery(item: ContentItem, q: string) {
   const needle = q.trim().toLowerCase();
@@ -193,9 +193,9 @@ export function FeedExplorer({
 
     let cancelled = false;
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 40_000);
+    const timer = window.setTimeout(() => controller.abort(), 18_000);
 
-    setSyncNote("Refreshing career picks for your interests…");
+    setSyncNote("Refreshing tips, roadmaps & career picks…");
 
     void (async () => {
       try {
@@ -220,15 +220,17 @@ export function FeedExplorer({
           startTransition(() => router.refresh());
         } else {
           setSyncNote("Still gathering advice — try Refresh feed");
+          startTransition(() => router.refresh());
         }
       } catch {
         if (!cancelled) {
-          setSyncNote("Advice sync timed out — try Refresh feed");
+          setSyncNote("Catching up — refreshing what we have…");
+          startTransition(() => router.refresh());
         }
       } finally {
         window.clearTimeout(timer);
         if (!cancelled) {
-          window.setTimeout(() => setSyncNote(null), 3200);
+          window.setTimeout(() => setSyncNote(null), 2800);
         }
       }
     })();

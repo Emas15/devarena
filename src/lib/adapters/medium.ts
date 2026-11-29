@@ -88,15 +88,16 @@ export const mediumAdapter: ContentAdapter = {
     const envFeeds = advice
       ? []
       : parseFeedList(process.env.MEDIUM_TAG_FEEDS);
+    // Advice: fewer RSS feeds in parallel = much faster refresh + still rich.
     const tagList = advice
-      ? adviceBlogTags(slugs, ctx?.careers, 10)
+      ? adviceBlogTags(slugs, ctx?.careers, 5)
       : tagsFromInterestKeywords(slugs).slice(0, 8);
     const interestFeeds = tagList.map(
       (tag) => `https://medium.com/feed/tag/${encodeURIComponent(tag)}`,
     );
     const feeds = [...envFeeds, ...interestFeeds]
       .filter((url, i, arr) => arr.indexOf(url) === i)
-      .slice(0, 10);
+      .slice(0, advice ? 5 : 10);
 
     if (feeds.length === 0) {
       return {
@@ -137,14 +138,17 @@ export const mediumAdapter: ContentAdapter = {
     }
 
     if (advice) {
-      const stamped = stampAdviceLane(items);
+      const stamped = stampAdviceLane(items, {
+        trustSource: true,
+        interestSlugs: slugs,
+      });
       return {
         items: stamped,
         error:
           stamped.length === 0
             ? errors.length
               ? errors.slice(0, 3).join("; ")
-              : "No advice-intent Medium posts matched"
+              : "No advice Medium posts matched"
             : errors.length
               ? errors.slice(0, 3).join("; ")
               : undefined,

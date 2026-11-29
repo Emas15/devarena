@@ -74,9 +74,10 @@ export async function POST(request: Request) {
     };
 
     // Fast refresh: one round-trip, parallel adapters, capped interests.
+    // Advice caps interests tighter so query packs stay small + fast.
     if (mode === "fast" && !source) {
       const results = await syncContent(interestList, undefined, {
-        maxInterests: 5,
+        maxInterests: lane === "advice" ? 3 : 5,
         sources: sources?.length
           ? sources
           : lane === "advice"
