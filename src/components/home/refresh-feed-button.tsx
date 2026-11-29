@@ -7,7 +7,14 @@ import { useState } from "react";
 
 type Source = "youtube" | "hackernews" | "medium" | "devto" | "reddit" | "hashnode";
 
-const DEFAULT_SOURCES: Source[] = ["youtube", "hackernews", "medium", "devto"];
+const DEFAULT_SOURCES: Source[] = [
+  "youtube",
+  "reddit",
+  "hackernews",
+  "medium",
+  "devto",
+  "hashnode",
+];
 
 export function RefreshFeedButton({
   sources = DEFAULT_SOURCES,

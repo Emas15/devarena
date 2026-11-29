@@ -3,12 +3,14 @@ import {
   getUserLearningPreferenceSlugs,
 } from "@/lib/auth/session";
 import { CONTENT_FEED_COLUMNS } from "@/lib/feed-columns";
+import { bestInterestScore } from "@/lib/interest-match";
 import { rankContent, scoreTopicOverlap } from "@/lib/recommendations/rank";
 import { createClient } from "@/lib/supabase/server";
 import type { ContentItem, ContentType } from "@/lib/types";
 
-const MATCH_STRICT = 0.3;
-const MATCH_RELAXED = 0.15;
+const MATCH_STRICT = 0.35;
+const MATCH_RELAXED = 0.2;
+const CHIP_FLOOR = 1.2;
 
 function applyContentTypeFilter(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -33,25 +35,31 @@ function filterByInterests(
 ): ContentItem[] {
   if (interests.length === 0) return items.slice(0, limit);
 
+  // Combine soft topic overlap + strict keyword/subreddit chip score.
   const scored = items
-    .map((item) => ({
-      item,
-      score: scoreTopicOverlap(item, interests),
-    }))
-    .sort((a, b) => b.score - a.score);
+    .map((item) => {
+      const soft = scoreTopicOverlap(item, interests);
+      const hard = bestInterestScore(item, interests);
+      const score = soft * 0.55 + Math.min(1, hard / 6) * 0.45;
+      return { item, score, hard };
+    })
+    .sort((a, b) => b.score - a.score || b.hard - a.hard);
 
-  let matched = scored.filter((s) => s.score >= MATCH_STRICT);
-  if (matched.length < Math.min(8, limit)) {
-    matched = scored.filter((s) => s.score >= MATCH_RELAXED);
+  let matched = scored.filter(
+    (s) => s.score >= MATCH_STRICT || s.hard >= CHIP_FLOOR,
+  );
+  if (matched.length < Math.min(6, limit)) {
+    matched = scored.filter(
+      (s) => s.score >= MATCH_RELAXED || s.hard >= CHIP_FLOOR * 0.75,
+    );
   }
 
-  // If nothing matched (common right after interest change / before sync),
-  // still surface the soft-ranked pool so feeds aren't blank.
+  // Prefer accurate empty over unrelated filler — AutoInterestSync / Refresh fill gaps.
   if (matched.length === 0) {
-    return scored.slice(0, limit).map((s) => s.item);
+    return [];
   }
 
-  return matched.map((s) => s.item);
+  return matched.slice(0, Math.max(limit * 2, matched.length)).map((s) => s.item);
 }
 
 export async function getPersonalizedFeed(options: {
