@@ -23,12 +23,11 @@ export default async function LoginPage({
             <span className="text-[color:var(--accent)]">the arena</span>
           </h1>
           <p className="mt-5 max-w-sm text-[color:var(--panel-ink-fg)]/65">
-            Your personalized tech-learning dashboard is waiting — feeds and
-            roadmaps tuned to your path.
+            Your personalized engineering signal is waiting.
           </p>
         </div>
         <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[color:var(--accent)]">
-          DevArena · Learn your lane
+          DevArena · Lumen
         </p>
       </div>
 

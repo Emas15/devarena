@@ -83,20 +83,6 @@ async function updateSourceStatus(
     .eq("key", key);
 }
 
-/** Hide legacy Reddit seed stubs so they never mix with live posts. */
-async function deactivateSeededPlaceholders(): Promise<void> {
-  try {
-    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return;
-    const admin = createAdminClient();
-    await admin
-      .from("content_items")
-      .update({ is_active: false })
-      .like("external_id", "seed_%");
-  } catch {
-    // best-effort
-  }
-}
-
 export async function syncContent(
   interestSlugs?: string[],
   sourceKey?: string
@@ -110,9 +96,6 @@ export async function syncContent(
     if (!adapter) return emptyResult(key, "Unknown adapter");
 
     try {
-      if (key === "reddit") {
-        await deactivateSeededPlaceholders();
-      }
       const fetched = await adapter.fetch(slugs);
       const write = await upsertItems(db, fetched.items);
 
