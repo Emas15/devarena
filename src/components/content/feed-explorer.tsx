@@ -3,6 +3,7 @@
 import { FeedList } from "@/components/content/feed-actions";
 import { TopicChip } from "@/components/content/topic-chip";
 import { EmptyState } from "@/components/ui/empty-state";
+import { INTEREST_KEYWORDS, INTEREST_SUBREDDITS } from "@/lib/constants";
 import { PAGE_SEARCH_EVENT, type PageSearchDetail } from "@/lib/page-search";
 import type { ContentItem } from "@/lib/types";
 import { BookOpen, MessageSquare, Search, Video } from "lucide-react";
@@ -18,16 +19,47 @@ const EMPTY_ICONS = {
 export type EmptyIconName = keyof typeof EMPTY_ICONS;
 
 function matchesTopic(item: ContentItem, topic: string) {
-  const needle = topic.toLowerCase().replace(/-/g, " ");
   const slug = topic.toLowerCase();
-  if (item.topics?.some((t) => t.toLowerCase() === slug || t.toLowerCase().includes(needle))) {
+  const words = slug.replace(/-/g, " ");
+  const hay = [
+    item.title,
+    item.description,
+    item.body_preview,
+    ...(item.topics ?? []),
+    ...(item.tags ?? []),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  if (item.topics?.some((t) => t.toLowerCase() === slug)) return true;
+  if (hay.includes(words) || hay.includes(slug)) return true;
+
+  const keywords = INTEREST_KEYWORDS[slug] ?? [];
+  if (keywords.some((kw) => hay.includes(kw.toLowerCase()))) return true;
+
+  const subs = INTEREST_SUBREDDITS[slug] ?? [];
+  if (
+    subs.some((sub) => {
+      const s = sub.toLowerCase();
+      return (
+        hay.includes(s) ||
+        hay.includes(`r/${s}`) ||
+        item.tags?.some((t) => t.toLowerCase().includes(s))
+      );
+    })
+  ) {
     return true;
   }
-  if (item.tags?.some((t) => t.toLowerCase().includes(needle) || t.toLowerCase().includes(slug))) {
-    return true;
-  }
-  const hay = `${item.title} ${item.description ?? ""} ${item.body_preview ?? ""}`.toLowerCase();
-  return needle.split(" ").filter(Boolean).every((part) => hay.includes(part));
+
+  // Subreddit chip like "netsec" / "AskNetsec"
+  if (!slug.includes("-") && hay.includes(slug)) return true;
+
+  // Any single meaningful token (skip tiny words)
+  const parts = words.split(" ").filter((p) => p.length > 3);
+  if (parts.length && parts.some((p) => hay.includes(p))) return true;
+
+  return false;
 }
 
 function matchesQuery(item: ContentItem, q: string) {
@@ -77,7 +109,8 @@ export function FeedExplorer({
     return () => window.removeEventListener(PAGE_SEARCH_EVENT, onPageSearch);
   }, []);
 
-  const visibleTopics = topics.slice(0, 10);
+  // Dedupe chips (reddit page mixes interests + subreddits).
+  const visibleTopics = [...new Set(topics)].slice(0, 12);
 
   const filtered = useMemo(() => {
     return items.filter((item) => {
@@ -107,6 +140,7 @@ export function FeedExplorer({
 
       <p className="text-xs text-[color:var(--muted-foreground)]">
         Showing {filtered.length} of {items.length}
+        {topic ? ` · ${topic.replace(/-/g, " ")}` : ""}
         {q.trim() ? ` for “${q.trim()}”` : ""}
       </p>
 
@@ -117,7 +151,11 @@ export function FeedExplorer({
           <EmptyState
             icon={EmptyIcon}
             title={emptyTitle}
-            description={emptyDescription}
+            description={
+              items.length === 0
+                ? emptyDescription
+                : "No items for this tag — try All, or Refresh feed."
+            }
           />
         )}
       </div>

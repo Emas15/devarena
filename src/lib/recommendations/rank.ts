@@ -1,4 +1,4 @@
-import { INTEREST_KEYWORDS } from "@/lib/constants";
+import { INTEREST_KEYWORDS, INTEREST_SUBREDDITS } from "@/lib/constants";
 import type { ContentItem } from "@/lib/types";
 
 export interface RankOptions {
@@ -162,6 +162,7 @@ export function scoreTopicOverlap(
   if (interestSlugs.length === 0) return 0.35;
 
   const topics = new Set((item.topics ?? []).map((t) => t.toLowerCase()));
+  const tags = (item.tags ?? []).map((t) => t.toLowerCase());
   const text = itemText(item);
   let hits = 0;
   let weight = 0;
@@ -169,15 +170,38 @@ export function scoreTopicOverlap(
   for (const slug of interestSlugs) {
     weight += 1;
     const slugNorm = slug.toLowerCase();
+    const slugWords = slugNorm.replace(/-/g, " ");
     if (topics.has(slugNorm)) {
       hits += 1;
       continue;
     }
 
-    const keywords = INTEREST_KEYWORDS[slug] ?? [slug.replace(/-/g, " ")];
-    const matched = keywords.some((kw) => text.includes(kw.toLowerCase()));
-    if (matched || text.includes(slug.replace(/-/g, " "))) {
-      hits += 0.7;
+    const keywords = INTEREST_KEYWORDS[slug] ?? [slugWords];
+    const keywordHit = keywords.some((kw) => text.includes(kw.toLowerCase()));
+    if (keywordHit || text.includes(slugWords)) {
+      hits += 0.85;
+      continue;
+    }
+
+    // Reddit / source tags: r/netsec should match application-security interests.
+    const subs = INTEREST_SUBREDDITS[slug] ?? [];
+    const subHit = subs.some((sub) => {
+      const s = sub.toLowerCase();
+      return tags.some((t) => t.includes(s) || t.includes(`r/${s}`));
+    });
+    if (subHit) {
+      hits += 0.9;
+      continue;
+    }
+
+    // Sibling security topics still count (cybersecurity ↔ appsec).
+    if (
+      topics.has("cybersecurity") &&
+      ["application-security", "ethical-hacking", "penetration-testing", "devsecops"].includes(
+        slugNorm,
+      )
+    ) {
+      hits += 0.55;
     }
   }
 
