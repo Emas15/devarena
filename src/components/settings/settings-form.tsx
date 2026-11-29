@@ -70,6 +70,7 @@ export function SettingsForm({
         onChange={(e) => setForm({ ...form, linkedinUrl: e.target.value })}
         placeholder="LinkedIn URL"
       />
+      {/* Progress / XP toggle — hidden for now
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -78,6 +79,7 @@ export function SettingsForm({
         />
         Show XP, streaks, and achievements
       </label>
+      */}
       <Button type="submit" disabled={busy}>
         {busy ? "Saving…" : "Save changes"}
       </Button>

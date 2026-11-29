@@ -1,8 +1,19 @@
+import { redirect } from "next/navigation";
+
+export const metadata = { title: "Learning Progress" };
+
+/**
+ * Progress / XP page — disabled for now.
+ * Restore the previous implementation from git history when re-enabling.
+ */
+export default function ProgressPage() {
+  redirect("/home");
+}
+
+/*
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-
-export const metadata = { title: "Learning Progress" };
 
 export default async function ProgressPage() {
   const { user } = await requireUser();
@@ -77,33 +88,7 @@ export default async function ProgressPage() {
           </p>
         ) : null}
       </section>
-
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Achievements</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {(achievements ?? []).map((row, idx) => {
-            const a = row.achievements as unknown as { name: string; description: string };
-            return (
-              <div key={`${a.name}-${idx}`} className="card-surface p-4">
-                <p className="font-medium">{a.name}</p>
-                <p className="mt-1 text-sm text-[color:var(--muted-foreground)]">{a.description}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Recent activity</h2>
-        <div className="space-y-2">
-          {(activity ?? []).map((a) => (
-            <div key={a.id} className="flex items-center justify-between rounded-lg border border-[color:var(--border)] px-3 py-2 text-sm">
-              <span>{a.activity_type.replace(/_/g, " ")}</span>
-              <span className="text-[color:var(--muted-foreground)]">+{a.xp_earned} XP</span>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }
+*/
