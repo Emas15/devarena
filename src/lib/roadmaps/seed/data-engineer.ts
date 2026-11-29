@@ -118,9 +118,9 @@ export const dataEngineerRoadmap: SeedRoadmap = {
       ],
     },
     {
-      title: "SQL & modeling valley",
+      title: "SQL fluency ridge",
       description:
-        "Analytical SQL, warehouse modeling, and the schemas analysts actually query.",
+        "Analytical SQL you will write every week — joins, windows, CTEs, and query taste.",
       why_it_matters:
         "SQL is the universal language of data teams — weak SQL caps every other skill.",
       topics: [
@@ -161,12 +161,21 @@ export const dataEngineerRoadmap: SeedRoadmap = {
             },
           ],
         },
+      ],
+    },
+    {
+      title: "Warehouse modeling valley",
+      description:
+        "Facts, dimensions, SCDs, and mart design analysts can actually trust.",
+      why_it_matters:
+        "Good models make analytics cheap; bad models make every dashboard a fight.",
+      topics: [
         {
           title: "Dimensional modeling & warehouses",
           description:
             "Facts, dimensions, slowly changing dimensions, star/snowflake, and ELT mindset.",
           why_it_matters:
-            "Good models make analytics cheap; bad models make every dashboard a fight.",
+            "Schema design is the product of analytics engineering.",
           project_ideas: [
             "Star schema for orders/customers/products with SCD Type 2 on customers",
             "dbt-style staging → marts project with tests on uniqueness/not-null",

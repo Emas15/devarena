@@ -439,24 +439,15 @@ export const backendEngineerRoadmap: SeedRoadmap = {
             },
           ],
         },
-      ],
-    },
-    {
-      title: "Production & career gate",
-      description:
-        "Observability, deploy pipelines, and portfolio services that prove you can own production.",
-      why_it_matters:
-        "Employers hire people who keep systems up — not only people who write happy-path code.",
-      topics: [
         {
-          title: "Observability & ops",
+          title: "Observability, portfolio & interviews",
           description:
-            "Structured logs, metrics, traces, health checks, and incident habits.",
+            "Logs/metrics/traces plus a hireable service case study and interview loops.",
           why_it_matters:
-            "You cannot fix what you cannot see when users are on fire.",
+            "Employers hire people who keep systems up and can explain tradeoffs.",
           project_ideas: [
-            "Instrument an API with request IDs, metrics, and an error budget note",
-            "Write a runbook for your portfolio service’s top two failure modes",
+            "Instrument an API with request IDs + a short runbook",
+            "SaaS backend slice: auth, SQL, jobs, Docker, README case study",
           ],
           resources: [
             {
@@ -475,19 +466,6 @@ export const backendEngineerRoadmap: SeedRoadmap = {
               is_free: true,
               resource_type: "book",
             },
-          ],
-        },
-        {
-          title: "Portfolio & interviews",
-          description:
-            "Ship a real service, write a design doc, and practice backend interview loops.",
-          why_it_matters:
-            "Hiring managers want proof of ownership: schema, auth, tests, deploy, metrics.",
-          project_ideas: [
-            "Full backend for a SaaS feature: auth, SQL, jobs, Docker, README case study",
-            "Mock system-design interview recorded with tradeoff narration",
-          ],
-          resources: [
             {
               title: "Docker Getting Started",
               url: "https://docs.docker.com/get-started/",
