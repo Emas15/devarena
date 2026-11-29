@@ -332,6 +332,23 @@
   backface-visibility: hidden;
 }
 
+/* Phones: quieter motion so nav stays snappy */
+@media (max-width: 640px) {
+  .cafe-kenburns {
+    animation-duration: 36s;
+  }
+
+  .cafe-warmth {
+    animation: none;
+  }
+
+  .cafe-steam,
+  .cafe-dust,
+  .cafe-rain {
+    animation-duration: calc(var(--cafe-slow, 1) * 1.4) !important;
+  }
+}
+
 @keyframes cafe-warmth {
   0%,
   100% {

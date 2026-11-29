@@ -27,36 +27,37 @@ export default function LandingPage() {
         </Link>
       </header>
 
-      <section className="relative z-10 mx-auto flex min-h-[calc(100vh-5rem)] max-w-6xl flex-col justify-end px-5 pb-16 pt-10 sm:px-8 sm:pb-24">
+      <section className="relative z-10 mx-auto flex min-h-[72vh] max-w-6xl flex-col justify-center px-5 pb-12 pt-6 sm:min-h-[calc(100vh-5rem)] sm:justify-end sm:px-8 sm:pb-24 sm:pt-10">
         <div className="animate-fade-up max-w-4xl">
-          <BrandLogo href={null} size="lg" animate inverted className="mb-10" />
-          <p className="mb-4 font-mono text-xs font-medium uppercase tracking-[0.28em] text-[color:var(--accent)]">
+          <BrandLogo href={null} size="md" animate inverted className="mb-6 sm:mb-10 sm:hidden" />
+          <BrandLogo href={null} size="lg" animate inverted className="mb-10 hidden sm:flex" />
+          <p className="mb-3 font-mono text-[10px] font-medium uppercase tracking-[0.28em] text-[color:var(--accent)] sm:mb-4 sm:text-xs">
             Knowledge · Signal · Career
           </p>
-          <h1 className="font-display text-5xl font-bold uppercase leading-[0.92] tracking-[-0.05em] text-[color:var(--panel-ink-fg)] sm:text-7xl md:text-8xl">
+          <h1 className="font-display text-4xl font-bold uppercase leading-[0.92] tracking-[-0.05em] text-[color:var(--panel-ink-fg)] sm:text-7xl md:text-8xl">
             Enter the
             <br />
             <span className="text-[color:var(--accent)]">arena</span>
           </h1>
-          <p className="mt-6 max-w-lg text-base text-[color:var(--panel-ink-fg)]/70 sm:text-lg">
+          <p className="mt-4 max-w-lg text-sm text-[color:var(--panel-ink-fg)]/75 sm:mt-6 sm:text-lg">
             {APP_TAGLINE}. Articles, discussions, videos, and roadmaps ranked
             for the path you choose — not a generic firehose.
           </p>
-          <div className="mt-10 flex flex-wrap gap-3">
-            <Link href="/login">
+          <div className="mt-8 flex w-full flex-col gap-3 sm:mt-10 sm:w-auto sm:flex-row sm:flex-wrap">
+            <Link href="/login" className="w-full sm:w-auto">
               <Button
                 size="lg"
-                className="rounded-md signal-gradient-bg border-0 px-8 text-base font-bold uppercase tracking-wide shadow-lift transition-transform hover:-translate-y-1"
+                className="w-full rounded-md signal-gradient-bg border-0 px-8 text-base font-bold uppercase tracking-wide shadow-lift transition-transform hover:-translate-y-1 sm:w-auto"
               >
                 Start free
                 <ArrowUpRight className="h-5 w-5" />
               </Button>
             </Link>
-            <Link href="/login">
+            <Link href="/login" className="w-full sm:w-auto">
               <Button
                 size="lg"
                 variant="outline"
-                className="rounded-md border-[color:var(--panel-ink-fg)]/30 bg-transparent text-[color:var(--panel-ink-fg)] hover:bg-[color:var(--panel-ink-fg)]/10"
+                className="w-full rounded-md border-[color:var(--panel-ink-fg)]/30 bg-transparent text-[color:var(--panel-ink-fg)] hover:bg-[color:var(--panel-ink-fg)]/10 sm:w-auto"
               >
                 Sign in
               </Button>
