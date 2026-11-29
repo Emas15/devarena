@@ -9,11 +9,11 @@ export type PrerequisiteItem = { title: string; description: string };
 export function JourneyThoughtBubble({
   thought,
   prerequisites,
-  align = "center",
+  compact = false,
 }: {
   thought: JourneyThought;
   prerequisites: PrerequisiteItem[];
-  align?: "left" | "center" | "right";
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(thought.kind === "prereq");
 
@@ -27,16 +27,13 @@ export function JourneyThoughtBubble({
 
   return (
     <div
-      className={`pointer-events-auto relative w-[13.5rem] select-none sm:w-[15rem] ${
-        align === "left"
-          ? "origin-bottom-left"
-          : align === "right"
-            ? "origin-bottom-right"
-            : "origin-bottom"
-      }`}
+      className={`pointer-events-auto select-none ${compact ? "w-full" : "w-[13.5rem] sm:w-[15rem]"}`}
     >
-      <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3.5 py-2.5 shadow-[0_10px_28px_rgba(16,12,10,0.2)]">
-        <p className="text-xs leading-snug text-[color:var(--foreground)]">
+      <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2.5 shadow-[0_8px_20px_rgba(16,12,10,0.16)]">
+        <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[color:var(--accent-2)]">
+          Thought
+        </p>
+        <p className="mt-1 text-xs leading-snug text-[color:var(--foreground)]">
           {thought.line}
         </p>
         {thought.hint ? (
@@ -61,7 +58,7 @@ export function JourneyThoughtBubble({
               />
             </button>
             {open ? (
-              <ul className="mt-2 max-h-32 space-y-1.5 overflow-y-auto rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] p-2">
+              <ul className="mt-2 max-h-24 space-y-1.5 overflow-y-auto rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] p-2">
                 {prerequisites.map((p) => (
                   <li key={p.title}>
                     <p className="text-[10px] font-semibold leading-tight">
@@ -79,19 +76,10 @@ export function JourneyThoughtBubble({
 
         {thought.kind === "project" ? (
           <p className="mt-2 text-[10px] font-medium text-[color:var(--accent-2)]">
-            Tip: open Build for ROI in the camp below
+            Tip: Build for ROI below
           </p>
         ) : null}
       </div>
-      <div
-        className={`absolute -bottom-1.5 h-3 w-3 rotate-45 border-b border-r border-[color:var(--border)] bg-[color:var(--card)] ${
-          align === "left"
-            ? "left-6"
-            : align === "right"
-              ? "right-6"
-              : "left-1/2 -translate-x-1/2"
-        }`}
-      />
     </div>
   );
 }

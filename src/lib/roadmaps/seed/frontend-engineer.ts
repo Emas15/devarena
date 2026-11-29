@@ -375,11 +375,10 @@ export const frontendEngineerRoadmap: SeedRoadmap = {
       ],
     },
     {
-      title: "Performance & testing forge",
+      title: "Performance forge",
       description:
-        "Core Web Vitals, meaningful tests, and tooling that survives real users and real teams.",
-      why_it_matters:
-        "Fast, tested UIs convert better and break less in production.",
+        "Core Web Vitals and tooling that keeps real users on fast pages.",
+      why_it_matters: "Fast UIs convert better and feel premium.",
       topics: [
         {
           title: "Web performance",
@@ -417,6 +416,14 @@ export const frontendEngineerRoadmap: SeedRoadmap = {
             },
           ],
         },
+      ],
+    },
+    {
+      title: "Testing forge",
+      description:
+        "User-centric unit, component, and E2E tests that protect critical flows.",
+      why_it_matters: "UI regressions are expensive; good tests buy confidence.",
+      topics: [
         {
           title: "Testing UI",
           description:
