@@ -38,30 +38,22 @@ export function RefreshFeedButton({
     setLoading(true);
     setMessage(
       lane === "advice"
-        ? "Pulling career & getting-started picks…"
+        ? "Pulling tips, roadmaps & career picks…"
         : "Pulling fresh content for your interests…",
     );
 
+    // Advice adapters are leaner now — fail fast so UI never hangs ~45s.
+    const timeoutMs = lane === "advice" ? 18_000 : 45_000;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45_000);
-
-    const adviceDefaults: Source[] = ["reddit", "youtube", "medium", "devto"];
-    const bodySources =
-      lane === "advice"
-        ? (() => {
-            const overlap = sources.filter((s) => adviceDefaults.includes(s));
-            return overlap.length ? overlap : adviceDefaults;
-          })()
-        : sources;
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      // One server round-trip: all platforms in parallel, batched DB writes.
       const res = await fetch("/api/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "fast",
-          sources: bodySources,
+          sources,
           lane,
         }),
         signal: controller.signal,
@@ -98,7 +90,7 @@ export function RefreshFeedButton({
         .slice(0, 4);
 
       if (upserted > 0) {
-        setMessage(`Added ${upserted} relevant items · ${notes.join(" · ")}`);
+        setMessage(`Added ${upserted} items · ${notes.join(" · ")}`);
       } else {
         setMessage(
           `Caught up — no brand-new matches · ${notes.join(" · ") || "ok"}`,
@@ -111,12 +103,11 @@ export function RefreshFeedButton({
         e instanceof DOMException && e.name === "AbortError";
       setMessage(
         aborted
-          ? "Still running on server — refresh the page in a moment"
+          ? "Still running on server — refreshing what we have…"
           : e instanceof Error
             ? e.message
             : "Sync failed",
       );
-      // Soft refresh anyway in case partial writes landed.
       startTransition(() => router.refresh());
     } finally {
       clearTimeout(timer);

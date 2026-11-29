@@ -77,9 +77,9 @@ function mapArticle(article: DevToArticle, slugs: string[]): NormalizedContent {
   });
 }
 
-async function fetchTag(tag: string): Promise<DevToArticle[]> {
+async function fetchTag(tag: string, perPage = 20): Promise<DevToArticle[]> {
   const res = await fetch(
-    `https://dev.to/api/articles?per_page=20&tag=${encodeURIComponent(tag)}`,
+    `https://dev.to/api/articles?per_page=${perPage}&tag=${encodeURIComponent(tag)}`,
     { headers: { Accept: "application/json" }, next: { revalidate: 0 } },
   );
   if (!res.ok) throw new Error(`devto:${tag} HTTP ${res.status}`);
@@ -93,18 +93,21 @@ export const devtoAdapter: ContentAdapter = {
   async fetch(interestSlugs, ctx) {
     const advice = ctx?.lane === "advice";
     const slugs = resolveSlugs(interestSlugs);
-    // Fewer tags + parallel batches — avoids the client 25s abort.
+    // Advice: high-yield career/roadmap tags, one parallel wave.
     const tags = advice
-      ? adviceBlogTags(slugs, ctx?.careers, 8)
+      ? adviceBlogTags(slugs, ctx?.careers, 6)
       : tagsFromInterestKeywords(slugs).slice(0, 6);
     const items: NormalizedContent[] = [];
     const errors: string[] = [];
     const seen = new Set<number>();
+    const perPage = advice ? 30 : 20;
 
-    const batchSize = 3;
+    const batchSize = advice ? tags.length : 3;
     for (let i = 0; i < tags.length; i += batchSize) {
       const batch = tags.slice(i, i + batchSize);
-      const settled = await Promise.allSettled(batch.map((tag) => fetchTag(tag)));
+      const settled = await Promise.allSettled(
+        batch.map((tag) => fetchTag(tag, perPage)),
+      );
       for (let j = 0; j < settled.length; j += 1) {
         const outcome = settled[j]!;
         const tag = batch[j]!;
@@ -128,14 +131,17 @@ export const devtoAdapter: ContentAdapter = {
     }
 
     if (advice) {
-      const stamped = stampAdviceLane(items);
+      const stamped = stampAdviceLane(items, {
+        trustSource: true,
+        interestSlugs: slugs,
+      });
       return {
         items: stamped,
         error:
           stamped.length === 0
             ? errors.length
               ? errors.slice(0, 3).join("; ")
-              : "No advice-intent DEV posts matched"
+              : "No advice DEV posts matched"
             : errors.length
               ? errors.slice(0, 3).join("; ")
               : undefined,

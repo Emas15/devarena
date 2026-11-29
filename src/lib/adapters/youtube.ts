@@ -199,11 +199,12 @@ function mapRssItem(
 async function searchYouTube(
   apiKey: string,
   query: string,
+  maxResults = 15,
 ): Promise<YouTubeSearchItem[]> {
   const params = new URLSearchParams({
     part: "snippet",
     type: "video",
-    maxResults: "15",
+    maxResults: String(maxResults),
     q: query,
     key: apiKey,
     relevanceLanguage: "en",
@@ -294,23 +295,25 @@ export const youtubeAdapter: ContentAdapter = {
     const seen = new Set<string>();
 
     if (apiKey) {
+      // Advice: 3 rich queries in one parallel wave (fast + high volume).
       const queries = advice
         ? buildAdviceSearchQueries({
             interests: slugs,
             careers: ctx?.careers,
             experienceLevel: ctx?.experienceLevel,
-            limit: 8,
+            limit: 3,
           }).map((query) => ({
             query,
             slug: slugs[0] ?? "career-advice",
           }))
         : collectQueries(slugs);
-      const batchSize = 3;
+      const batchSize = advice ? queries.length : 3;
+      const ytMax = advice ? 25 : 15;
       for (let i = 0; i < queries.length; i += batchSize) {
         const batch = queries.slice(i, i + batchSize);
         const settled = await Promise.allSettled(
           batch.map(async ({ query, slug }) => {
-            const results = await searchYouTube(apiKey, query);
+            const results = await searchYouTube(apiKey, query, ytMax);
             return { query, slug, results };
           }),
         );
@@ -354,14 +357,17 @@ export const youtubeAdapter: ContentAdapter = {
     }
 
     if (advice) {
-      const stamped = stampAdviceLane(items);
+      const stamped = stampAdviceLane(items, {
+        trustSource: true,
+        interestSlugs: slugs,
+      });
       return {
         items: stamped,
         error:
           stamped.length === 0
             ? errors.length
               ? errors.slice(0, 3).join("; ")
-              : "No advice-intent YouTube videos matched"
+              : "No advice YouTube videos matched"
             : undefined,
       };
     }

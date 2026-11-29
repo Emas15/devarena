@@ -303,7 +303,7 @@ export const redditAdapter: ContentAdapter = {
 
     const slugs = resolveSlugs(interestSlugs);
     const subreddits = advice
-      ? adviceRedditSubs(8)
+      ? adviceRedditSubs(5)
       : collectSubreddits(slugs);
 
     if (subreddits.length === 0) {
@@ -323,9 +323,9 @@ export const redditAdapter: ContentAdapter = {
       const errors: string[] = [];
       const seen = new Set<string>();
 
-      // Cap + parallel — interactive refresh must finish under ~25–50s.
-      const limitedSubs = subreddits.slice(0, advice ? 8 : 6);
-      const batchSize = 3;
+      // Advice: one parallel wave of top career subs. Skills: capped batches.
+      const limitedSubs = subreddits.slice(0, advice ? 5 : 6);
+      const batchSize = advice ? limitedSubs.length : 3;
       for (let i = 0; i < limitedSubs.length; i += batchSize) {
         const batch = limitedSubs.slice(i, i + batchSize);
         const settled = await Promise.allSettled(
@@ -357,14 +357,17 @@ export const redditAdapter: ContentAdapter = {
       }
 
       if (advice) {
-        const stamped = stampAdviceLane(items);
+        const stamped = stampAdviceLane(items, {
+          trustSource: true,
+          interestSlugs: slugs,
+        });
         return {
           items: stamped,
           error:
             stamped.length === 0
               ? errors.length
                 ? errors.slice(0, 3).join("; ")
-                : "No advice-intent Reddit posts matched"
+                : "No advice Reddit posts fetched"
               : errors.length
                 ? errors.slice(0, 3).join("; ")
                 : undefined,

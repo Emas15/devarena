@@ -94,8 +94,11 @@ export async function getPersonalizedFeed(options: {
   const lite = Boolean(options.lite);
   const lane: ContentLane =
     options.lane === "advice" ? "advice" : "skills";
-  // Keep the SQL pool tight — ranking happens in memory on interest match.
-  const pool = Math.min(Math.max(limit * 2, lite ? 32 : 48), lite ? 64 : 96);
+  // Advice needs a fatter recent pool; Skills stays lean for ranking.
+  const pool =
+    lane === "advice"
+      ? Math.min(Math.max(limit * 3, 72), 120)
+      : Math.min(Math.max(limit * 2, lite ? 32 : 48), lite ? 64 : 96);
 
   const interests =
     options.interests ?? (await getUserInterestSlugs(options.userId));
@@ -116,7 +119,8 @@ export async function getPersonalizedFeed(options: {
 
   if (options.topic) {
     overlapQuery = overlapQuery.contains("topics", [options.topic]);
-  } else if (interests.length > 0) {
+  } else if (lane === "skills" && interests.length > 0) {
+    // Advice: pull the whole lane (tips/roadmaps/career), soft-rank later.
     overlapQuery = overlapQuery.overlaps("topics", interests);
   }
 
@@ -191,11 +195,33 @@ export async function getPersonalizedFeed(options: {
     poolItems = mergeById(poolItems, recentRows as ContentItem[] | null);
   }
 
-  // Advice corpus is thinner — prefer lane items over empty when interest soft-match fails.
-  let candidates = filterByInterests(poolItems, focusInterests, pool);
-  if (lane === "advice" && candidates.length === 0 && poolItems.length > 0) {
-    candidates = [...poolItems].sort(byPublishedDesc).slice(0, pool);
-  }
+  // Advice: show the lane corpus (tips/roadmaps/career), soft-boost interests.
+  // Skills: keep the strict interest filter.
+  let candidates =
+    lane === "advice"
+      ? (() => {
+          if (focusInterests.length === 0) {
+            return [...poolItems].sort(byPublishedDesc).slice(0, pool);
+          }
+          const scored = poolItems
+            .map((item) => {
+              const hard = bestInterestScore(item, focusInterests);
+              const soft = scoreTopicOverlap(item, focusInterests);
+              return { item, score: hard * 0.6 + soft * 0.4 };
+            })
+            .sort(
+              (a, b) =>
+                b.score - a.score ||
+                (b.item.published_at
+                  ? new Date(b.item.published_at).getTime()
+                  : 0) -
+                  (a.item.published_at
+                    ? new Date(a.item.published_at).getTime()
+                    : 0),
+            );
+          return scored.map((s) => s.item).slice(0, pool);
+        })()
+      : filterByInterests(poolItems, focusInterests, pool);
   if (options.topic) {
     candidates = candidates.filter(
       (item) =>

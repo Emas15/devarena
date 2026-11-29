@@ -7,7 +7,9 @@ export const ADVICE_INTENT_PHRASES = [
   "career path",
   "career advice",
   "getting started",
+  "get started",
   "how to become",
+  "how to start",
   "should i become",
   "should you become",
   "why you should",
@@ -17,9 +19,12 @@ export const ADVICE_INTENT_PHRASES = [
   "junior",
   "beginner",
   "for beginners",
+  "from scratch",
   "intermediate",
   "roadmap",
   "learning path",
+  "learn to",
+  "learning",
   "first job",
   "land a job",
   "break into",
@@ -36,31 +41,49 @@ export const ADVICE_INTENT_PHRASES = [
   "job market",
   "interview",
   "resume",
+  "cv ",
   "portfolio",
   "how to get good at",
   "how to learn",
+  "how i learned",
   "tips for",
+  "tips to",
   "advice for",
   " mentorship",
   "soft skills",
   "growth",
   "promotion",
+  "self taught",
+  "self-taught",
+  "bootcamp",
+  "study plan",
+  "what to learn",
+  "skills you need",
+  "mistakes",
+  "lessons learned",
+  "my journey",
+  "from zero",
+  "no experience",
+  "entry level",
+  "entry-level",
+  "guide for",
+  "complete guide",
+  "ultimate guide",
+  "2024",
+  "2025",
+  "2026",
 ] as const;
 
-/** Pure tooling noise — reject unless advice intent also matches strongly. */
+/** Pure tooling noise — reject unless advice intent also matches. */
 const TOOLING_ONLY_HINTS = [
-  "install",
-  "setup guide",
-  "configuration",
-  "deploy to",
-  "dockerfile",
   "kubectl apply",
+  "dockerfile",
   "npm install",
   "api reference",
   "changelog",
   "release notes",
-  "vs code extension",
   "benchmark results",
+  "stack trace",
 ];
 
 export const ADVICE_SUBREDDITS = [
@@ -75,6 +98,7 @@ export const ADVICE_SUBREDDITS = [
   "csMajors",
 ] as const;
 
+/** High-yield DEV/Medium tags for tips / roadmaps / careers. */
 export const ADVICE_BLOG_TAGS = [
   "career",
   "beginners",
@@ -85,6 +109,14 @@ export const ADVICE_BLOG_TAGS = [
   "junior-developer",
   "learning",
   "productivity",
+  "roadmap",
+  "selftaught",
+  "webdev",
+  "coding",
+  "devops",
+  "javascript",
+  "python",
+  "tips",
 ] as const;
 
 /** Friendly labels for interest/career slugs used in search queries. */
@@ -148,7 +180,7 @@ function uniqueQueries(queries: string[], limit: number): string[] {
 }
 
 /**
- * Build personalized Advice search queries from interests + careers + level.
+ * Build personalized Advice search queries — keep small for fast YouTube refresh.
  */
 export function buildAdviceSearchQueries(options: {
   interests?: string[];
@@ -160,96 +192,79 @@ export function buildAdviceSearchQueries(options: {
   const roles = [
     ...(options.careers ?? []),
     ...(options.interests ?? []),
-  ].slice(0, 8);
+  ].slice(0, 3);
 
   const seeds =
     roles.length > 0
       ? roles.map(labelForSlug)
       : ["software engineer", "developer"];
 
-  const beginnerIntents = [
-    "career path for beginners",
-    "how to get started",
-    "should I become a",
-    "salary and job outlook",
-    "roadmap for beginners",
-    "first job tips",
-    "day in the life",
-    "will AI replace",
-  ];
-  const intermediateIntents = [
-    "career growth mid level",
-    "how to get promoted",
-    "salary negotiation",
-    "imposter syndrome",
-    "switching careers into",
-    "interview preparation",
-    "how to get better at",
-    "future of the role",
-  ];
-  const intents = level === "beginner" ? beginnerIntents : intermediateIntents;
+  const intents =
+    level === "beginner"
+      ? [
+          "roadmap for beginners",
+          "career path tips",
+          "how to get started",
+          "learning path",
+        ]
+      : [
+          "career growth tips",
+          "interview preparation",
+          "roadmap",
+          "how to get better",
+        ];
 
   const queries: string[] = [];
-  for (const role of seeds) {
-    for (const intent of intents) {
-      if (intent.includes("should I become") || intent.includes("become a")) {
-        queries.push(`${intent} ${role}`);
-      } else if (intent.includes("how to get better")) {
-        const skillHint =
-          INTEREST_KEYWORDS[
-            options.interests?.find((s) => INTEREST_KEYWORDS[s]) ?? ""
-          ]?.[0] ?? role;
-        queries.push(`how to get good at ${skillHint} for ${role}`);
-      } else {
-        queries.push(`${role} ${intent}`);
-      }
+  for (const role of seeds.slice(0, 2)) {
+    for (const intent of intents.slice(0, 2)) {
+      queries.push(`${role} ${intent}`);
     }
   }
 
-  // Always include a few evergreen advice queries.
   queries.push(
-    "software engineer career advice beginners",
-    "junior developer motivation and growth",
-    "tech career roadmap 2025 2026",
+    "developer career roadmap tips",
+    "junior developer advice learning path",
+    "tech career getting started guide",
   );
 
-  return uniqueQueries(queries, options.limit ?? 10);
+  return uniqueQueries(queries, options.limit ?? 4);
 }
 
-export function adviceRedditSubs(limit = 8): string[] {
+export function adviceRedditSubs(limit = 5): string[] {
   return [...ADVICE_SUBREDDITS].slice(0, limit);
 }
 
 export function adviceBlogTags(
   interests: string[] = [],
   careers: string[] = [],
-  limit = 8,
+  limit = 10,
 ): string[] {
   const tags = new Set<string>(ADVICE_BLOG_TAGS);
   const seeds = [...interests, ...careers].slice(0, 6);
   for (const slug of seeds) {
     tags.add("beginners");
-    tags.add(slug.replace(/-/g, ""));
+    tags.add("career");
+    tags.add("roadmap");
     const kw = INTEREST_KEYWORDS[slug]?.[0];
     if (kw) {
       tags.add(
         kw
           .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, ""),
+          .replace(/[^a-z0-9]+/g, "")
+          .slice(0, 24),
       );
     }
   }
   return [...tags].slice(0, limit);
 }
 
-/** YouTube channel IDs useful as Advice RSS fallback (education / career-adjacent). */
+/** YouTube channel IDs useful as Advice RSS fallback. */
 export const ADVICE_YOUTUBE_CHANNELS = [
   "UC8butISFwT-Wl7EV0hUK0BQ", // freeCodeCamp
   "UC29ju8bIPH5as8OGnQzwJyA", // Traversy Media
   "UCsBjURrPoezykLs9EqgamOA", // Fireship
-  "UC9-y-6csu5WGm3I8ynTs6RA", // Computerphile / CS education-adjacent from catalog
-  "UCSHZKyawb77ixDdsGog4iWA", // Two Minute Papers / AI outlook
+  "UC9-y-6csu5WGm3I8ynTs6RA",
+  "UCSHZKyawb77ixDdsGog4iWA",
 ] as const;
 
 /**
@@ -283,33 +298,59 @@ export function scoreAdviceIntent(
     if (hay.includes(t)) toolingHits += 1;
   }
 
-  const raw = hits / 6;
-  if (toolingHits >= 2 && hits < 2) return 0;
-  return Math.max(0, Math.min(1, raw - toolingHits * 0.08));
+  // One lexicon hit is enough to keep (hits/8).
+  const raw = hits / 8;
+  if (toolingHits >= 2 && hits < 1) return 0;
+  return Math.max(0, Math.min(1, raw - toolingHits * 0.05));
 }
 
-/** Keep only items that clearly match Advice intent. */
+/** Keep items that match Advice intent (lenient by default). */
 export function keepAdviceMatched(
   item: Pick<
     NormalizedContent,
     "title" | "description" | "bodyPreview" | "tags" | "topics"
   >,
-  minScore = 0.2,
+  minScore = 0.08,
 ): boolean {
   return scoreAdviceIntent(item) >= minScore;
 }
 
+export type StampAdviceOptions = {
+  /** Trust the fetch source (advice sub/tag/query) — only drop hard tooling noise. */
+  trustSource?: boolean;
+  /** Stamp user interests onto topics so the feed can soft-rank. */
+  interestSlugs?: string[];
+};
+
 /** Stamp lane + advice tag onto normalized items. */
 export function stampAdviceLane(
   items: NormalizedContent[],
+  options: StampAdviceOptions = {},
 ): NormalizedContent[] {
+  const trust = Boolean(options.trustSource);
+  const interestSlugs = (options.interestSlugs ?? []).slice(0, 4);
+
   return items
-    .filter((item) => keepAdviceMatched(item))
-    .map((item) => ({
-      ...item,
-      contentLane: "advice" as const,
-      tags: Array.from(
-        new Set([...(item.tags ?? []), "lane:advice", "career-advice"]),
-      ),
-    }));
+    .filter((item) => {
+      if (trust) {
+        // Only drop obvious tooling dumps from trusted advice sources.
+        const hay = `${item.title} ${item.description ?? ""}`.toLowerCase();
+        const tooling = TOOLING_ONLY_HINTS.filter((t) => hay.includes(t)).length;
+        return tooling < 2;
+      }
+      return keepAdviceMatched(item, 0.08);
+    })
+    .map((item) => {
+      const topics = Array.from(
+        new Set([...(item.topics ?? []), ...interestSlugs]),
+      ).slice(0, 6);
+      return {
+        ...item,
+        contentLane: "advice" as const,
+        topics,
+        tags: Array.from(
+          new Set([...(item.tags ?? []), "lane:advice", "career-advice"]),
+        ),
+      };
+    });
 }

@@ -32,7 +32,7 @@ function ArticlesHeader({ lane }: { lane: ContentLane }) {
         lane={lane}
         sources={
           lane === "advice"
-            ? ["medium", "devto", "reddit", "youtube"]
+            ? ["devto", "medium"]
             : ["hackernews", "medium", "devto", "hashnode"]
         }
       />
@@ -56,7 +56,7 @@ async function ArticlesFeed({
       interests,
       contentType: ["article", "newsletter", "blog"],
       sort: "relevant",
-      limit: 24,
+      limit: lane === "advice" ? 40 : 24,
       lite: true,
       lane,
     }),
@@ -65,10 +65,11 @@ async function ArticlesFeed({
     ),
   ]);
 
-  const thinFeed = items.length < 4;
+  const thinFeed = items.length < 8;
+  // Advice articles only come from blog adapters — don't wait on Reddit/YouTube.
   const refreshSources =
     lane === "advice"
-      ? (["medium", "devto", "reddit", "youtube"] as const)
+      ? (["devto", "medium"] as const)
       : (["hackernews", "medium", "devto", "hashnode"] as const);
 
   return (

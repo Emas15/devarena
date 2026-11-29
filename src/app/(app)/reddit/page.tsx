@@ -57,12 +57,12 @@ async function RedditFeed({
     interests,
     contentType: "reddit",
     sort: "relevant",
-    limit: 24,
+    limit: lane === "advice" ? 40 : 24,
     lite: true,
     lane,
   });
 
-  const thinFeed = items.length < 3;
+  const thinFeed = items.length < (lane === "advice" ? 8 : 3);
   const refreshSources =
     lane === "advice" ? (["reddit"] as const) : (["reddit", "hackernews"] as const);
 

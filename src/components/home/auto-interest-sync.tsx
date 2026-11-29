@@ -84,15 +84,21 @@ export function AutoInterestSync({
         : []
       ).filter(Boolean);
       const rest = DEFAULT_SOURCES.filter((s) => !preferred.includes(s));
+      // Prefer page prioritize list; Advice never bloated with wrong sources.
       const sources: Source[] =
-        lane === "advice"
-          ? (["reddit", "youtube", "medium", "devto"] as Source[])
-          : [...preferred, ...rest].slice(0, 4);
+        preferred.length > 0
+          ? preferred.slice(0, lane === "advice" ? 2 : 4)
+          : lane === "advice"
+            ? (["devto", "medium"] as Source[])
+            : [...preferred, ...rest].slice(0, 4);
 
       let upserted = 0;
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 35_000);
+        const timer = setTimeout(
+          () => controller.abort(),
+          lane === "advice" ? 18_000 : 35_000,
+        );
         try {
           const res = await fetch("/api/sync", {
             method: "POST",
