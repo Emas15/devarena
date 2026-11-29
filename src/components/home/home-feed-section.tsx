@@ -39,5 +39,9 @@ export function HomeFeedSection({
     );
   }
 
-  return <FeedList items={items} bookmarkedIds={bookmarkedIds} />;
+  return (
+    <div className="animate-fade-up">
+      <FeedList items={items} bookmarkedIds={bookmarkedIds} />
+    </div>
+  );
 }

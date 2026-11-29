@@ -4,6 +4,7 @@ import type { NormalizedContent } from "@/lib/types";
 import {
   type ContentAdapter,
   inferTopics,
+  keepInterestMatched,
   parseFeedList,
   stripHtml,
   withDefaults,
@@ -104,6 +105,7 @@ export const hashnodeAdapter: ContentAdapter = {
         for (const entry of feed.items ?? []) {
           const mapped = mapItem(entry, slugs);
           if (!mapped) continue;
+          if (!keepInterestMatched(mapped, slugs)) continue;
           if (seen.has(mapped.originalUrl)) continue;
           seen.add(mapped.originalUrl);
           items.push(mapped);

@@ -48,7 +48,7 @@ export function GlobalSearch() {
 
   return (
     <form onSubmit={onSubmit} className="relative w-full max-w-xl">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--muted-foreground)]" />
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--muted-foreground)]" />
       <Input
         value={q}
         onChange={(e) => {
@@ -59,7 +59,7 @@ export function GlobalSearch() {
           }
         }}
         placeholder={scoped.hint}
-        className="pl-9"
+        className="h-11 rounded-full border-[color:var(--border)] pl-10 pr-4"
         aria-label="Search"
       />
     </form>

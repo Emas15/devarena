@@ -3,7 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-const SOURCES = ["youtube", "reddit", "devto", "hackernews", "medium", "hashnode"] as const;
+const DEFAULT_SOURCES = [
+  "youtube",
+  "reddit",
+  "devto",
+  "hackernews",
+  "medium",
+  "hashnode",
+] as const;
+
+type Source = (typeof DEFAULT_SOURCES)[number];
+
 const SESSION_KEY = "da:auto-sync-v1";
 const COOLDOWN_MS = 1000 * 60 * 45; // once per ~45m in this tab
 
@@ -13,8 +23,11 @@ const COOLDOWN_MS = 1000 * 60 * 45; // once per ~45m in this tab
  */
 export function AutoInterestSync({
   thinFeed = false,
+  prioritize,
 }: {
   thinFeed?: boolean;
+  /** Run these sources first when the feed is thin. */
+  prioritize?: Source[];
 }) {
   const router = useRouter();
   const ran = useRef(false);
@@ -39,15 +52,26 @@ export function AutoInterestSync({
     let cancelled = false;
 
     async function run() {
-      setNote(thinFeed ? "Fetching content for your interests…" : "Updating feeds…");
+      setNote(
+        thinFeed
+          ? "Fetching content for your interests…"
+          : "Updating feeds…",
+      );
       try {
         sessionStorage.setItem(SESSION_KEY, String(Date.now()));
       } catch {
         // ignore
       }
 
+      const preferred = prioritize?.length ? prioritize : [];
+      const rest = DEFAULT_SOURCES.filter((s) => !preferred.includes(s));
+      // Thin pages: sync priority sources only to stay under abort windows.
+      const sources: Source[] = thinFeed
+        ? [...preferred, ...rest].slice(0, Math.max(preferred.length, 3))
+        : [...preferred, ...rest];
+
       const results = await Promise.allSettled(
-        SOURCES.map(async (source) => {
+        sources.map(async (source) => {
           const controller = new AbortController();
           const timer = setTimeout(
             () => controller.abort(),
@@ -75,9 +99,15 @@ export function AutoInterestSync({
         return sum;
       }, 0);
 
-      setNote(upserted > 0 ? `Added ${upserted} fresh items` : null);
+      setNote(
+        upserted > 0
+          ? `Added ${upserted} fresh items`
+          : thinFeed
+            ? "Still catching up — try Refresh feed"
+            : null,
+      );
       router.refresh();
-      if (upserted > 0) {
+      if (upserted > 0 || thinFeed) {
         window.setTimeout(() => {
           if (!cancelled) setNote(null);
         }, 4000);
@@ -88,7 +118,7 @@ export function AutoInterestSync({
     return () => {
       cancelled = true;
     };
-  }, [router, thinFeed]);
+  }, [router, thinFeed, prioritize]);
 
   if (!note) return null;
 

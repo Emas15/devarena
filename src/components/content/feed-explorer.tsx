@@ -3,11 +3,12 @@
 import { FeedList } from "@/components/content/feed-actions";
 import { TopicChip } from "@/components/content/topic-chip";
 import { EmptyState } from "@/components/ui/empty-state";
-import { filterItemsByTopic } from "@/lib/interest-match";
+import { filterItemsByTopic, scoreInterestChip } from "@/lib/interest-match";
 import { PAGE_SEARCH_EVENT, type PageSearchDetail } from "@/lib/page-search";
 import type { ContentItem } from "@/lib/types";
 import { BookOpen, MessageSquare, Search, Video } from "lucide-react";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 
 const EMPTY_ICONS = {
   video: Video,
@@ -35,25 +36,89 @@ function matchesQuery(item: ContentItem, q: string) {
   return needle.split(/\s+/).every((part) => hay.includes(part));
 }
 
+function ChipRow({
+  label,
+  topics,
+  activeTopic,
+  counts,
+  onSelect,
+}: {
+  label?: string;
+  topics: string[];
+  activeTopic: string | null;
+  counts: Map<string, number>;
+  onSelect: (slug: string | null) => void;
+}) {
+  if (!topics.length) return null;
+  return (
+    <div className="space-y-2">
+      {label ? (
+        <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--muted-foreground)]">
+          {label}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {!label ? (
+          <TopicChip
+            label="All"
+            active={!activeTopic}
+            onClick={() => onSelect(null)}
+          />
+        ) : null}
+        {topics.map((slug) => {
+          const count = counts.get(slug) ?? 0;
+          return (
+            <TopicChip
+              key={slug}
+              label={`${slug.replace(/-/g, " ")}${count ? ` (${count})` : ""}`}
+              active={activeTopic === slug}
+              className={count === 0 ? "opacity-45" : undefined}
+              onClick={() => onSelect(slug)}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function FeedExplorer({
   items,
   topics,
+  communityTopics,
+  initialTopic,
   emptyIcon = "search",
   emptyTitle,
   emptyDescription,
+  emptyAction,
   bookmarkedIds,
 }: {
   items: ContentItem[];
   topics: string[];
+  /** Optional second chip row (e.g. Reddit communities). */
+  communityTopics?: string[];
+  initialTopic?: string | null;
   emptyIcon?: EmptyIconName;
   emptyTitle: string;
   emptyDescription: string;
+  emptyAction?: ReactNode;
   bookmarkedIds?: string[];
 }) {
-  const [topic, setTopic] = useState<string | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlTopic = searchParams.get("topic");
+  const [topic, setTopic] = useState<string | null>(
+    urlTopic || initialTopic || null,
+  );
   const [q, setQ] = useState("");
   const [isPending, startTransition] = useTransition();
   const EmptyIcon = EMPTY_ICONS[emptyIcon] ?? Search;
+
+  useEffect(() => {
+    const next = urlTopic || initialTopic || null;
+    setTopic(next);
+  }, [urlTopic, initialTopic]);
 
   useEffect(() => {
     function onPageSearch(event: Event) {
@@ -65,7 +130,28 @@ export function FeedExplorer({
     return () => window.removeEventListener(PAGE_SEARCH_EVENT, onPageSearch);
   }, []);
 
-  const visibleTopics = [...new Set(topics)].slice(0, 12);
+  const interestTopics = [...new Set(topics)].slice(0, 12);
+  const communityList = [...new Set(communityTopics ?? [])].slice(0, 12);
+
+  const counts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const slug of [...interestTopics, ...communityList]) {
+      map.set(
+        slug,
+        items.filter((item) => scoreInterestChip(item, slug) >= 1.4).length,
+      );
+    }
+    return map;
+  }, [items, interestTopics, communityList]);
+
+  function selectTopic(next: string | null) {
+    startTransition(() => setTopic(next));
+    const params = new URLSearchParams(searchParams.toString());
+    if (next) params.set("topic", next);
+    else params.delete("topic");
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
 
   const filtered = useMemo(() => {
     const byTopic = filterItemsByTopic(items, topic);
@@ -74,21 +160,38 @@ export function FeedExplorer({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <TopicChip
-          label="All"
-          active={!topic}
-          onClick={() => startTransition(() => setTopic(null))}
-        />
-        {visibleTopics.map((slug) => (
-          <TopicChip
-            key={slug}
-            label={slug.replace(/-/g, " ")}
-            active={topic === slug}
-            onClick={() => startTransition(() => setTopic(slug))}
+      {communityList.length ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <TopicChip
+              label="All"
+              active={!topic}
+              onClick={() => selectTopic(null)}
+            />
+          </div>
+          <ChipRow
+            label="Interests"
+            topics={interestTopics}
+            activeTopic={topic}
+            counts={counts}
+            onSelect={selectTopic}
           />
-        ))}
-      </div>
+          <ChipRow
+            label="Communities"
+            topics={communityList}
+            activeTopic={topic}
+            counts={counts}
+            onSelect={selectTopic}
+          />
+        </div>
+      ) : (
+        <ChipRow
+          topics={interestTopics}
+          activeTopic={topic}
+          counts={counts}
+          onSelect={selectTopic}
+        />
+      )}
 
       <p className="text-xs text-[color:var(--muted-foreground)]">
         Showing {filtered.length} of {items.length}
@@ -108,6 +211,7 @@ export function FeedExplorer({
                 ? emptyDescription
                 : "No items for this tag — try All, or Refresh feed for more."
             }
+            action={emptyAction}
           />
         )}
       </div>

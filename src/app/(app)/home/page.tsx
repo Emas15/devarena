@@ -15,7 +15,12 @@ import { AutoInterestSync } from "@/components/home/auto-interest-sync";
 
 export const metadata = { title: "Home" };
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ fresh?: string }>;
+}) {
+  const params = await searchParams;
   const { user } = await requireUser();
   const supabase = await createClient();
   const [profile, interests] = await Promise.all([
@@ -68,16 +73,23 @@ export default async function HomePage() {
   const failedSources = sources.data ?? [];
 
   const thinFeed =
-    rankedArticles.length < 3 || reddit.length < 2 || videos.length < 2;
+    params.fresh === "1" ||
+    rankedArticles.length < 3 ||
+    reddit.length < 2 ||
+    videos.length < 2;
 
   return (
     <div className="space-y-8 sm:space-y-10">
       <AutoInterestSync thinFeed={thinFeed} />
 
       <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Good to see you, {firstName}
+        <div className="animate-fade-up">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
+            Signal Arena
+          </p>
+          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Good to see you,{" "}
+            <span className="signal-gradient-text">{firstName}</span>
           </h1>
           <p className="mt-2 text-sm text-[color:var(--muted-foreground)] sm:text-base">
             Your feed is tuned to {interests.slice(0, 3).join(", ") || "your interests"}
@@ -89,17 +101,27 @@ export default async function HomePage() {
 
       {profile?.show_gamification !== false && stats.data ? (
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[
-            { label: "XP", value: stats.data.xp },
-            { label: "Streak", value: `${stats.data.current_streak}d` },
-            { label: "Articles read", value: stats.data.articles_read },
-            { label: "Topics done", value: stats.data.topics_completed },
-          ].map((stat) => (
-            <div key={stat.label} className="card-surface px-4 py-3">
-              <p className="text-xs uppercase tracking-wide text-[color:var(--muted-foreground)]">
+          {(
+            [
+              { label: "XP", value: stats.data.xp, ember: true },
+              { label: "Streak", value: `${stats.data.current_streak}d`, ember: false },
+              { label: "Articles read", value: stats.data.articles_read, ember: false },
+              { label: "Topics done", value: stats.data.topics_completed, ember: false },
+            ] as const
+          ).map((stat) => (
+            <div key={stat.label} className="card-surface px-4 py-3.5">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--muted-foreground)]">
                 {stat.label}
               </p>
-              <p className="mt-1 text-xl font-semibold sm:text-2xl">{stat.value}</p>
+              <p
+                className={
+                  stat.ember
+                    ? "mt-1 font-display text-xl font-bold text-[color:var(--ember)] sm:text-2xl"
+                    : "mt-1 font-display text-xl font-bold sm:text-2xl"
+                }
+              >
+                {stat.value}
+              </p>
             </div>
           ))}
         </section>
@@ -107,8 +129,8 @@ export default async function HomePage() {
 
       <section>
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Your topics</h2>
-          <Link href="/settings?edit=onboarding" className="text-sm text-[color:var(--accent)]">
+          <h2 className="font-display text-lg font-semibold">Your topics</h2>
+          <Link href="/settings?edit=onboarding" className="text-sm font-medium text-[color:var(--accent)]">
             Edit interests
           </Link>
         </div>
@@ -132,7 +154,7 @@ export default async function HomePage() {
 
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Blogs & articles for you</h2>
+          <h2 className="font-display text-lg font-semibold">Blogs & articles for you</h2>
           <Link href="/articles" className="text-sm text-[color:var(--accent)]">
             View all
           </Link>
@@ -149,7 +171,7 @@ export default async function HomePage() {
       <div className="grid gap-8 lg:grid-cols-2">
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">Reddit discussions</h2>
+            <h2 className="font-display text-lg font-semibold">Reddit discussions</h2>
             <Link href="/reddit" className="text-sm text-[color:var(--accent)]">
               View all
             </Link>
@@ -165,7 +187,7 @@ export default async function HomePage() {
 
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">Videos</h2>
+            <h2 className="font-display text-lg font-semibold">Videos</h2>
             <Link href="/youtube" className="text-sm text-[color:var(--accent)]">
               View all
             </Link>
@@ -182,7 +204,7 @@ export default async function HomePage() {
 
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Career roadmaps</h2>
+          <h2 className="font-display text-lg font-semibold">Career roadmaps</h2>
           <Link href="/roadmaps" className="text-sm text-[color:var(--accent)]">
             Browse all
           </Link>
