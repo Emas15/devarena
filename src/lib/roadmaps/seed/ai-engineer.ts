@@ -2,20 +2,20 @@ import type { SeedRoadmap } from "../types";
 
 export const aiEngineerRoadmap: SeedRoadmap = {
   slug: "ai-engineer",
-  title: "Complete AI Engineering Roadmap",
+  title: "AI Engineer Journey",
   role_name: "AI Engineer",
   category: "Data and AI",
   summary:
-    "Learn to build LLM-powered applications: prompting, retrieval, agents, evaluation, safety, and production AI systems.",
+    "LLM apps, RAG, agents, evals, and production AI systems — best free docs plus paid courses that translate into shippable copilots.",
   overview: {
     whatTheyDo:
-      "AI engineers design and ship applications that use foundation models—RAG systems, agents, tool-calling workflows, eval harnesses, and productized AI features.",
+      "AI engineers design and ship applications on foundation models — RAG, agents, tool calling, eval harnesses, and productized AI features.",
     problemsSolved:
-      "They solve brittle prompts, hallucinations, weak retrieval, missing evaluations, high latency/cost, and unsafe model behavior in user-facing products.",
+      "Brittle prompts, hallucinations, weak retrieval, missing evaluations, high latency/cost, and unsafe model behavior in user-facing products.",
     typicalDay:
       "Iterating prompts and retrieval, wiring tools/APIs, measuring evals, optimizing cost/latency, and collaborating with product on AI UX.",
     employers:
-      "Startups building AI products, enterprise AI platform teams, SaaS companies adding copilots, and applied research engineering groups.",
+      "AI startups, enterprise AI platform teams, SaaS companies adding copilots, and applied research engineering groups.",
     fundamentalSkills: [
       "Python",
       "LLM APIs",
@@ -30,28 +30,34 @@ export const aiEngineerRoadmap: SeedRoadmap = {
   prerequisites: [
     {
       title: "Software engineering basics",
-      description: "Comfort building APIs/apps and using Git. AI engineering is applied software work.",
+      description:
+        "Comfort building APIs/apps and using Git. AI engineering is applied software work.",
     },
     {
       title: "Python fluency",
-      description: "Ability to write modules, call APIs, and handle async/data processing in Python.",
+      description:
+        "Ability to write modules, call APIs, and handle async/data processing in Python.",
     },
   ],
   difficulty: "intermediate",
   estimated_months: 8,
   stages: [
     {
-      title: "Software and LLM foundations",
-      description: "Strengthen backend/Python skills and understand how modern LLMs are used via APIs.",
-      why_it_matters: "AI features fail when the surrounding software is weak.",
+      title: "Software & LLM trailhead",
+      description:
+        "Strengthen backend/Python skills and learn how modern LLMs are used via APIs.",
+      why_it_matters:
+        "AI features fail when the surrounding software is weak — models do not fix bad services.",
       topics: [
         {
           title: "Python services for AI apps",
-          description: "APIs, async I/O, packaging, environment/secrets, and structured logging.",
-          why_it_matters: "Most AI systems are services that call models and tools.",
+          description:
+            "APIs, async I/O, packaging, secrets, structured logging, and streaming responses.",
+          why_it_matters:
+            "Most AI systems are services that call models and tools under load.",
           project_ideas: [
-            "Build a FastAPI service that proxies chat completions with streaming",
-            "Add request tracing IDs and token-usage logging",
+            "FastAPI chat proxy with SSE streaming and token-usage logging",
+            "Add request tracing IDs and per-route cost counters",
           ],
           resources: [
             {
@@ -70,27 +76,37 @@ export const aiEngineerRoadmap: SeedRoadmap = {
               is_free: true,
               resource_type: "documentation",
             },
+            {
+              title: "Full Stack FastAPI / production Python courses",
+              url: "https://testdriven.io/courses/tdd-fastapi/",
+              platform: "TestDriven.io",
+              difficulty: "intermediate",
+              is_free: false,
+              resource_type: "course",
+            },
           ],
         },
         {
           title: "LLM API fundamentals",
-          description: "Tokens, context windows, temperature, tool/function calling, and streaming responses.",
-          why_it_matters: "Product behavior depends on understanding model interfaces and constraints.",
+          description:
+            "Tokens, context windows, temperature, tool/function calling, and streaming.",
+          why_it_matters:
+            "Product behavior depends on understanding model interfaces and constraints.",
           project_ideas: [
             "Compare temperature/top-p effects on a fixed prompt suite",
-            "Implement tool calling for a calculator/search helper",
+            "Implement tool calling that fetches live weather or docs snippets",
           ],
           resources: [
             {
-              title: "OpenAI API Documentation",
-              url: "https://platform.openai.com/docs/overview",
+              title: "OpenAI API Docs",
+              url: "https://platform.openai.com/docs",
               platform: "OpenAI",
               difficulty: "beginner",
               is_free: true,
               resource_type: "documentation",
             },
             {
-              title: "Anthropic Claude Docs",
+              title: "Anthropic Docs",
               url: "https://docs.anthropic.com/",
               platform: "Anthropic",
               difficulty: "beginner",
@@ -98,29 +114,33 @@ export const aiEngineerRoadmap: SeedRoadmap = {
               resource_type: "documentation",
             },
             {
-              title: "Google Gemini API Docs",
-              url: "https://ai.google.dev/gemini-api/docs",
-              platform: "Google AI",
+              title: "DeepLearning.AI — ChatGPT Prompt Engineering (free)",
+              url: "https://www.deeplearning.ai/short-courses/chatgpt-prompt-engineering-for-developers/",
+              platform: "DeepLearning.AI",
               difficulty: "beginner",
               is_free: true,
-              resource_type: "documentation",
+              resource_type: "course",
             },
           ],
         },
       ],
     },
     {
-      title: "Prompting, structured outputs, and UX",
-      description: "Design prompts and product interactions that are reliable for users.",
-      why_it_matters: "Prompting is product logic for LLM apps.",
+      title: "Prompting & product UX ridge",
+      description:
+        "Reliable prompting patterns, structured outputs, and AI UX that users trust.",
+      why_it_matters:
+        "Most AI product failures are prompt/UX failures, not model failures.",
       topics: [
         {
-          title: "Prompt engineering patterns",
-          description: "System prompts, few-shot examples, constraints, and decomposition strategies.",
-          why_it_matters: "Clear instructions and examples reduce variance and hallucinations.",
+          title: "Prompt engineering that ships",
+          description:
+            "System prompts, few-shot, structured JSON, guardrails, and iterative eval loops.",
+          why_it_matters:
+            "Repeatable prompts beat clever one-offs that break on Tuesday.",
           project_ideas: [
-            "Create a prompt library with versioning for a support assistant",
-            "Build a grader that scores prompt variants on a fixed dataset",
+            "Prompt library with golden tests for a support-agent persona",
+            "JSON-schema constrained extractor for invoices or resumes",
           ],
           resources: [
             {
@@ -132,95 +152,119 @@ export const aiEngineerRoadmap: SeedRoadmap = {
               resource_type: "documentation",
             },
             {
-              title: "Anthropic Prompt Engineering Overview",
-              url: "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview",
+              title: "Anthropic Prompt Library",
+              url: "https://docs.anthropic.com/en/prompt-library/library",
               platform: "Anthropic",
               difficulty: "beginner",
               is_free: true,
               resource_type: "documentation",
             },
+            {
+              title: "DeepLearning.AI paid specializations / Coursera",
+              url: "https://www.deeplearning.ai/",
+              platform: "DeepLearning.AI",
+              difficulty: "intermediate",
+              is_free: false,
+              resource_type: "course",
+            },
           ],
         },
         {
-          title: "Structured outputs and guardrails",
-          description: "JSON schemas, validation, refusal handling, and safe tool execution boundaries.",
-          why_it_matters: "Downstream systems need predictable machine-readable outputs.",
+          title: "AI product UX patterns",
+          description:
+            "Streaming UI, citations, human-in-the-loop, failure states, and cost-aware defaults.",
+          why_it_matters:
+            "Users need control and visibility — black-box chat is not a product.",
           project_ideas: [
-            "Force structured extraction into a Zod/Pydantic schema with retries",
-            "Add policy checks before executing side-effecting tools",
+            "Chat UI with streaming, stop, regenerate, and cited sources",
+            "Review/approve step before any tool that mutates data",
           ],
           resources: [
             {
-              title: "OpenAI Structured Outputs",
-              url: "https://platform.openai.com/docs/guides/structured-outputs",
-              platform: "OpenAI",
+              title: "Vercel AI SDK Docs",
+              url: "https://sdk.vercel.ai/docs",
+              platform: "Vercel",
               difficulty: "intermediate",
               is_free: true,
               resource_type: "documentation",
             },
             {
-              title: "Pydantic Documentation",
-              url: "https://docs.pydantic.dev/",
-              platform: "Pydantic",
+              title: "NN/g AI UX articles",
+              url: "https://www.nngroup.com/topic/artificial-intelligence/",
+              platform: "Nielsen Norman Group",
               difficulty: "beginner",
               is_free: true,
-              resource_type: "documentation",
+              resource_type: "article",
             },
           ],
         },
       ],
     },
     {
-      title: "Embeddings, retrieval, and RAG",
-      description: "Ground model responses in your data with embeddings and retrieval pipelines.",
-      why_it_matters: "RAG is the practical path to domain-specific AI without full fine-tuning.",
+      title: "RAG stronghold",
+      description:
+        "Embeddings, vector search, chunking, and retrieval systems that ground model answers.",
+      why_it_matters:
+        "RAG is the default enterprise AI pattern — interviews and jobs expect it.",
       topics: [
         {
-          title: "Embeddings and vector search",
-          description: "Chunking, embedding models, similarity search, and vector database basics.",
-          why_it_matters: "Retrieval quality usually dominates generation quality in RAG apps.",
+          title: "Embeddings & vector search",
+          description:
+            "Embedding models, similarity, indexes (HNSW), metadata filters, and hybrid search.",
+          why_it_matters:
+            "Retrieval quality dominates generation quality for knowledge apps.",
           project_ideas: [
-            "Index a documentation corpus and evaluate top-k retrieval",
-            "Experiment with chunk sizes and overlap on answer faithfulness",
+            "Ingest a docs site into a vector store with metadata filters",
+            "Compare chunk sizes and report hit-rate on a fixed question set",
           ],
           resources: [
             {
-              title: "OpenAI Embeddings Guide",
-              url: "https://platform.openai.com/docs/guides/embeddings",
-              platform: "OpenAI",
-              difficulty: "beginner",
-              is_free: true,
-              resource_type: "documentation",
-            },
-            {
-              title: "Pinecone Learn – Vector Search",
+              title: "Pinecone Learn",
               url: "https://www.pinecone.io/learn/",
               platform: "Pinecone",
               difficulty: "beginner",
               is_free: true,
-              resource_type: "article",
+              resource_type: "documentation",
             },
             {
-              title: "Chroma Documentation",
-              url: "https://docs.trychroma.com/",
-              platform: "Chroma",
-              difficulty: "beginner",
+              title: "pgvector Docs",
+              url: "https://github.com/pgvector/pgvector",
+              platform: "pgvector",
+              difficulty: "intermediate",
               is_free: true,
               resource_type: "documentation",
+            },
+            {
+              title: "DeepLearning.AI — Building Applications with Vector Databases",
+              url: "https://www.deeplearning.ai/short-courses/building-applications-vector-databases/",
+              platform: "DeepLearning.AI",
+              difficulty: "intermediate",
+              is_free: true,
+              resource_type: "course",
             },
           ],
         },
         {
-          title: "RAG system design",
-          description: "Ingestion, hybrid search, reranking, citations, and failure modes.",
-          why_it_matters: "Naive RAG fails on real enterprise corpora without careful design.",
+          title: "RAG pipelines end-to-end",
+          description:
+            "Ingest, chunk, retrieve, rerank, generate, cite — with evaluation hooks.",
+          why_it_matters:
+            "Production RAG is a pipeline, not a single similarity call.",
           project_ideas: [
-            "Build a docs Q&A bot with source citations",
-            "Add hybrid keyword + vector retrieval and compare eval scores",
+            "Docs Q&A bot with citations and a retrieval eval notebook",
+            "Hybrid BM25 + vector retrieval with a simple reranker",
           ],
           resources: [
             {
-              title: "LangChain RAG Tutorial",
+              title: "LlamaIndex Docs",
+              url: "https://docs.llamaindex.ai/",
+              platform: "LlamaIndex",
+              difficulty: "intermediate",
+              is_free: true,
+              resource_type: "documentation",
+            },
+            {
+              title: "LangChain RAG tutorials",
               url: "https://python.langchain.com/docs/tutorials/rag/",
               platform: "LangChain",
               difficulty: "intermediate",
@@ -228,33 +272,37 @@ export const aiEngineerRoadmap: SeedRoadmap = {
               resource_type: "tutorial",
             },
             {
-              title: "LlamaIndex Documentation",
-              url: "https://docs.llamaindex.ai/",
-              platform: "LlamaIndex",
-              difficulty: "intermediate",
-              is_free: true,
-              resource_type: "documentation",
+              title: "LlamaIndex / LangChain advanced courses (paid)",
+              url: "https://www.deeplearning.ai/short-courses/building-evaluating-advanced-rag/",
+              platform: "DeepLearning.AI",
+              difficulty: "advanced",
+              is_free: false,
+              resource_type: "course",
             },
           ],
         },
       ],
     },
     {
-      title: "Agents, tools, and orchestration",
-      description: "Compose multi-step AI workflows that call tools and external systems safely.",
-      why_it_matters: "Many product features need planning, memory, and tool use—not a single prompt.",
+      title: "Agents & tools canyon",
+      description:
+        "Tool calling, multi-step agents, memory, and guardrails for autonomous workflows.",
+      why_it_matters:
+        "Agents multiply capability — and risk — when tools can act on the world.",
       topics: [
         {
-          title: "Tool-using agents",
-          description: "Function calling, planner/executor patterns, memory, and human-in-the-loop.",
-          why_it_matters: "Agents amplify capability and risk; design must be deliberate.",
+          title: "Tool-calling agents",
+          description:
+            "Function schemas, planner loops, retries, and deterministic tool boundaries.",
+          why_it_matters:
+            "Useful agents are careful software with models inside — not magic loops.",
           project_ideas: [
-            "Build an agent that can search docs, call an API, and draft an answer",
-            "Add confirmation steps before write actions",
+            "Research agent that searches, reads URLs, and writes a cited brief",
+            "Ops agent that can only call allowlisted read-only tools",
           ],
           resources: [
             {
-              title: "OpenAI Function Calling Guide",
+              title: "OpenAI Tools / Function calling",
               url: "https://platform.openai.com/docs/guides/function-calling",
               platform: "OpenAI",
               difficulty: "intermediate",
@@ -262,83 +310,32 @@ export const aiEngineerRoadmap: SeedRoadmap = {
               resource_type: "documentation",
             },
             {
-              title: "LangGraph Documentation",
-              url: "https://langchain-ai.github.io/langgraph/",
-              platform: "LangGraph",
-              difficulty: "advanced",
-              is_free: true,
-              resource_type: "documentation",
-            },
-          ],
-        },
-        {
-          title: "Workflow orchestration frameworks",
-          description: "When to use chains vs graphs vs plain code for maintainable AI systems.",
-          why_it_matters: "Framework choices affect debuggability and production ownership.",
-          project_ideas: [
-            "Rebuild a LangChain flow in plain Python and compare clarity",
-            "Add tracing for each agent step and tool call",
-          ],
-          resources: [
-            {
-              title: "LangSmith Documentation",
-              url: "https://docs.smith.langchain.com/",
-              platform: "LangSmith",
+              title: "Anthropic Tool Use",
+              url: "https://docs.anthropic.com/en/docs/build-with-claude/tool-use",
+              platform: "Anthropic",
               difficulty: "intermediate",
               is_free: true,
               resource_type: "documentation",
             },
             {
-              title: "Haystack Documentation",
-              url: "https://docs.haystack.deepset.ai/",
-              platform: "Haystack",
+              title: "DeepLearning.AI — AI Agents courses",
+              url: "https://www.deeplearning.ai/courses/",
+              platform: "DeepLearning.AI",
               difficulty: "intermediate",
-              is_free: true,
-              resource_type: "documentation",
-            },
-          ],
-        },
-      ],
-    },
-    {
-      title: "Evaluation, safety, cost, and production",
-      description: "Measure quality, control risk, and operate AI features under latency and budget constraints.",
-      why_it_matters: "Without evals and ops, AI demos never become trustworthy products.",
-      topics: [
-        {
-          title: "Evaluation harnesses",
-          description: "Golden sets, rubric/LLM-as-judge carefully, regression testing for prompts/RAG.",
-          why_it_matters: "You cannot improve what you do not measure.",
-          project_ideas: [
-            "Create a 50-example eval set with automatic scoring",
-            "Block merges when eval scores regress beyond a threshold",
-          ],
-          resources: [
-            {
-              title: "OpenAI Evals",
-              url: "https://github.com/openai/evals",
-              platform: "GitHub",
-              difficulty: "advanced",
-              is_free: true,
-              resource_type: "repository",
-            },
-            {
-              title: "Ragas Documentation",
-              url: "https://docs.ragas.io/",
-              platform: "Ragas",
-              difficulty: "intermediate",
-              is_free: true,
-              resource_type: "documentation",
+              is_free: false,
+              resource_type: "course",
             },
           ],
         },
         {
-          title: "Safety, cost, and deployment",
-          description: "Content filters, PII handling, caching, rate limits, model routing, and observability.",
-          why_it_matters: "Production AI must be safe, affordable, and operable.",
+          title: "Safety, permissions & memory",
+          description:
+            "Sandboxes, human approval, PII handling, and short/long-term memory designs.",
+          why_it_matters:
+            "Unsafe agents create security incidents and destroy user trust.",
           project_ideas: [
-            "Add semantic cache + model routing by difficulty",
-            "Ship an AI feature with red-team prompts and refusal tests",
+            "Permissioned tool layer with audit logs for every side effect",
+            "Session memory + summarization with a clear retention policy",
           ],
           resources: [
             {
@@ -350,10 +347,85 @@ export const aiEngineerRoadmap: SeedRoadmap = {
               resource_type: "documentation",
             },
             {
-              title: "NVIDIA NeMo Guardrails Docs",
-              url: "https://docs.nvidia.com/nemo/guardrails/index.html",
-              platform: "NVIDIA",
-              difficulty: "advanced",
+              title: "Anthropic — Building effective agents",
+              url: "https://www.anthropic.com/engineering/building-effective-agents",
+              platform: "Anthropic",
+              difficulty: "intermediate",
+              is_free: true,
+              resource_type: "article",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: "Evals & production forge",
+      description:
+        "Measure quality, control cost/latency, and operate AI features like real software.",
+      why_it_matters:
+        "Without evals and ops, AI demos never become reliable products.",
+      topics: [
+        {
+          title: "Evaluation harnesses",
+          description:
+            "Golden sets, LLM-as-judge carefully, regression suites, and online feedback.",
+          why_it_matters:
+            "You cannot improve what you do not measure after every prompt change.",
+          project_ideas: [
+            "Offline eval suite for RAG faithfulness + answer relevance",
+            "CI job that fails PRs when eval scores drop below threshold",
+          ],
+          resources: [
+            {
+              title: "LangSmith / eval docs",
+              url: "https://docs.smith.langchain.com/",
+              platform: "LangSmith",
+              difficulty: "intermediate",
+              is_free: true,
+              resource_type: "documentation",
+            },
+            {
+              title: "OpenAI Evals",
+              url: "https://github.com/openai/evals",
+              platform: "OpenAI",
+              difficulty: "intermediate",
+              is_free: true,
+              resource_type: "documentation",
+            },
+            {
+              title: "DeepLearning.AI — Evaluating AI Applications",
+              url: "https://www.deeplearning.ai/short-courses/",
+              platform: "DeepLearning.AI",
+              difficulty: "intermediate",
+              is_free: false,
+              resource_type: "course",
+            },
+          ],
+        },
+        {
+          title: "Cost, latency & production ops",
+          description:
+            "Caching, model routing, rate limits, observability, and fallbacks.",
+          why_it_matters:
+            "Token bills and p95 latency kill products that looked fine in demos.",
+          project_ideas: [
+            "Router that sends easy queries to a cheap model and hard ones to a strong model",
+            "Dashboard of cost per successful answer and cache hit rate",
+          ],
+          resources: [
+            {
+              title: "OpenTelemetry for GenAI",
+              url: "https://opentelemetry.io/docs/",
+              platform: "OpenTelemetry",
+              difficulty: "intermediate",
+              is_free: true,
+              resource_type: "documentation",
+            },
+            {
+              title: "Helicone / Langfuse docs (observability)",
+              url: "https://langfuse.com/docs",
+              platform: "Langfuse",
+              difficulty: "intermediate",
               is_free: true,
               resource_type: "documentation",
             },
@@ -362,61 +434,67 @@ export const aiEngineerRoadmap: SeedRoadmap = {
       ],
     },
     {
-      title: "Portfolio and career preparation",
-      description: "Ship AI products that demonstrate judgment beyond calling an API.",
-      why_it_matters: "Employers want engineers who can evaluate and operate AI systems, not only demo them.",
+      title: "Portfolio & career gate",
+      description:
+        "Ship a portfolio AI product and prepare for applied AI engineering interviews.",
+      why_it_matters:
+        "Hiring managers want working systems with evals — not prompt screenshots.",
       topics: [
         {
-          title: "AI product portfolio",
-          description: "Full apps with RAG/agents, evals, tracing, and clear architecture write-ups.",
-          why_it_matters: "Strong portfolios show product thinking and reliability.",
+          title: "Capstone AI product",
+          description:
+            "End-to-end RAG or agent product with UX, evals, and a clear README case study.",
+          why_it_matters:
+            "One strong shippable project beats ten unfinished notebooks.",
           project_ideas: [
-            "Domain RAG assistant with citations, eval dashboard, and cost report",
-            "Internal copilot that uses tools against a real API with audit logs",
+            "Domain RAG copilot (docs/code) with citations, evals, and deploy",
+            "Tool-using research assistant with human approval for writes",
           ],
           resources: [
             {
-              title: "Hugging Face Documentation",
-              url: "https://huggingface.co/docs",
-              platform: "Hugging Face",
+              title: "Vercel AI SDK examples",
+              url: "https://sdk.vercel.ai/examples",
+              platform: "Vercel",
               difficulty: "intermediate",
               is_free: true,
               resource_type: "documentation",
             },
             {
-              title: "freeCodeCamp AI / LLM tutorials",
-              url: "https://www.freecodecamp.org/news/tag/artificial-intelligence/",
-              platform: "freeCodeCamp",
-              difficulty: "beginner",
-              is_free: true,
-              resource_type: "article",
+              title: "full stack AI app courses (Frontend Masters / egghead)",
+              url: "https://frontendmasters.com/courses/ai-app/",
+              platform: "Frontend Masters",
+              difficulty: "intermediate",
+              is_free: false,
+              resource_type: "course",
             },
           ],
         },
         {
-          title: "Interview readiness",
-          description: "Explain RAG trade-offs, eval design, failure modes, and system diagrams.",
-          why_it_matters: "AI engineer interviews emphasize practical system design and evaluation.",
+          title: "AI engineer interviews",
+          description:
+            "System design for LLM apps, RAG tradeoffs, eval strategy, and coding with APIs.",
+          why_it_matters:
+            "Interviews test judgment under constraints: cost, latency, safety, quality.",
           project_ideas: [
-            "Whiteboard a customer-support AI architecture with safety controls",
-            "Prepare stories about debugging retrieval failures",
+            "Write a design doc for an enterprise RAG assistant with threat model",
+            "Timed build: tool-calling agent with tests in 90 minutes",
           ],
           resources: [
             {
-              title: "Anthropic Docs – Building with Claude",
-              url: "https://docs.anthropic.com/en/docs/overview",
-              platform: "Anthropic",
-              difficulty: "beginner",
+              title: "Chip Huyen — AI Engineering resources",
+              url: "https://huyenchip.com/",
+              platform: "Chip Huyen",
+              difficulty: "advanced",
               is_free: true,
-              resource_type: "documentation",
+              resource_type: "article",
             },
             {
-              title: "OpenAI Cookbook",
-              url: "https://cookbook.openai.com/",
-              platform: "OpenAI",
-              difficulty: "intermediate",
-              is_free: true,
-              resource_type: "tutorial",
+              title: "AI Engineering (O'Reilly / Chip Huyen book)",
+              url: "https://www.oreilly.com/library/view/ai-engineering/9781098166298/",
+              platform: "O'Reilly",
+              difficulty: "advanced",
+              is_free: false,
+              resource_type: "book",
             },
           ],
         },
