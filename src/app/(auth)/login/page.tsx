@@ -1,8 +1,15 @@
 import { WashiBackdrop } from "@/components/atmosphere/washi-backdrop";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { LoginForm } from "@/components/auth/login-form";
+import type { Metadata } from "next";
 
-export const metadata = { title: "Sign in" };
+export const metadata: Metadata = {
+  title: "Sign in",
+  description:
+    "Sign in to DevArena — your personal technology knowledge hub for personalized developer feeds, career advice, and roadmaps.",
+  alternates: { canonical: "/login" },
+  robots: { index: true, follow: true },
+};
 
 export default async function LoginPage({
   searchParams,
