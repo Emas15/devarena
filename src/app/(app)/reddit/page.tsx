@@ -5,55 +5,49 @@ import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
 import { INTEREST_SUBREDDITS } from "@/lib/constants";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
 import { getPersonalizedFeed } from "@/lib/feed";
-import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
 export const metadata = { title: "Reddit" };
 
-function RedditHeader({ following }: { following: string[] }) {
+function RedditHeader() {
   return (
-    <>
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">
-            Reddit
-          </h1>
-          <p className="mt-2 text-[color:var(--muted-foreground)]">
-            Communities matched to your interests. Search filters this page only.
-          </p>
-        </div>
-        <RefreshFeedButton sources={["reddit", "hackernews"]} />
-      </div>
-      {following.length ? (
-        <p className="text-xs text-[color:var(--muted-foreground)]">
-          Following: {following.join(", ")}
+    <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
+      <div>
+        <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">
+          Reddit
+        </h1>
+        <p className="mt-2 text-sm text-[color:var(--muted-foreground)] sm:text-base">
+          Communities matched to your interests. Search filters this page only.
         </p>
-      ) : null}
-    </>
+      </div>
+      <RefreshFeedButton sources={["reddit", "hackernews"]} />
+    </div>
   );
 }
 
 async function RedditFeed({
   userId,
-  interests,
-  communities,
   topic,
 }: {
   userId: string;
-  interests: string[];
-  communities: string[];
   topic?: string;
 }) {
+  const interests = await getUserInterestSlugs(userId);
+  const communities = [
+    ...new Set(interests.flatMap((slug) => INTEREST_SUBREDDITS[slug] ?? []).slice(0, 12)),
+  ];
+
   const items = await getPersonalizedFeed({
     userId,
     interests,
     contentType: "reddit",
     sort: "relevant",
-    limit: 40,
+    limit: 24,
+    lite: true,
   });
 
-  const thinFeed = items.length < 4;
+  const thinFeed = items.length < 3;
 
   return (
     <>
@@ -90,33 +84,11 @@ export default async function RedditPage({
   const { topic } = await searchParams;
   const { user } = await requireUser();
 
-  const [interests, followedRes] = await Promise.all([
-    getUserInterestSlugs(user.id),
-    createClient().then((supabase) =>
-      supabase
-        .from("followed_communities")
-        .select("community_name")
-        .eq("user_id", user.id),
-    ),
-  ]);
-
-  const communities = [
-    ...new Set(interests.flatMap((slug) => INTEREST_SUBREDDITS[slug] ?? []).slice(0, 12)),
-  ];
-  const following = (followedRes.data ?? []).map(
-    (f: { community_name: string }) => f.community_name,
-  );
-
   return (
     <div className="space-y-6">
-      <RedditHeader following={following} />
+      <RedditHeader />
       <Suspense fallback={<FeedSkeleton rows={6} />}>
-        <RedditFeed
-          userId={user.id}
-          interests={interests}
-          communities={communities}
-          topic={topic}
-        />
+        <RedditFeed userId={user.id} topic={topic} />
       </Suspense>
     </div>
   );

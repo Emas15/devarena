@@ -12,12 +12,12 @@ export const metadata = { title: "Blogs & Articles" };
 
 function ArticlesHeader() {
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
       <div>
         <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">
           Articles
         </h1>
-        <p className="mt-2 text-[color:var(--muted-foreground)]">
+        <p className="mt-2 text-sm text-[color:var(--muted-foreground)] sm:text-base">
           DEV, Hashnode, HN, Medium, Substack, and DevArena writers — search this page only.
         </p>
       </div>
@@ -28,27 +28,27 @@ function ArticlesHeader() {
 
 async function ArticlesFeed({
   userId,
-  interests,
   topic,
 }: {
   userId: string;
-  interests: string[];
   topic?: string;
 }) {
+  const interests = await getUserInterestSlugs(userId);
   const [items, bookmarksRes] = await Promise.all([
     getPersonalizedFeed({
       userId,
       interests,
       contentType: ["article", "newsletter", "blog"],
       sort: "relevant",
-      limit: 40,
+      limit: 24,
+      lite: true,
     }),
     createClient().then((supabase) =>
       supabase.from("bookmarks").select("content_item_id").eq("user_id", userId),
     ),
   ]);
 
-  const thinFeed = items.length < 6;
+  const thinFeed = items.length < 4;
 
   return (
     <>
@@ -91,13 +91,12 @@ export default async function ArticlesPage({
 }) {
   const { topic } = await searchParams;
   const { user } = await requireUser();
-  const interests = await getUserInterestSlugs(user.id);
 
   return (
     <div className="space-y-6">
       <ArticlesHeader />
       <Suspense fallback={<FeedSkeleton rows={6} />}>
-        <ArticlesFeed userId={user.id} interests={interests} topic={topic} />
+        <ArticlesFeed userId={user.id} topic={topic} />
       </Suspense>
     </div>
   );

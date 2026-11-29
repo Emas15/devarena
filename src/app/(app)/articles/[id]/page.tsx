@@ -8,10 +8,17 @@ import { createClient } from "@/lib/supabase/server";
 import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 
+const DETAIL_COLUMNS =
+  "id, title, description, body_preview, body_html, content_type, source, author_name, original_url, published_at, access_status, reading_time_minutes, engagement, tags";
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const { data } = await supabase.from("content_items").select("title").eq("id", id).maybeSingle();
+  const { data } = await supabase
+    .from("content_items")
+    .select("title")
+    .eq("id", id)
+    .maybeSingle();
   return { title: data?.title ?? "Article" };
 }
 
@@ -21,11 +28,11 @@ export default async function ArticleDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  await requireUser();
-  const supabase = await createClient();
+  const [, supabase] = await Promise.all([requireUser(), createClient()]);
+
   const { data: item } = await supabase
     .from("content_items")
-    .select("*")
+    .select(DETAIL_COLUMNS)
     .eq("id", id)
     .maybeSingle();
 
@@ -68,7 +75,12 @@ export default async function ArticleDetailPage({
                 ? "Full content is available on the original site."
                 : "Showing the publicly available preview. Open the original for the full article."}
           </p>
-          <a href={item.original_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block">
+          <a
+            href={item.original_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-block"
+          >
             <Button>
               Read full article on {item.source}
               <ExternalLink className="h-4 w-4" />
@@ -81,11 +93,13 @@ export default async function ArticleDetailPage({
         {canShowFull && item.body_html ? (
           <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.body_html) }} />
         ) : (
-          <p className="whitespace-pre-wrap">{item.body_preview || item.description}</p>
+          <p className="whitespace-pre-wrap">
+            {item.body_preview || item.description || "Preview unavailable."}
+          </p>
         )}
       </div>
 
-      <div className="mt-10 border-t border-[color:var(--border)] pt-6">
+      <div className="mt-10">
         <a href={item.original_url} target="_blank" rel="noopener noreferrer">
           <Button variant="outline">
             Open original

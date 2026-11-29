@@ -6,17 +6,20 @@ import { createClient } from "@/lib/supabase/server";
 import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 
+const DETAIL_COLUMNS =
+  "id, title, description, body_preview, source, author_name, original_url, published_at, tags, engagement, content_type";
+
 export default async function RedditDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  await requireUser();
-  const supabase = await createClient();
+  const [, supabase] = await Promise.all([requireUser(), createClient()]);
+
   const { data: item } = await supabase
     .from("content_items")
-    .select("*")
+    .select(DETAIL_COLUMNS)
     .eq("id", id)
     .eq("content_type", "reddit")
     .maybeSingle();
@@ -27,7 +30,9 @@ export default async function RedditDetailPage({
     <article className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         <SourceBadge source="reddit" />
-        {item.tags?.[0] ? <span className="text-sm text-[color:var(--muted-foreground)]">{item.tags[0]}</span> : null}
+        {item.tags?.[0] ? (
+          <span className="text-sm text-[color:var(--muted-foreground)]">{item.tags[0]}</span>
+        ) : null}
         <RelativeTime
           date={item.published_at}
           className="text-sm text-[color:var(--muted-foreground)]"

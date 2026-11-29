@@ -11,12 +11,12 @@ export const metadata = { title: "YouTube" };
 
 function YouTubeHeader() {
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
       <div>
         <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">
           YouTube
         </h1>
-        <p className="mt-2 text-[color:var(--muted-foreground)]">
+        <p className="mt-2 text-sm text-[color:var(--muted-foreground)] sm:text-base">
           Educational videos matched to your interests. Clicking opens YouTube.
         </p>
       </div>
@@ -27,22 +27,22 @@ function YouTubeHeader() {
 
 async function YouTubeFeed({
   userId,
-  interests,
   topic,
 }: {
   userId: string;
-  interests: string[];
   topic?: string;
 }) {
+  const interests = await getUserInterestSlugs(userId);
   const items = await getPersonalizedFeed({
     userId,
     interests,
     contentType: "youtube",
     sort: "relevant",
-    limit: 40,
+    limit: 24,
+    lite: true,
   });
 
-  const thinFeed = items.length < 4;
+  const thinFeed = items.length < 3;
 
   return (
     <>
@@ -77,13 +77,12 @@ export default async function YouTubePage({
 }) {
   const { topic } = await searchParams;
   const { user } = await requireUser();
-  const interests = await getUserInterestSlugs(user.id);
 
   return (
     <div className="space-y-6">
       <YouTubeHeader />
       <Suspense fallback={<FeedSkeleton rows={6} />}>
-        <YouTubeFeed userId={user.id} interests={interests} topic={topic} />
+        <YouTubeFeed userId={user.id} topic={topic} />
       </Suspense>
     </div>
   );
