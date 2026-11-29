@@ -9,6 +9,10 @@ import {
   type PrerequisiteItem,
 } from "@/components/roadmaps/journey-thought-bubble";
 import { JourneyTraveler } from "@/components/roadmaps/journey-traveler";
+import {
+  PlatformLogo,
+  TechTitledText,
+} from "@/components/roadmaps/tech-logos";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -442,9 +446,12 @@ export function JourneyMap({
                     <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[color:var(--accent-2)]">
                       Camp {selected.stage_order} / {stages.length}
                     </p>
-                    <h3 className="mt-1 font-display text-xl font-bold uppercase tracking-tight sm:text-2xl">
-                      {selected.title}
-                    </h3>
+                    <TechTitledText
+                      as="h3"
+                      text={selected.title}
+                      logoSize={18}
+                      className="mt-1 font-display text-xl font-bold uppercase tracking-tight sm:text-2xl"
+                    />
                     <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted-foreground)]">
                       {selected.description}
                     </p>
@@ -492,9 +499,12 @@ export function JourneyMap({
                           <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--muted-foreground)]">
                             Topic {idx + 1}
                           </p>
-                          <h4 className="mt-0.5 text-base font-semibold tracking-tight sm:text-lg">
-                            {topic.title}
-                          </h4>
+                          <TechTitledText
+                            as="h4"
+                            text={topic.title}
+                            logoSize={16}
+                            className="mt-0.5 text-base font-semibold tracking-tight sm:text-lg"
+                          />
                           <p className="mt-1.5 text-sm leading-relaxed text-[color:var(--muted-foreground)]">
                             {topic.description}
                           </p>
@@ -578,11 +588,18 @@ function ResourceGroup({
           )}
         >
           <div className="min-w-0">
-            <p className="font-medium">{resource.title}</p>
-            <p className="mt-0.5 text-[color:var(--muted-foreground)]">
-              {resource.platform || "Resource"}
-              {resource.is_free === false ? " · Paid" : " · Free"}
-              {resource.difficulty ? ` · ${resource.difficulty}` : ""}
+            <TechTitledText
+              text={resource.title}
+              logoSize={13}
+              className="font-medium"
+            />
+            <p className="mt-0.5 inline-flex items-center gap-1.5 text-[color:var(--muted-foreground)]">
+              <PlatformLogo platform={resource.platform} size={11} />
+              <span>
+                {resource.platform || "Resource"}
+                {resource.is_free === false ? " · Paid" : " · Free"}
+                {resource.difficulty ? ` · ${resource.difficulty}` : ""}
+              </span>
             </p>
           </div>
           <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 opacity-60" />

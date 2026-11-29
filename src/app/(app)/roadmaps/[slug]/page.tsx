@@ -1,4 +1,5 @@
 import { JourneyMap, type JourneyStage } from "@/components/roadmaps/journey-map";
+import { TechSkillChip } from "@/components/roadmaps/tech-logos";
 import { Badge } from "@/components/ui/badge";
 import { getProfile, requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -194,10 +195,14 @@ export default async function RoadmapDetailPage({
             <strong>Where they work:</strong> {overview.employers}
           </p>
           {overview.fundamentalSkills?.length ? (
-            <p>
-              <strong>Fundamentals:</strong>{" "}
-              {overview.fundamentalSkills.join(", ")}
-            </p>
+            <div>
+              <p className="mb-2 font-semibold">Fundamentals:</p>
+              <div className="flex flex-wrap gap-2">
+                {overview.fundamentalSkills.map((skill) => (
+                  <TechSkillChip key={skill} skill={skill} />
+                ))}
+              </div>
+            </div>
           ) : null}
         </div>
       </section>
