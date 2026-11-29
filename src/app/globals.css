@@ -397,7 +397,6 @@
 .cafe-atmosphere--paused .cafe-warmth,
 .cafe-atmosphere--paused .cafe-glow,
 .cafe-atmosphere--paused .cafe-steam,
-.cafe-atmosphere--paused .cafe-steam-haze,
 .cafe-atmosphere--paused .cafe-dust,
 .cafe-atmosphere--paused .cafe-rain,
 .cafe-atmosphere--paused .cafe-twinkle {
@@ -663,86 +662,6 @@
   animation-name: cafe-twinkle-lite;
 }
 
-/* Phones: steam is the readable “wow” beat — bigger, brighter, soft sway */
-@keyframes cafe-steam-rise-phone {
-  0% {
-    transform: translate3d(0, 10px, 0) scaleX(0.75) scaleY(0.55);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.55;
-  }
-  35% {
-    opacity: 0.92;
-  }
-  70% {
-    opacity: 0.45;
-  }
-  100% {
-    transform: translate3d(16px, -130px, 0) scaleX(1.85) scaleY(1.65);
-    opacity: 0;
-  }
-}
-
-@keyframes cafe-steam-haze-breathe {
-  0%,
-  100% {
-    opacity: 0.22;
-    transform: translate3d(-50%, 0, 0) scale(0.92);
-  }
-  50% {
-    opacity: 0.48;
-    transform: translate3d(-50%, -10px, 0) scale(1.08);
-  }
-}
-
-.cafe-steam-haze {
-  background: radial-gradient(
-    ellipse at 50% 80%,
-    rgba(255, 248, 240, 0.7) 0%,
-    rgba(255, 236, 214, 0.28) 45%,
-    transparent 72%
-  );
-  filter: blur(10px);
-  animation: cafe-steam-haze-breathe 5.2s ease-in-out infinite;
-  mix-blend-mode: soft-light;
-}
-
-.dark .cafe-steam-haze {
-  background: radial-gradient(
-    ellipse at 50% 80%,
-    rgba(255, 236, 210, 0.55) 0%,
-    rgba(255, 200, 150, 0.18) 48%,
-    transparent 74%
-  );
-  mix-blend-mode: screen;
-}
-
-.cafe-atmosphere--phone .cafe-steam {
-  filter: blur(4.5px);
-  background: linear-gradient(
-    to top,
-    rgba(255, 255, 255, 0),
-    rgba(255, 248, 238, 0.95) 42%,
-    rgba(255, 255, 255, 0.35)
-  );
-  animation-name: cafe-steam-rise-phone;
-  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.dark .cafe-atmosphere--phone .cafe-steam {
-  background: linear-gradient(
-    to top,
-    rgba(255, 220, 180, 0),
-    rgba(255, 236, 210, 0.88) 44%,
-    rgba(255, 250, 240, 0.28)
-  );
-}
-
-.cafe-atmosphere--phone .cafe-glow {
-  animation-duration: 4.8s;
-}
-
 /* CSS fallback before / without JS profile class */
 @media (max-width: 1366px), (hover: none), (pointer: coarse) {
   .cafe-atmosphere:not(.cafe-atmosphere--lite) .cafe-kenburns {
@@ -752,15 +671,6 @@
   .cafe-atmosphere:not(.cafe-atmosphere--lite) .cafe-warmth {
     animation: none !important;
     filter: brightness(1.03) saturate(1.08);
-  }
-}
-
-@media (max-width: 640px) {
-  .cafe-atmosphere--lite:not(.cafe-atmosphere--phone) .cafe-steam,
-  .cafe-atmosphere--phone .cafe-steam {
-    filter: blur(4.5px);
-    animation-name: cafe-steam-rise-phone;
-    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
   }
 }
 
