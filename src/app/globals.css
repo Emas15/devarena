@@ -84,6 +84,13 @@
     color: var(--foreground);
   }
 
+  /* Fixed body gradients thrash scroll compositing on laptop GPUs */
+  @media (max-width: 1366px), (hover: none), (pointer: coarse) {
+    body {
+      background-attachment: scroll;
+    }
+  }
+
   :root:not(.dark) body {
     /* Extra lift so cafe glow doesn't wash body type */
     text-shadow: none;
@@ -376,6 +383,25 @@
 }
 
 /* ——— Cozy cafe atmosphere (always looping) ——— */
+.cafe-atmosphere {
+  contain: paint;
+  transform: translateZ(0);
+}
+
+.cafe-fx {
+  contain: layout paint;
+  isolation: isolate;
+}
+
+.cafe-atmosphere--paused .cafe-kenburns,
+.cafe-atmosphere--paused .cafe-warmth,
+.cafe-atmosphere--paused .cafe-glow,
+.cafe-atmosphere--paused .cafe-steam,
+.cafe-atmosphere--paused .cafe-dust,
+.cafe-atmosphere--paused .cafe-rain,
+.cafe-atmosphere--paused .cafe-twinkle {
+  animation-play-state: paused !important;
+}
 
 @keyframes cafe-kenburns {
   0% {
@@ -392,26 +418,21 @@
   }
 }
 
-.cafe-kenburns {
-  animation: cafe-kenburns 18s ease-in-out infinite;
-  backface-visibility: hidden;
+/* Gentler pan for laptops / tablets — less GPU thrash */
+@keyframes cafe-kenburns-lite {
+  0%,
+  100% {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(-0.8%, -0.4%, 0);
+  }
 }
 
-/* Phones: quieter motion so nav stays snappy */
-@media (max-width: 640px) {
-  .cafe-kenburns {
-    animation-duration: 36s;
-  }
-
-  .cafe-warmth {
-    animation: none;
-  }
-
-  .cafe-steam,
-  .cafe-dust,
-  .cafe-rain {
-    animation-duration: calc(var(--cafe-slow, 1) * 1.4) !important;
-  }
+.cafe-kenburns {
+  animation: cafe-kenburns 22s ease-in-out infinite;
+  backface-visibility: hidden;
+  transform: translateZ(0);
 }
 
 @keyframes cafe-warmth {
@@ -440,6 +461,17 @@
   }
 }
 
+/* Opacity-only glow — no scale (scale+blur = expensive repaints) */
+@keyframes cafe-glow-pulse-lite {
+  0%,
+  100% {
+    opacity: 0.32;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
 .cafe-glow {
   background: radial-gradient(
     circle,
@@ -449,7 +481,6 @@
   filter: blur(8px);
   mix-blend-mode: soft-light;
   animation: cafe-glow-pulse 3.8s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .cafe-glow--b {
@@ -512,7 +543,6 @@
   );
   filter: blur(5px);
   animation: cafe-steam-rise 3.6s ease-out infinite;
-  will-change: transform, opacity;
 }
 
 @keyframes cafe-dust-float {
@@ -536,9 +566,8 @@
   width: var(--dust-size, 6px);
   height: var(--dust-size, 6px);
   background: rgba(255, 220, 170, 0.85);
-  box-shadow: 0 0 10px rgba(255, 190, 120, 0.55);
+  box-shadow: 0 0 8px rgba(255, 190, 120, 0.45);
   animation: cafe-dust-float 8s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .dark .cafe-dust {
@@ -568,7 +597,6 @@
     transparent
   );
   animation: cafe-rain-fall 1.9s linear infinite;
-  will-change: transform, opacity;
 }
 
 @keyframes cafe-twinkle {
@@ -583,13 +611,67 @@
   }
 }
 
+@keyframes cafe-twinkle-lite {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
 .cafe-twinkle {
   width: 5px;
   height: 5px;
   background: rgba(255, 230, 180, 0.95);
-  box-shadow: 0 0 12px 3px rgba(255, 200, 120, 0.65);
+  box-shadow: 0 0 10px 2px rgba(255, 200, 120, 0.55);
   animation: cafe-twinkle 2.4s ease-in-out infinite;
-  will-change: transform, opacity;
+}
+
+/* Laptops / tablets / phones: keep vibe, cut paint cost */
+.cafe-atmosphere--lite .cafe-kenburns {
+  animation: cafe-kenburns-lite 32s ease-in-out infinite;
+}
+
+.cafe-atmosphere--lite .cafe-warmth {
+  animation: none !important;
+  filter: brightness(1.03) saturate(1.08);
+}
+
+.cafe-atmosphere--lite .cafe-glow {
+  filter: blur(4px);
+  mix-blend-mode: normal;
+  animation: cafe-glow-pulse-lite 5.5s ease-in-out infinite;
+}
+
+.dark .cafe-atmosphere--lite .cafe-glow {
+  mix-blend-mode: screen;
+}
+
+.cafe-atmosphere--lite .cafe-steam {
+  filter: blur(3px);
+}
+
+.cafe-atmosphere--lite .cafe-dust {
+  box-shadow: none;
+}
+
+.cafe-atmosphere--lite .cafe-twinkle {
+  box-shadow: 0 0 6px 1px rgba(255, 200, 120, 0.4);
+  animation-name: cafe-twinkle-lite;
+}
+
+/* CSS fallback before / without JS profile class */
+@media (max-width: 1366px), (hover: none), (pointer: coarse) {
+  .cafe-atmosphere:not(.cafe-atmosphere--lite) .cafe-kenburns {
+    animation: cafe-kenburns-lite 32s ease-in-out infinite;
+  }
+
+  .cafe-atmosphere:not(.cafe-atmosphere--lite) .cafe-warmth {
+    animation: none !important;
+    filter: brightness(1.03) saturate(1.08);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
