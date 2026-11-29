@@ -256,6 +256,30 @@
     animation: journey-walk 0.42s ease-in-out infinite;
   }
 
+  .animate-journey-orbit {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: journey-orbit 3.2s linear infinite;
+  }
+
+  .animate-journey-orbit-rev {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: journey-orbit-rev 4.6s linear infinite;
+  }
+
+  @keyframes journey-orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes journey-orbit-rev {
+    to {
+      transform: rotate(-360deg);
+    }
+  }
+
   @keyframes journey-bob {
     0%,
     100% {
@@ -583,7 +607,9 @@
   .animate-hero-drift,
   .animate-shimmer,
   .animate-journey-bob,
-  .animate-journey-walk {
+  .animate-journey-walk,
+  .animate-journey-orbit,
+  .animate-journey-orbit-rev {
     animation: none !important;
   }
 

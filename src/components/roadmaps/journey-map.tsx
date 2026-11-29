@@ -67,6 +67,7 @@ export function JourneyMap({
   stages,
   tip,
   prerequisites = [],
+  username,
 }: {
   roadmapId: string;
   title: string;
@@ -78,6 +79,7 @@ export function JourneyMap({
   stages: JourneyStage[];
   tip?: string | null;
   prerequisites?: PrerequisiteItem[];
+  username?: string | null;
 }) {
   const view = getJourneyViewBox();
   const points = useMemo(
@@ -228,7 +230,9 @@ export function JourneyMap({
         <section className="card-surface p-3 sm:p-4">
           <div className="mb-2 flex items-baseline justify-between gap-2 px-0.5">
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[color:var(--accent-2)]">
-              Character & movement
+              {username?.trim()
+                ? `${username.trim()}'s Journey`
+                : "Your Journey"}
             </p>
             <p className="text-[10px] text-[color:var(--muted-foreground)] sm:text-xs">
               {stages.length} camps · tap to walk
@@ -282,11 +286,12 @@ export function JourneyMap({
                     const isSelected = selectedOrder === stage.stage_order;
                     const isHere = standOrder === stage.stage_order;
                     const isCareer = progressOrder === stage.stage_order;
+                    const done = status === "completed";
                     return (
                       <g
                         key={stage.id}
                         transform={`translate(${pt.x}, ${pt.y})`}
-                        className="cursor-pointer"
+                        className="cursor-pointer outline-none"
                         onClick={() => jumpTo(stage.stage_order)}
                         role="button"
                         tabIndex={0}
@@ -297,27 +302,48 @@ export function JourneyMap({
                           }
                         }}
                       >
+                        {/* Orbiting rings = you are here (smooth moving like ref) */}
+                        {isHere ? (
+                          <>
+                            <circle
+                              r={26}
+                              fill="none"
+                              stroke="#e8a45a"
+                              strokeWidth="2"
+                              strokeDasharray="10 8"
+                              strokeLinecap="round"
+                              className="animate-journey-orbit origin-center"
+                              style={{ transformBox: "fill-box" }}
+                            />
+                            <circle
+                              r={32}
+                              fill="none"
+                              stroke="#c4783a"
+                              strokeWidth="1.5"
+                              strokeDasharray="6 12"
+                              strokeLinecap="round"
+                              className="animate-journey-orbit-rev origin-center opacity-80"
+                              style={{ transformBox: "fill-box" }}
+                            />
+                          </>
+                        ) : null}
                         <circle
-                          r={isSelected || isHere ? 18 : 15}
-                          fill={
-                            status === "completed"
-                              ? "var(--accent)"
-                              : "rgba(255,253,249,0.92)"
-                          }
+                          r={isSelected || isHere ? 17 : 15}
+                          fill={done ? "#d97706" : "#fffdf9"}
                           stroke={
                             isSelected
-                              ? "var(--ink)"
+                              ? "#1a1410"
                               : isCareer
-                                ? "var(--accent-2)"
-                                : "rgba(16,12,10,0.35)"
+                                ? "#e8a45a"
+                                : "rgba(16,12,10,0.4)"
                           }
-                          strokeWidth={isSelected || isHere ? 3 : 2}
+                          strokeWidth={isSelected || isHere ? 2.5 : 2}
                         />
-                        {status === "completed" ? (
+                        {done ? (
                           <path
                             d="M-5 0 L-1.5 4 L6 -5"
                             fill="none"
-                            stroke="var(--accent-foreground)"
+                            stroke="#fffdf9"
                             strokeWidth="2.5"
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -326,20 +352,22 @@ export function JourneyMap({
                           <text
                             textAnchor="middle"
                             dominantBaseline="central"
-                            fontSize="11"
-                            fontWeight="700"
-                            fill="var(--ink)"
+                            fontSize="12"
+                            fontWeight="800"
+                            fill="#1a1410"
+                            style={{ fontFamily: "ui-sans-serif, system-ui, sans-serif" }}
                           >
                             {stage.stage_order}
                           </text>
                         )}
                         <text
-                          y={28}
+                          y={30}
                           textAnchor="middle"
                           fontSize="9"
                           fontWeight="700"
-                          fill="var(--ink)"
-                          className="pointer-events-none"
+                          fill="#1a1410"
+                          className="pointer-events-none dark:fill-[#f5ebe0]"
+                          style={{ fontFamily: "ui-sans-serif, system-ui, sans-serif" }}
                         >
                           {stage.title.length > 14
                             ? `${stage.title.slice(0, 12)}…`
@@ -352,7 +380,7 @@ export function JourneyMap({
 
                 {standPoint ? (
                   <div
-                    className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[92%] transition-[left,top] duration-500 ease-out"
+                    className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[118%] transition-[left,top] duration-500 ease-out"
                     style={{
                       left: `${travelerLeftPct}%`,
                       top: `${travelerTopPct}%`,
