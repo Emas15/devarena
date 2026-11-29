@@ -76,6 +76,7 @@
     @apply bg-[color:var(--background)] text-[color:var(--foreground)] antialiased;
     font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
     min-height: 100vh;
+    min-height: 100dvh;
     background-image:
       radial-gradient(ellipse 70% 45% at 100% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%),
       radial-gradient(ellipse 50% 40% at 0% 100%, color-mix(in srgb, var(--accent-2) 8%, transparent), transparent 55%),
@@ -88,6 +89,11 @@
   @media (max-width: 1366px), (hover: none), (pointer: coarse) {
     body {
       background-attachment: scroll;
+    }
+
+    html {
+      /* Stop rubber-band from yanking fixed layers */
+      overscroll-behavior-y: none;
     }
   }
 
@@ -102,8 +108,12 @@
     content: "";
     pointer-events: none;
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
     z-index: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
     opacity: 0.04;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
   }
@@ -385,7 +395,9 @@
 /* ——— Cozy cafe atmosphere (always looping) ——— */
 .cafe-atmosphere {
   contain: paint;
-  transform: translateZ(0);
+  /* Keep layer in its own compositor plane without scroll coupling */
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
 }
 
 .cafe-fx {
@@ -671,6 +683,39 @@
   .cafe-atmosphere:not(.cafe-atmosphere--lite) .cafe-warmth {
     animation: none !important;
     filter: brightness(1.03) saturate(1.08);
+  }
+}
+
+/*
+ * Phones: URL-bar show/hide + kenburns translate feels like the BG
+ * “jumps up” when scrolling back to top. Freeze the image and pin the
+ * layer to the large viewport height so chrome resize doesn’t yank it.
+ */
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+  .cafe-atmosphere {
+    top: 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100lvh !important;
+    max-height: none !important;
+    inset: auto !important;
+  }
+
+  .cafe-kenburns,
+  .cafe-atmosphere--lite .cafe-kenburns,
+  .cafe-atmosphere:not(.cafe-atmosphere--lite) .cafe-kenburns {
+    animation: none !important;
+    transform: scale(1.05) translate3d(0, 0, 0) !important;
+  }
+
+  body::before {
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100lvh;
   }
 }
 
