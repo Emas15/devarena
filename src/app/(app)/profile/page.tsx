@@ -10,19 +10,14 @@ export default async function ProfilePage() {
   const interests = await getUserInterestSlugs(user.id);
   const supabase = await createClient();
 
-  const [{ data: blogs }, { data: stats }, { data: achievements }] = await Promise.all([
-    supabase
-      .from("blogs")
-      .select("*")
-      .eq("author_id", user.id)
-      .eq("status", "published")
-      .order("published_at", { ascending: false }),
-    supabase.from("user_stats").select("*").eq("user_id", user.id).maybeSingle(),
-    supabase
-      .from("user_achievements")
-      .select("unlocked_at, achievements(name, description, slug)")
-      .eq("user_id", user.id),
-  ]);
+  // Progress / XP queries — skipped while gamification UI is hidden
+  // const [{ data: blogs }, { data: stats }, { data: achievements }] = ...
+  const { data: blogs } = await supabase
+    .from("blogs")
+    .select("*")
+    .eq("author_id", user.id)
+    .eq("status", "published")
+    .order("published_at", { ascending: false });
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -54,6 +49,7 @@ export default async function ProfilePage() {
         </div>
       </section>
 
+      {/* Progress / XP + Achievements — hidden for now
       {profile?.show_gamification !== false && stats.data ? (
         <section className="grid gap-3 sm:grid-cols-4">
           {[
@@ -69,25 +65,6 @@ export default async function ProfilePage() {
           ))}
         </section>
       ) : null}
-
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Published blogs</h2>
-        {(blogs ?? []).map((blog) => (
-          <Link
-            key={blog.id}
-            href={`/blogs/view/${blog.slug}`}
-            className="card-surface block p-4 hover:border-[color:var(--accent)]/40"
-          >
-            <p className="font-medium">{blog.title}</p>
-            <p className="mt-1 text-sm text-[color:var(--muted-foreground)] line-clamp-2">
-              {blog.excerpt}
-            </p>
-          </Link>
-        ))}
-        {!blogs?.length ? (
-          <p className="text-sm text-[color:var(--muted-foreground)]">No published posts yet.</p>
-        ) : null}
-      </section>
 
       {profile?.show_gamification !== false ? (
         <section className="space-y-3">
@@ -115,6 +92,26 @@ export default async function ProfilePage() {
           </div>
         </section>
       ) : null}
+      */}
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Published blogs</h2>
+        {(blogs ?? []).map((blog) => (
+          <Link
+            key={blog.id}
+            href={`/blogs/view/${blog.slug}`}
+            className="card-surface block p-4 hover:border-[color:var(--accent)]/40"
+          >
+            <p className="font-medium">{blog.title}</p>
+            <p className="mt-1 text-sm text-[color:var(--muted-foreground)] line-clamp-2">
+              {blog.excerpt}
+            </p>
+          </Link>
+        ))}
+        {!blogs?.length ? (
+          <p className="text-sm text-[color:var(--muted-foreground)]">No published posts yet.</p>
+        ) : null}
+      </section>
     </div>
   );
 }

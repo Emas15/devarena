@@ -351,7 +351,8 @@ export const NAV_ITEMS = [
   { href: "/following", label: "Following", shortLabel: "Following", icon: "Users" },
   { href: "/bookmarks", label: "Bookmarks", shortLabel: "Saved", icon: "Bookmark" },
   { href: "/blogs", label: "My Blogs", shortLabel: "Blogs", icon: "PenSquare" },
-  { href: "/progress", label: "Progress", shortLabel: "XP", icon: "Trophy" },
+  // Progress / XP — hidden for now
+  // { href: "/progress", label: "Progress", shortLabel: "XP", icon: "Trophy" },
   { href: "/profile", label: "Profile", shortLabel: "Profile", icon: "User" },
   { href: "/settings", label: "Settings", shortLabel: "Settings", icon: "Settings" },
 ] as const;

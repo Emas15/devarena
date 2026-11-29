@@ -21,16 +21,10 @@ export const metadata = { title: "Home" };
 function HomeHero({
   firstName,
   interests,
-  stats,
 }: {
   firstName: string;
   interests: string[];
-  stats: {
-    xp: number;
-    current_streak: number;
-    articles_read: number;
-    topics_completed: number;
-  } | null;
+  // stats?: { xp: number; current_streak: number; articles_read: number; topics_completed: number } | null;
 }) {
   return (
     <section className="animate-arena-in overflow-hidden rounded-[1.25rem] ink-panel">
@@ -60,27 +54,7 @@ function HomeHero({
           </div>
         </div>
 
-        {stats ? (
-          <div className="relative mt-6 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-5 sm:mt-8 sm:gap-x-8 sm:gap-y-4 sm:pt-6">
-            {(
-              [
-                { label: "XP", value: stats.xp },
-                { label: "Streak", value: `${stats.current_streak}d` },
-                { label: "Read", value: stats.articles_read },
-                { label: "Topics", value: stats.topics_completed },
-              ] as const
-            ).map((stat) => (
-              <div key={stat.label}>
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--accent)]">
-                  {stat.label}
-                </p>
-                <p className="mt-1 font-display text-xl font-bold text-[color:var(--panel-ink-fg)] sm:text-3xl">
-                  {stat.value}
-                </p>
-              </div>
-            ))}
-          </div>
-        ) : null}
+        {/* Progress / XP stats strip — restore with `stats` prop when re-enabling gamification */}
       </div>
     </section>
   );
@@ -294,28 +268,17 @@ export default async function HomePage({
   const { user } = await requireUser();
 
   // Fast shell first — feeds stream in so Home navigation feels instant.
-  const [profile, interests, statsRes] = await Promise.all([
+  // Progress / XP stats fetch — skipped while gamification UI is hidden.
+  const [profile, interests] = await Promise.all([
     getProfile(user.id),
     getUserInterestSlugs(user.id),
-    createClient().then((supabase) =>
-      supabase
-        .from("user_stats")
-        .select("xp, current_streak, articles_read, topics_completed")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-    ),
   ]);
 
   const firstName = profile?.full_name?.split(" ")[0] || "there";
-  const showStats = profile?.show_gamification !== false;
 
   return (
     <div className="space-y-8 sm:space-y-14">
-      <HomeHero
-        firstName={firstName}
-        interests={interests}
-        stats={showStats ? (statsRes.data ?? null) : null}
-      />
+      <HomeHero firstName={firstName} interests={interests} />
 
       <section>
         <div className="mb-3 flex items-end justify-between gap-3 border-b-2 border-[color:var(--ink)] pb-3 sm:mb-4">
