@@ -29,8 +29,8 @@ export default function LandingPage() {
 
       <section className="relative z-10 mx-auto flex min-h-[72vh] max-w-6xl flex-col justify-center px-5 pb-12 pt-6 sm:min-h-[calc(100vh-5rem)] sm:justify-end sm:px-8 sm:pb-24 sm:pt-10">
         <div className="animate-fade-up max-w-4xl">
-          <BrandLogo href={null} size="md" animate inverted className="mb-6 sm:mb-10 sm:hidden" />
-          <BrandLogo href={null} size="lg" animate inverted className="mb-10 hidden sm:flex" />
+          <BrandLogo href={null} size="md" animate inverted className="mb-6 sm:hidden" />
+          <BrandLogo href={null} size="lg" animate inverted className="mb-10 hidden sm:inline-flex" />
           <p className="mb-3 font-mono text-[10px] font-medium uppercase tracking-[0.28em] text-[color:var(--accent)] sm:mb-4 sm:text-xs">
             Knowledge · Signal · Career
           </p>
