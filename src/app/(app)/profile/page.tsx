@@ -38,8 +38,11 @@ export default async function ProfilePage() {
               {profile?.experience_level ? ` · ${profile.experience_level.replace(/_/g, " ")}` : ""}
             </p>
           </div>
-          <Link href="/settings" className="text-sm text-[color:var(--accent)]">
-            Edit
+          <Link
+            href="/settings?edit=onboarding"
+            className="text-sm text-[color:var(--accent)]"
+          >
+            Edit interests
           </Link>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">

@@ -15,17 +15,29 @@ const STEPS = ["Interests", "Careers", "Experience", "Preferences", "Profile"] a
 
 export function OnboardingWizard({
   initialName,
+  initialBio,
+  initialInterests,
+  initialCareers,
+  initialExperience,
+  initialPrefs,
+  redirectTo = "/home",
 }: {
   initialName?: string | null;
+  initialBio?: string | null;
+  initialInterests?: string[];
+  initialCareers?: string[];
+  initialExperience?: string | null;
+  initialPrefs?: string[];
+  redirectTo?: string;
 }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [interests, setInterests] = useState<string[]>([]);
-  const [careers, setCareers] = useState<string[]>([]);
-  const [experience, setExperience] = useState<string>("");
-  const [prefs, setPrefs] = useState<string[]>([]);
+  const [interests, setInterests] = useState<string[]>(initialInterests ?? []);
+  const [careers, setCareers] = useState<string[]>(initialCareers ?? []);
+  const [experience, setExperience] = useState<string>(initialExperience ?? "");
+  const [prefs, setPrefs] = useState<string[]>(initialPrefs ?? []);
   const [displayName, setDisplayName] = useState(initialName ?? "");
-  const [bio, setBio] = useState("");
+  const [bio, setBio] = useState(initialBio ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,7 +72,7 @@ export function OnboardingWizard({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save onboarding");
-      router.push("/home");
+      router.push(redirectTo);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -234,7 +246,7 @@ export function OnboardingWizard({
             </Button>
           ) : (
             <Button disabled={!canNext || loading} onClick={complete}>
-              {loading ? "Building your feed…" : "Go to dashboard"}
+              {loading ? "Saving & refreshing YouTube / Reddit…" : "Save & update feeds"}
             </Button>
           )}
         </div>

@@ -3,9 +3,49 @@ import {
   getUserLearningPreferenceSlugs,
 } from "@/lib/auth/session";
 import { CONTENT_FEED_COLUMNS } from "@/lib/feed-columns";
-import { rankContent } from "@/lib/recommendations/rank";
+import { rankContent, scoreTopicOverlap } from "@/lib/recommendations/rank";
 import { createClient } from "@/lib/supabase/server";
 import type { ContentItem, ContentType } from "@/lib/types";
+
+const MATCH_STRICT = 0.3;
+const MATCH_RELAXED = 0.15;
+
+function applyContentTypeFilter(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  query: any,
+  contentType?: ContentType | ContentType[],
+) {
+  if (!contentType) return query;
+  const types = Array.isArray(contentType) ? contentType : [contentType];
+  return query.in("content_type", types);
+}
+
+function byPublishedDesc(a: ContentItem, b: ContentItem) {
+  const ta = a.published_at ? new Date(a.published_at).getTime() : 0;
+  const tb = b.published_at ? new Date(b.published_at).getTime() : 0;
+  return tb - ta;
+}
+
+function filterByInterests(
+  items: ContentItem[],
+  interests: string[],
+  limit: number,
+): ContentItem[] {
+  if (interests.length === 0) return items.slice(0, limit);
+
+  const scored = items.map((item) => ({
+    item,
+    score: scoreTopicOverlap(item, interests),
+  }));
+
+  let matched = scored.filter((s) => s.score >= MATCH_STRICT);
+  if (matched.length < Math.min(8, limit)) {
+    matched = scored.filter((s) => s.score >= MATCH_RELAXED);
+  }
+
+  // Never pad with unrelated content — empty is better than wrong topics.
+  return matched.map((s) => s.item);
+}
 
 export async function getPersonalizedFeed(options: {
   userId: string;
@@ -17,91 +57,114 @@ export async function getPersonalizedFeed(options: {
   const supabase = await createClient();
   const limit = options.limit ?? 40;
   const sort = options.sort ?? "relevant";
-  // Fetch a modest pool — large selects with body_html were freezing pages.
-  const pool = Math.min(Math.max(limit * 3, limit + 10), 60);
+  const interests = await getUserInterestSlugs(options.userId);
+  const pool = Math.min(Math.max(limit * 4, 80), 140);
 
-  let query = supabase
-    .from("content_items")
-    .select(CONTENT_FEED_COLUMNS)
-    .eq("is_active", true)
-    .order("published_at", { ascending: false, nullsFirst: false })
-    .limit(pool);
-
-  if (options.contentType) {
-    const types = Array.isArray(options.contentType)
-      ? options.contentType
-      : [options.contentType];
-    query = query.in("content_type", types);
-  }
+  // Prefer rows already tagged with the user's interest slugs.
+  let topicQuery = applyContentTypeFilter(
+    supabase
+      .from("content_items")
+      .select(CONTENT_FEED_COLUMNS)
+      .eq("is_active", true)
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .limit(pool),
+    options.contentType,
+  );
 
   if (options.topic) {
-    query = query.contains("topics", [options.topic]);
+    topicQuery = topicQuery.contains("topics", [options.topic]);
+  } else if (interests.length > 0) {
+    topicQuery = topicQuery.overlaps("topics", interests);
   }
 
-  // Latest path: skip preference/history joins — biggest win for YouTube/Reddit pages.
+  let recentQuery = applyContentTypeFilter(
+    supabase
+      .from("content_items")
+      .select(CONTENT_FEED_COLUMNS)
+      .eq("is_active", true)
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .limit(pool),
+    options.contentType,
+  );
+  if (options.topic) {
+    recentQuery = recentQuery.contains("topics", [options.topic]);
+  }
+
+  const [{ data: topicRows, error: topicError }, { data: recentRows, error: recentError }] =
+    await Promise.all([topicQuery, recentQuery]);
+
+  if (topicError && recentError) throw topicError || recentError;
+
+  const byId = new Map<string, ContentItem>();
+  for (const row of [...(topicRows ?? []), ...(recentRows ?? [])] as ContentItem[]) {
+    if (row?.id) byId.set(row.id, row);
+  }
+  const poolItems = [...byId.values()];
+
+  // Hard interest filter for every sort mode (latest used to skip this).
+  let candidates = filterByInterests(poolItems, interests, pool);
+  if (options.topic) {
+    candidates = candidates.filter(
+      (item) =>
+        item.topics?.includes(options.topic!) ||
+        scoreTopicOverlap(item, [options.topic!]) >= MATCH_RELAXED,
+    );
+  }
+
   if (sort === "latest") {
-    const { data, error } = await query;
-    if (error) throw error;
-    return ((data ?? []) as ContentItem[]).slice(0, limit);
+    return [...candidates].sort(byPublishedDesc).slice(0, limit);
   }
 
-  const interests = await getUserInterestSlugs(options.userId);
   const prefs = await getUserLearningPreferenceSlugs(options.userId);
 
-  const [{ data, error }, { data: history }, { data: feedback }, { data: sources }] =
-    await Promise.all([
-      query,
-      supabase
-        .from("reading_history")
-        .select("content_item_id")
-        .eq("user_id", options.userId)
-        .order("last_read_at", { ascending: false })
-        .limit(40),
-      supabase
-        .from("content_feedback")
-        .select("feedback_type, source_key, content_item_id")
-        .eq("user_id", options.userId)
-        .limit(100),
-      supabase.from("content_sources").select("key, quality_score"),
-    ]);
-
-  if (error) throw error;
-
-  const items = (data ?? []) as ContentItem[];
+  const [{ data: history }, { data: feedback }, { data: sources }] = await Promise.all([
+    supabase
+      .from("reading_history")
+      .select("content_item_id")
+      .eq("user_id", options.userId)
+      .order("last_read_at", { ascending: false })
+      .limit(40),
+    supabase
+      .from("content_feedback")
+      .select("feedback_type, source_key, content_item_id")
+      .eq("user_id", options.userId)
+      .limit(100),
+    supabase.from("content_sources").select("key, quality_score"),
+  ]);
 
   const recentIds = new Set(
-    (history ?? []).map((h) => h.content_item_id).filter(Boolean)
+    (history ?? []).map((h) => h.content_item_id).filter(Boolean),
   );
   const hiddenSources = new Set(
     (feedback ?? [])
       .filter((f) => f.feedback_type === "hide_source" && f.source_key)
-      .map((f) => f.source_key as string)
+      .map((f) => f.source_key as string),
   );
   const notInterested = new Set(
     (feedback ?? [])
       .filter((f) => f.feedback_type === "not_interested")
       .map((f) => f.content_item_id)
-      .filter(Boolean)
+      .filter(Boolean),
   );
   const showMoreIds = new Set(
     (feedback ?? [])
       .filter((f) => f.feedback_type === "show_more")
       .map((f) => f.content_item_id)
-      .filter(Boolean)
+      .filter(Boolean),
   );
   const showFewerIds = new Set(
     (feedback ?? [])
       .filter((f) => f.feedback_type === "show_fewer")
       .map((f) => f.content_item_id)
-      .filter(Boolean)
+      .filter(Boolean),
   );
 
   const quality = Object.fromEntries(
-    (sources ?? []).map((s) => [s.key, Number(s.quality_score) || 0.7])
+    (sources ?? []).map((s) => [s.key, Number(s.quality_score) || 0.7]),
   );
 
-  const filtered = items.filter(
-    (item) => !hiddenSources.has(item.source) && !notInterested.has(item.id)
+  const filtered = candidates.filter(
+    (item) => !hiddenSources.has(item.source) && !notInterested.has(item.id),
   );
 
   if (sort === "upvoted") {
@@ -109,7 +172,7 @@ export async function getPersonalizedFeed(options: {
       .sort(
         (a, b) =>
           Number(b.engagement?.score ?? b.engagement?.ups ?? 0) -
-          Number(a.engagement?.score ?? a.engagement?.ups ?? 0)
+          Number(a.engagement?.score ?? a.engagement?.ups ?? 0),
       )
       .slice(0, limit);
   }
@@ -119,7 +182,7 @@ export async function getPersonalizedFeed(options: {
       .sort(
         (a, b) =>
           Number(b.engagement?.num_comments ?? b.engagement?.comments ?? 0) -
-          Number(a.engagement?.num_comments ?? a.engagement?.comments ?? 0)
+          Number(a.engagement?.num_comments ?? a.engagement?.comments ?? 0),
       )
       .slice(0, limit);
   }

@@ -13,7 +13,7 @@ export default async function RedditPage() {
   const items = await getPersonalizedFeed({
     userId: user.id,
     contentType: "reddit",
-    sort: "latest",
+    sort: "relevant",
     limit: 48,
   });
 
@@ -56,7 +56,7 @@ export default async function RedditPage() {
         topics={topics}
         emptyIcon="message"
         emptyTitle="No discussions matched"
-        emptyDescription="Try another keyword in the header search, or wait for the next Reddit seed/sync."
+        emptyDescription="No posts for your interests yet — tap Refresh feed, or update interests in Settings."
       />
     </div>
   );

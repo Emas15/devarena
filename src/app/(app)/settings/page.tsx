@@ -2,7 +2,13 @@ import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { Button } from "@/components/ui/button";
-import { getProfile, getUserInterestSlugs, requireUser } from "@/lib/auth/session";
+import {
+  getProfile,
+  getUserCareerSlugs,
+  getUserInterestSlugs,
+  getUserLearningPreferenceSlugs,
+  requireUser,
+} from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 
@@ -15,8 +21,12 @@ export default async function SettingsPage({
 }) {
   const params = await searchParams;
   const { user } = await requireUser();
-  const profile = await getProfile(user.id);
-  const interests = await getUserInterestSlugs(user.id);
+  const [profile, interests, careers, prefs] = await Promise.all([
+    getProfile(user.id),
+    getUserInterestSlugs(user.id),
+    getUserCareerSlugs(user.id),
+    getUserLearningPreferenceSlugs(user.id),
+  ]);
   const supabase = await createClient();
   const { data: sources } = await supabase
     .from("content_sources")
@@ -27,7 +37,18 @@ export default async function SettingsPage({
     return (
       <div className="space-y-4">
         <h1 className="text-2xl font-semibold">Update preferences</h1>
-        <OnboardingWizard initialName={profile?.full_name} />
+        <p className="text-sm text-[color:var(--muted-foreground)]">
+          After you save, YouTube / Reddit / articles refresh for your new interests.
+        </p>
+        <OnboardingWizard
+          initialName={profile?.full_name}
+          initialBio={profile?.bio}
+          initialInterests={interests}
+          initialCareers={careers}
+          initialExperience={profile?.experience_level}
+          initialPrefs={prefs}
+          redirectTo="/youtube"
+        />
       </div>
     );
   }

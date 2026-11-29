@@ -13,7 +13,7 @@ export default async function ArticlesPage() {
     getPersonalizedFeed({
       userId: user.id,
       contentType: ["article", "newsletter", "blog"],
-      sort: "latest",
+      sort: "relevant",
       limit: 48,
     }),
     createClient().then((supabase) =>

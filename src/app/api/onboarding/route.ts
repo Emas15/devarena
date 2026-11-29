@@ -1,6 +1,9 @@
+import { syncContent } from "@/lib/adapters/orchestrator";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+
+export const maxDuration = 60;
 
 const schema = z.object({
   interests: z.array(z.string()).min(1),
@@ -56,33 +59,36 @@ export async function POST(request: Request) {
 
   if (interestRows?.length) {
     await supabase.from("user_interests").insert(
-      interestRows.map((row) => ({ user_id: user.id, interest_id: row.id }))
+      interestRows.map((row) => ({ user_id: user.id, interest_id: row.id })),
     );
   }
   if (careerRows?.length) {
     await supabase.from("user_career_preferences").insert(
-      careerRows.map((row) => ({ user_id: user.id, career_role_id: row.id }))
+      careerRows.map((row) => ({ user_id: user.id, career_role_id: row.id })),
     );
   }
   if (prefRows?.length) {
     await supabase.from("user_learning_preferences").insert(
-      prefRows.map((row) => ({ user_id: user.id, learning_preference_id: row.id }))
+      prefRows.map((row) => ({ user_id: user.id, learning_preference_id: row.id })),
     );
   }
 
-  // Trigger an interest-aware sync in the background (best effort)
+  // Sync feeds for the NEW interests so YouTube/Reddit/articles update immediately.
+  const syncSources = ["youtube", "reddit", "devto", "hackernews"] as const;
+  const syncStarted = Date.now();
   try {
-    const origin = new URL(request.url).origin;
-    const secret = process.env.CRON_SECRET;
-    void fetch(`${origin}/api/cron/sync`, {
-      method: "POST",
-      headers: secret ? { Authorization: `Bearer ${secret}` } : {},
-    });
+    await Promise.race([
+      Promise.allSettled(syncSources.map((source) => syncContent(interests, source))),
+      new Promise((resolve) => setTimeout(resolve, 50_000)),
+    ]);
   } catch {
-    // Sync can be triggered manually later
+    // Feed filter still applies; user can Refresh feed for remaining sources.
   }
 
-  const res = NextResponse.json({ ok: true });
+  const res = NextResponse.json({
+    ok: true,
+    syncedMs: Date.now() - syncStarted,
+  });
   res.cookies.set("da_ob", "1", {
     path: "/",
     sameSite: "lax",
