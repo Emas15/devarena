@@ -25,15 +25,22 @@ const START_DELAY_MS = 1800;
 export function AutoInterestSync({
   thinFeed = false,
   prioritize,
+  lane = "skills",
 }: {
   thinFeed?: boolean;
   prioritize?: Source[];
+  lane?: "skills" | "advice";
 }) {
   const router = useRouter();
   const ran = useRef(false);
   const [note, setNote] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const prioritizeKey = prioritize?.join(",") ?? "";
+  const sessionKey = lane === "advice" ? `${SESSION_KEY}:advice` : SESSION_KEY;
+
+  useEffect(() => {
+    ran.current = false;
+  }, [lane]);
 
   useEffect(() => {
     if (ran.current) return;
@@ -42,7 +49,7 @@ export function AutoInterestSync({
     if (!thinFeed) return;
 
     try {
-      const raw = sessionStorage.getItem(SESSION_KEY);
+      const raw = sessionStorage.getItem(sessionKey);
       if (raw) {
         const last = Number(raw);
         if (Number.isFinite(last) && Date.now() - last < COOLDOWN_MS) {
@@ -61,9 +68,13 @@ export function AutoInterestSync({
 
     async function run() {
       if (cancelled) return;
-      setNote("Fetching content for your interests…");
+      setNote(
+        lane === "advice"
+          ? "Refreshing career picks for your interests…"
+          : "Fetching content for your interests…",
+      );
       try {
-        sessionStorage.setItem(SESSION_KEY, String(Date.now()));
+        sessionStorage.setItem(sessionKey, String(Date.now()));
       } catch {
         // ignore
       }
@@ -73,7 +84,10 @@ export function AutoInterestSync({
         : []
       ).filter(Boolean);
       const rest = DEFAULT_SOURCES.filter((s) => !preferred.includes(s));
-      const sources: Source[] = [...preferred, ...rest].slice(0, 4);
+      const sources: Source[] =
+        lane === "advice"
+          ? (["reddit", "youtube", "medium", "devto"] as Source[])
+          : [...preferred, ...rest].slice(0, 4);
 
       let upserted = 0;
       try {
@@ -83,7 +97,7 @@ export function AutoInterestSync({
           const res = await fetch("/api/sync", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ mode: "fast", sources }),
+            body: JSON.stringify({ mode: "fast", sources, lane }),
             signal: controller.signal,
           });
           const data = await res.json().catch(() => ({}));
@@ -110,7 +124,7 @@ export function AutoInterestSync({
       if (dismissTimer) window.clearTimeout(dismissTimer);
       setNote(null);
     };
-  }, [router, thinFeed, prioritizeKey, startTransition]);
+  }, [router, thinFeed, prioritizeKey, startTransition, lane, sessionKey]);
 
   if (!note) return null;
 

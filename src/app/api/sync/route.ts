@@ -1,8 +1,13 @@
-import { getUserInterestSlugs } from "@/lib/auth/session";
+import {
+  getProfile,
+  getUserCareerSlugs,
+  getUserInterestSlugs,
+} from "@/lib/auth/session";
 import { syncContent } from "@/lib/adapters/orchestrator";
 import { syncDemoContent } from "@/lib/demo/live-cache";
 import { DEMO_INTERESTS, isDemoMode } from "@/lib/demo/mode";
 import { createClient } from "@/lib/supabase/server";
+import type { ContentLane } from "@/lib/types";
 import { NextResponse } from "next/server";
 
 export const maxDuration = 60;
@@ -16,11 +21,18 @@ const FAST_SOURCES = [
   "hashnode",
 ] as const;
 
+const ADVICE_FAST_SOURCES = ["reddit", "youtube", "medium", "devto"] as const;
+
+function parseLane(raw: unknown): ContentLane {
+  return raw === "advice" ? "advice" : "skills";
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
     const source = typeof body.source === "string" ? body.source : undefined;
     const mode = body.mode === "fast" ? "fast" : "full";
+    const lane = parseLane(body.lane);
     const sources = Array.isArray(body.sources)
       ? body.sources.filter((s: unknown): s is string => typeof s === "string")
       : undefined;
@@ -34,6 +46,7 @@ export async function POST(request: Request) {
         ok: true,
         upserted,
         results,
+        lane,
         message: "Preview sync (in-memory).",
       });
     }
@@ -48,18 +61,35 @@ export async function POST(request: Request) {
 
     const interests = await getUserInterestSlugs(user.id);
     const interestList = interests.length ? interests : undefined;
+    const careers =
+      lane === "advice" ? await getUserCareerSlugs(user.id) : undefined;
+    const profile =
+      lane === "advice" ? await getProfile(user.id) : null;
+    const experienceLevel = profile?.experience_level ?? null;
+
+    const laneOpts = {
+      lane,
+      careers,
+      experienceLevel,
+    };
 
     // Fast refresh: one round-trip, parallel adapters, capped interests.
     if (mode === "fast" && !source) {
       const results = await syncContent(interestList, undefined, {
         maxInterests: 5,
-        sources: sources?.length ? sources : [...FAST_SOURCES],
+        sources: sources?.length
+          ? sources
+          : lane === "advice"
+            ? [...ADVICE_FAST_SOURCES]
+            : [...FAST_SOURCES],
         parallel: true,
+        ...laneOpts,
       });
       const upserted = results.reduce((sum, r) => sum + r.upserted, 0);
       return NextResponse.json({
         ok: true,
         mode: "fast",
+        lane,
         upserted,
         results,
         interests: (interestList ?? []).slice(0, 5),
@@ -70,16 +100,19 @@ export async function POST(request: Request) {
       interestList,
       source,
       source
-        ? { maxInterests: mode === "fast" ? 5 : 0 }
+        ? { maxInterests: mode === "fast" ? 5 : 0, ...laneOpts }
         : {
             maxInterests: mode === "fast" ? 5 : 0,
-            sources,
+            sources:
+              sources ??
+              (lane === "advice" ? [...ADVICE_FAST_SOURCES] : undefined),
             parallel: true,
+            ...laneOpts,
           },
     );
     const upserted = results.reduce((sum, r) => sum + r.upserted, 0);
 
-    return NextResponse.json({ ok: true, mode, upserted, results });
+    return NextResponse.json({ ok: true, mode, lane, upserted, results });
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Sync failed" },

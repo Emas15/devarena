@@ -24,8 +24,10 @@ const DEFAULT_SOURCES: Source[] = [
 
 export function RefreshFeedButton({
   sources = DEFAULT_SOURCES,
+  lane = "skills",
 }: {
   sources?: Source[];
+  lane?: "skills" | "advice";
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -34,17 +36,34 @@ export function RefreshFeedButton({
 
   async function refresh() {
     setLoading(true);
-    setMessage("Pulling fresh content for your interests…");
+    setMessage(
+      lane === "advice"
+        ? "Pulling career & getting-started picks…"
+        : "Pulling fresh content for your interests…",
+    );
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 45_000);
+
+    const adviceDefaults: Source[] = ["reddit", "youtube", "medium", "devto"];
+    const bodySources =
+      lane === "advice"
+        ? (() => {
+            const overlap = sources.filter((s) => adviceDefaults.includes(s));
+            return overlap.length ? overlap : adviceDefaults;
+          })()
+        : sources;
 
     try {
       // One server round-trip: all platforms in parallel, batched DB writes.
       const res = await fetch("/api/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "fast", sources }),
+        body: JSON.stringify({
+          mode: "fast",
+          sources: bodySources,
+          lane,
+        }),
         signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));

@@ -6,6 +6,10 @@ import {
   tagsFromInterestKeywords,
   withDefaults,
 } from "@/lib/adapters/base";
+import {
+  adviceBlogTags,
+  stampAdviceLane,
+} from "@/lib/adapters/lanes/advice";
 
 interface DevToArticle {
   id: number;
@@ -86,10 +90,13 @@ async function fetchTag(tag: string): Promise<DevToArticle[]> {
 export const devtoAdapter: ContentAdapter = {
   key: "devto",
 
-  async fetch(interestSlugs) {
+  async fetch(interestSlugs, ctx) {
+    const advice = ctx?.lane === "advice";
     const slugs = resolveSlugs(interestSlugs);
     // Fewer tags + parallel batches — avoids the client 25s abort.
-    const tags = tagsFromInterestKeywords(slugs).slice(0, 6);
+    const tags = advice
+      ? adviceBlogTags(slugs, ctx?.careers, 8)
+      : tagsFromInterestKeywords(slugs).slice(0, 6);
     const items: NormalizedContent[] = [];
     const errors: string[] = [];
     const seen = new Set<number>();
@@ -118,6 +125,21 @@ export const devtoAdapter: ContentAdapter = {
           items.push(mapArticle(article, slugs));
         }
       }
+    }
+
+    if (advice) {
+      const stamped = stampAdviceLane(items);
+      return {
+        items: stamped,
+        error:
+          stamped.length === 0
+            ? errors.length
+              ? errors.slice(0, 3).join("; ")
+              : "No advice-intent DEV posts matched"
+            : errors.length
+              ? errors.slice(0, 3).join("; ")
+              : undefined,
+      };
     }
 
     return {

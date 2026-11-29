@@ -1,9 +1,13 @@
 import { INTEREST_KEYWORDS } from "@/lib/constants";
-import { emptyResult, toUpsertRow } from "@/lib/adapters/base";
+import {
+  emptyResult,
+  toUpsertRow,
+  type AdapterFetchContext,
+} from "@/lib/adapters/base";
 import { adapters, getAdapter } from "@/lib/adapters/index";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerClient } from "@/lib/supabase/server";
-import type { NormalizedContent, SyncResult } from "@/lib/types";
+import type { ContentLane, NormalizedContent, SyncResult } from "@/lib/types";
 
 type DbClient = {
   from: (table: string) => {
@@ -27,7 +31,13 @@ export type SyncOptions = {
   sources?: string[];
   /** Parallel adapter runs (default true). */
   parallel?: boolean;
+  /** Skills (default) vs Advice corpus ingest. */
+  lane?: ContentLane;
+  careers?: string[];
+  experienceLevel?: string | null;
 };
+
+const ADVICE_SOURCES = ["reddit", "youtube", "medium", "devto"] as const;
 
 function resolveInterestSlugs(
   interestSlugs?: string[],
@@ -126,12 +136,18 @@ async function runOne(
   db: DbClient,
   key: string,
   slugs: string[],
+  ctx: AdapterFetchContext,
 ): Promise<SyncResult> {
   const adapter = getAdapter(key);
   if (!adapter) return emptyResult(key, "Unknown adapter");
 
+  // Advice lane only uses primary advice sources unless an explicit single source.
+  if (ctx.lane === "advice" && !ADVICE_SOURCES.includes(key as (typeof ADVICE_SOURCES)[number])) {
+    return emptyResult(key, "Skipped — not an Advice-lane source");
+  }
+
   try {
-    const fetched = await adapter.fetch(slugs);
+    const fetched = await adapter.fetch(slugs, ctx);
     const write = await upsertItems(db, fetched.items);
 
     const combinedError = [fetched.error, write.error]
@@ -175,24 +191,35 @@ export async function syncContent(
     options.maxInterests ?? 0,
   );
   const db = await getSyncClient();
+  const lane: ContentLane =
+    options.lane === "advice" ? "advice" : "skills";
+  const ctx: AdapterFetchContext = {
+    lane,
+    careers: options.careers,
+    experienceLevel: options.experienceLevel,
+  };
 
   if (sourceKey) {
-    return [await runOne(db, sourceKey, slugs)];
+    return [await runOne(db, sourceKey, slugs, ctx)];
   }
 
-  const keys =
-    options.sources?.length
-      ? options.sources.filter((k) => getAdapter(k))
+  const defaultSources =
+    lane === "advice"
+      ? [...ADVICE_SOURCES]
       : adapters.map((a) => a.key);
+
+  const keys = options.sources?.length
+    ? options.sources.filter((k) => getAdapter(k))
+    : defaultSources;
 
   const parallel = options.parallel !== false;
   if (parallel) {
-    return Promise.all(keys.map((key) => runOne(db, key, slugs)));
+    return Promise.all(keys.map((key) => runOne(db, key, slugs, ctx)));
   }
 
   const results: SyncResult[] = [];
   for (const key of keys) {
-    results.push(await runOne(db, key, slugs));
+    results.push(await runOne(db, key, slugs, ctx));
   }
   return results;
 }

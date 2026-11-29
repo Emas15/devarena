@@ -5,6 +5,10 @@ import {
   inferTopics,
   withDefaults,
 } from "@/lib/adapters/base";
+import {
+  adviceRedditSubs,
+  stampAdviceLane,
+} from "@/lib/adapters/lanes/advice";
 
 interface RedditTokenResponse {
   access_token?: string;
@@ -291,18 +295,23 @@ function mapPost(child: RedditChild, slugs: string[]): NormalizedContent | null 
 export const redditAdapter: ContentAdapter = {
   key: "reddit",
 
-  async fetch(interestSlugs) {
+  async fetch(interestSlugs, ctx) {
+    const advice = ctx?.lane === "advice";
     const clientId = process.env.REDDIT_CLIENT_ID?.trim();
     const clientSecret = process.env.REDDIT_CLIENT_SECRET?.trim();
     const useOAuth = Boolean(clientId && clientSecret);
 
     const slugs = resolveSlugs(interestSlugs);
-    const subreddits = collectSubreddits(slugs);
+    const subreddits = advice
+      ? adviceRedditSubs(8)
+      : collectSubreddits(slugs);
 
     if (subreddits.length === 0) {
       return {
         items: [],
-        error: "No INTEREST_SUBREDDITS mapped for the given interests.",
+        error: advice
+          ? "No advice subreddits configured."
+          : "No INTEREST_SUBREDDITS mapped for the given interests.",
       };
     }
 
@@ -315,7 +324,7 @@ export const redditAdapter: ContentAdapter = {
       const seen = new Set<string>();
 
       // Cap + parallel — interactive refresh must finish under ~25–50s.
-      const limitedSubs = subreddits.slice(0, 6);
+      const limitedSubs = subreddits.slice(0, advice ? 8 : 6);
       const batchSize = 3;
       for (let i = 0; i < limitedSubs.length; i += batchSize) {
         const batch = limitedSubs.slice(i, i + batchSize);
@@ -347,6 +356,21 @@ export const redditAdapter: ContentAdapter = {
         }
       }
 
+      if (advice) {
+        const stamped = stampAdviceLane(items);
+        return {
+          items: stamped,
+          error:
+            stamped.length === 0
+              ? errors.length
+                ? errors.slice(0, 3).join("; ")
+                : "No advice-intent Reddit posts matched"
+              : errors.length
+                ? errors.slice(0, 3).join("; ")
+                : undefined,
+        };
+      }
+
       // When live Reddit is blocked, seed interest-tagged stubs so refresh isn't empty.
       if (items.length === 0) {
         for (const mapped of seedRedditItems(slugs, limitedSubs)) {
@@ -365,6 +389,12 @@ export const redditAdapter: ContentAdapter = {
         error: errors.length ? errors.slice(0, 3).join("; ") : undefined,
       };
     } catch (e) {
+      if (advice) {
+        return {
+          items: [],
+          error: e instanceof Error ? e.message : String(e),
+        };
+      }
       const seeded = seedRedditItems(slugs, subreddits.slice(0, 6));
       return {
         items: seeded,

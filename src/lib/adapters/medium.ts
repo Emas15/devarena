@@ -10,6 +10,10 @@ import {
   tagsFromInterestKeywords,
   withDefaults,
 } from "@/lib/adapters/base";
+import {
+  adviceBlogTags,
+  stampAdviceLane,
+} from "@/lib/adapters/lanes/advice";
 
 type MediumItem = {
   title?: string;
@@ -78,16 +82,21 @@ function mapItem(item: MediumItem, slugs: string[]): NormalizedContent | null {
 export const mediumAdapter: ContentAdapter = {
   key: "medium",
 
-  async fetch(interestSlugs) {
+  async fetch(interestSlugs, ctx) {
+    const advice = ctx?.lane === "advice";
     const slugs = resolveSlugs(interestSlugs);
-    const envFeeds = parseFeedList(process.env.MEDIUM_TAG_FEEDS);
-    // Build tag RSS URLs from interests when env list is empty/thin.
-    const interestFeeds = tagsFromInterestKeywords(slugs)
-      .slice(0, 8)
-      .map((tag) => `https://medium.com/feed/tag/${encodeURIComponent(tag)}`);
-    const feeds = [...envFeeds, ...interestFeeds].filter(
-      (url, i, arr) => arr.indexOf(url) === i,
-    ).slice(0, 10);
+    const envFeeds = advice
+      ? []
+      : parseFeedList(process.env.MEDIUM_TAG_FEEDS);
+    const tagList = advice
+      ? adviceBlogTags(slugs, ctx?.careers, 10)
+      : tagsFromInterestKeywords(slugs).slice(0, 8);
+    const interestFeeds = tagList.map(
+      (tag) => `https://medium.com/feed/tag/${encodeURIComponent(tag)}`,
+    );
+    const feeds = [...envFeeds, ...interestFeeds]
+      .filter((url, i, arr) => arr.indexOf(url) === i)
+      .slice(0, 10);
 
     if (feeds.length === 0) {
       return {
@@ -120,11 +129,26 @@ export const mediumAdapter: ContentAdapter = {
       for (const entry of outcome.value.entries) {
         const mapped = mapItem(entry, slugs);
         if (!mapped) continue;
-        if (!keepInterestMatched(mapped, slugs)) continue;
+        if (!advice && !keepInterestMatched(mapped, slugs)) continue;
         if (seen.has(mapped.originalUrl)) continue;
         seen.add(mapped.originalUrl);
         items.push(mapped);
       }
+    }
+
+    if (advice) {
+      const stamped = stampAdviceLane(items);
+      return {
+        items: stamped,
+        error:
+          stamped.length === 0
+            ? errors.length
+              ? errors.slice(0, 3).join("; ")
+              : "No advice-intent Medium posts matched"
+            : errors.length
+              ? errors.slice(0, 3).join("; ")
+              : undefined,
+      };
     }
 
     return {
