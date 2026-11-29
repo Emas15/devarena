@@ -2,65 +2,65 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Lumen Arena — ink + electric lime. Light-first, high-contrast, sports-arena energy. */
+/* Lumen Arena — espresso ink + warm amber. Matches the cozy cafe atmosphere. */
 :root {
-  --background: #f2f5ef;
-  --foreground: #0a0f0d;
-  --card: #ffffff;
-  --card-foreground: #0a0f0d;
-  --muted: #e4ebe3;
-  --muted-foreground: #4a554e;
-  --border: rgba(10, 15, 13, 0.12);
-  --accent: #b8f200;
-  --accent-2: #1f6b4a;
-  --accent-foreground: #0a0f0d;
-  --accent-soft: rgba(184, 242, 0, 0.28);
-  --ring: #8bc400;
-  --ember: #ff6b1a;
-  --ink: #0a0f0d;
-  --canvas: #f2f5ef;
-  --glass: rgba(255, 255, 255, 0.82);
-  --panel-ink: #0a0f0d;
-  --panel-ink-fg: #f2f5ef;
-  --glow-signal: rgba(184, 242, 0, 0.35);
+  --background: #f6efe6;
+  --foreground: #1c1410;
+  --card: #fffaf4;
+  --card-foreground: #1c1410;
+  --muted: #ebe1d4;
+  --muted-foreground: #6a5a4c;
+  --border: rgba(28, 20, 16, 0.12);
+  --accent: #e8a04a;
+  --accent-2: #b85a2e;
+  --accent-foreground: #1c1410;
+  --accent-soft: rgba(232, 160, 74, 0.28);
+  --ring: #d4893a;
+  --ember: #ff7a3d;
+  --ink: #1c1410;
+  --canvas: #f6efe6;
+  --glass: rgba(255, 250, 244, 0.84);
+  --panel-ink: #1a1210;
+  --panel-ink-fg: #f6efe6;
+  --glow-signal: rgba(232, 160, 74, 0.35);
   --radius-control: 0.65rem;
   --radius-panel: 1.1rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #0a0f0d;
+  --sidebar: #fffaf4;
+  --sidebar-foreground: #1c1410;
   --danger: #e11d48;
   --warning: #ea580c;
-  --success: #15803d;
-  --shadow: 0 1px 0 rgba(10, 15, 13, 0.04), 0 10px 30px rgba(10, 15, 13, 0.06);
-  --shadow-lift: 0 18px 50px rgba(10, 15, 13, 0.12);
+  --success: #2f7a4f;
+  --shadow: 0 1px 0 rgba(28, 20, 16, 0.04), 0 10px 30px rgba(28, 20, 16, 0.07);
+  --shadow-lift: 0 18px 50px rgba(28, 20, 16, 0.14);
 }
 
 .dark {
-  --background: #070a08;
-  --foreground: #eef5ea;
-  --card: #111814;
-  --card-foreground: #eef5ea;
-  --muted: #18201b;
-  --muted-foreground: #9aab9f;
-  --border: rgba(238, 245, 234, 0.1);
-  --accent: #c8ff1a;
-  --accent-2: #3dd68c;
-  --accent-foreground: #0a0f0d;
-  --accent-soft: rgba(200, 255, 26, 0.16);
-  --ring: #c8ff1a;
+  --background: #120e0c;
+  --foreground: #f3e8dc;
+  --card: #1c1614;
+  --card-foreground: #f3e8dc;
+  --muted: #2a211c;
+  --muted-foreground: #b5a394;
+  --border: rgba(243, 232, 220, 0.1);
+  --accent: #ffb070;
+  --accent-2: #e8956a;
+  --accent-foreground: #1c1410;
+  --accent-soft: rgba(255, 176, 112, 0.16);
+  --ring: #ffb070;
   --ember: #ff8a3d;
-  --ink: #eef5ea;
-  --canvas: #070a08;
-  --glass: rgba(17, 24, 20, 0.88);
-  --panel-ink: #111814;
-  --panel-ink-fg: #eef5ea;
-  --glow-signal: rgba(200, 255, 26, 0.2);
-  --sidebar: #0c110e;
-  --sidebar-foreground: #eef5ea;
+  --ink: #f3e8dc;
+  --canvas: #120e0c;
+  --glass: rgba(28, 22, 20, 0.88);
+  --panel-ink: #1c1614;
+  --panel-ink-fg: #f3e8dc;
+  --glow-signal: rgba(255, 176, 112, 0.22);
+  --sidebar: #161210;
+  --sidebar-foreground: #f3e8dc;
   --danger: #fb7185;
   --warning: #fb923c;
-  --success: #4ade80;
-  --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 14px 36px rgba(0, 0, 0, 0.45);
-  --shadow-lift: 0 22px 60px rgba(0, 0, 0, 0.55);
+  --success: #6dba8c;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 14px 36px rgba(0, 0, 0, 0.5);
+  --shadow-lift: 0 22px 60px rgba(0, 0, 0, 0.58);
 }
 
 @layer base {
