@@ -1,4 +1,5 @@
 import { INTEREST_KEYWORDS, INTEREST_SUBREDDITS } from "@/lib/constants";
+import { bestInterestScore } from "@/lib/interest-match";
 import type { ContentItem } from "@/lib/types";
 
 export interface RankOptions {
@@ -111,11 +112,12 @@ const PREFERENCE_KEYWORDS: Record<string, string[]> = {
   ],
 };
 
-const W_TOPIC = 0.4;
-const W_FRESHNESS = 0.25;
-const W_PREFERENCE = 0.15;
-const W_SOURCE = 0.1;
-const W_ENGAGEMENT = 0.1;
+// Interest match is primary; freshness is secondary.
+const W_TOPIC = 0.55;
+const W_FRESHNESS = 0.18;
+const W_PREFERENCE = 0.12;
+const W_SOURCE = 0.08;
+const W_ENGAGEMENT = 0.07;
 
 const MS_DAY = 86_400_000;
 
@@ -280,7 +282,9 @@ export function scoreEngagementFeedback(
 }
 
 export function scoreItem(item: ContentItem, options: RankOptions): number {
-  const topic = scoreTopicOverlap(item, options.interestSlugs);
+  const soft = scoreTopicOverlap(item, options.interestSlugs);
+  const hard = Math.min(1, bestInterestScore(item, options.interestSlugs) / 6);
+  const topic = soft * 0.35 + hard * 0.65;
   const freshness = scoreFreshness(item);
   const preference = scorePreference(item, options.learningPreferenceSlugs);
   const source = scoreSourceQuality(item, options.sourceQuality);

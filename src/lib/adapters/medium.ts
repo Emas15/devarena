@@ -4,8 +4,10 @@ import type { NormalizedContent } from "@/lib/types";
 import {
   type ContentAdapter,
   inferTopics,
+  keepInterestMatched,
   parseFeedList,
   stripHtml,
+  tagsFromInterestKeywords,
   withDefaults,
 } from "@/lib/adapters/base";
 
@@ -78,7 +80,14 @@ export const mediumAdapter: ContentAdapter = {
 
   async fetch(interestSlugs) {
     const slugs = resolveSlugs(interestSlugs);
-    const feeds = parseFeedList(process.env.MEDIUM_TAG_FEEDS);
+    const envFeeds = parseFeedList(process.env.MEDIUM_TAG_FEEDS);
+    // Build tag RSS URLs from interests when env list is empty/thin.
+    const interestFeeds = tagsFromInterestKeywords(slugs)
+      .slice(0, 8)
+      .map((tag) => `https://medium.com/feed/tag/${encodeURIComponent(tag)}`);
+    const feeds = [...envFeeds, ...interestFeeds].filter(
+      (url, i, arr) => arr.indexOf(url) === i,
+    ).slice(0, 10);
 
     if (feeds.length === 0) {
       return {
@@ -98,6 +107,7 @@ export const mediumAdapter: ContentAdapter = {
         for (const entry of feed.items ?? []) {
           const mapped = mapItem(entry, slugs);
           if (!mapped) continue;
+          if (!keepInterestMatched(mapped, slugs)) continue;
           if (seen.has(mapped.originalUrl)) continue;
           seen.add(mapped.originalUrl);
           items.push(mapped);

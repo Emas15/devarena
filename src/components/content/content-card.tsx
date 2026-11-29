@@ -170,7 +170,7 @@ export function ContentCard({
           </div>
 
           <CardLink href={target} external={isExternal} className="mt-1.5 sm:mt-2">
-            <h3 className="text-sm font-semibold leading-snug tracking-tight transition-colors group-hover:text-[color:var(--accent)] sm:text-lg">
+            <h3 className="font-display text-sm font-semibold leading-snug tracking-tight transition-colors group-hover:text-[color:var(--accent)] sm:text-lg">
               {item.title}
             </h3>
           </CardLink>

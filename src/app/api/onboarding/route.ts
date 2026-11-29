@@ -73,21 +73,31 @@ export async function POST(request: Request) {
     );
   }
 
-  // Sync feeds for the NEW interests so YouTube/Reddit/articles update immediately.
-  const syncSources = ["youtube", "reddit", "devto", "hackernews"] as const;
+  // Light server sync — client AutoInterestSync /home?fresh=1 finishes the rest.
+  const syncSources = [
+    "youtube",
+    "reddit",
+    "devto",
+    "hackernews",
+    "medium",
+    "hashnode",
+  ] as const;
   const syncStarted = Date.now();
   try {
     await Promise.race([
-      Promise.allSettled(syncSources.map((source) => syncContent(interests, source))),
-      new Promise((resolve) => setTimeout(resolve, 50_000)),
+      Promise.allSettled(
+        syncSources.slice(0, 3).map((source) => syncContent(interests, source)),
+      ),
+      new Promise((resolve) => setTimeout(resolve, 25_000)),
     ]);
   } catch {
-    // Feed filter still applies; user can Refresh feed for remaining sources.
+    // Feed filter still applies; client sync + Refresh fill remaining sources.
   }
 
   const res = NextResponse.json({
     ok: true,
     syncedMs: Date.now() - syncStarted,
+    continueSync: true,
   });
   res.cookies.set("da_ob", "1", {
     path: "/",

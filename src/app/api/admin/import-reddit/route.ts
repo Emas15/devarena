@@ -1,3 +1,5 @@
+import { inferTopics } from "@/lib/adapters/base";
+import { INTEREST_KEYWORDS, INTEREST_SUBREDDITS } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createHash } from "crypto";
 import { NextResponse } from "next/server";
@@ -29,6 +31,17 @@ function hash(url: string, title: string) {
   return createHash("sha256").update(`${url}|${title}`).digest("hex").slice(0, 40);
 }
 
+/** Map a subreddit name back to interest slugs that list it. */
+function interestsForSubreddit(subreddit: string | undefined): string[] {
+  if (!subreddit) return Object.keys(INTEREST_KEYWORDS);
+  const needle = subreddit.replace(/^r\//i, "").toLowerCase();
+  const matched: string[] = [];
+  for (const [slug, subs] of Object.entries(INTEREST_SUBREDDITS)) {
+    if (subs.some((s) => s.toLowerCase() === needle)) matched.push(slug);
+  }
+  return matched.length ? matched : Object.keys(INTEREST_KEYWORDS);
+}
+
 /**
  * Import Reddit posts without Reddit OAuth (option 3).
  * Body: { posts: [{ id, title, permalink, ... }] }
@@ -43,7 +56,10 @@ export async function POST(request: Request) {
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid payload", details: parsed.error.flatten() }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid payload", details: parsed.error.flatten() },
+      { status: 400 },
+    );
   }
 
   const db = createAdminClient();
@@ -67,6 +83,12 @@ export async function POST(request: Request) {
     }
 
     const title = post.title.trim();
+    const preferred = interestsForSubreddit(post.subreddit);
+    const topics = inferTopics(
+      [title, post.selftext, post.subreddit],
+      preferred,
+    );
+
     const row = {
       external_id: post.id,
       content_hash: hash(originalUrl, title),
@@ -87,7 +109,7 @@ export async function POST(request: Request) {
         : null,
       retrieved_at: new Date().toISOString(),
       access_status: "external_only",
-      topics: [] as string[],
+      topics,
       tags: post.subreddit ? [`r/${post.subreddit}`] : [],
       reading_time_minutes: 2,
       engagement: {
@@ -112,7 +134,9 @@ export async function POST(request: Request) {
       last_synced_at: new Date().toISOString(),
       last_sync_status: upserted > 0 ? "ok" : "error",
       last_sync_error:
-        upserted > 0 ? null : "Import produced no rows (Reddit cloud block / empty payload)",
+        upserted > 0
+          ? null
+          : "Import produced no rows (Reddit cloud block / empty payload)",
     })
     .eq("key", "reddit");
 

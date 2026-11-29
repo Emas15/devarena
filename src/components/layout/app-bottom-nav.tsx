@@ -69,23 +69,25 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
         <button
           type="button"
           aria-label="Close more menu"
-          className="fixed inset-0 z-40 bg-black/40"
+          className="fixed inset-0 z-40 bg-[color:var(--ink)]/35 backdrop-blur-[2px]"
           onClick={() => setMoreOpen(false)}
         />
       ) : null}
 
       {moreOpen ? (
-        <div className="fixed inset-x-0 bottom-[4.75rem] z-50 mx-auto w-[min(28rem,calc(100%-1.5rem))] rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] p-3 shadow-xl animate-fade-up">
+        <div className="fixed inset-x-0 bottom-[5.5rem] z-50 mx-auto w-[min(28rem,calc(100%-1.5rem))] rounded-[1.35rem] glass-panel p-3 shadow-lift animate-arena-in">
           <div className="mb-2 flex items-center justify-between px-2">
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{userName || "Learner"}</p>
+              <p className="truncate font-display text-sm font-semibold">
+                {userName || "Learner"}
+              </p>
               <p className="text-xs text-[color:var(--muted-foreground)]">More</p>
             </div>
             <div className="flex items-center gap-1">
               <ThemeToggle />
               <button
                 type="button"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[color:var(--muted)]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl hover:bg-[color:var(--muted)]"
                 onClick={() => setMoreOpen(false)}
                 aria-label="Close"
               >
@@ -104,7 +106,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                   href={item.href}
                   prefetch
                   className={cn(
-                    "flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                    "flex min-h-11 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                     active
                       ? "bg-[color:var(--accent-soft)] text-[color:var(--accent)]"
                       : "text-[color:var(--muted-foreground)] hover:bg-[color:var(--muted)] hover:text-[color:var(--foreground)]",
@@ -120,10 +122,9 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
       ) : null}
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-[color:var(--border)] bg-[color:var(--background)]/95 backdrop-blur-md"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2"
       >
-        <div className="mx-auto flex h-[4.25rem] max-w-3xl items-stretch justify-between gap-0.5 px-1 sm:px-3">
+        <div className="mx-auto flex h-[4.35rem] max-w-3xl items-stretch justify-between gap-0.5 rounded-[1.5rem] border border-[color:var(--border)] glass-panel px-1.5 shadow-lift sm:px-2">
           {primary.map((item) => {
             const Icon = ICONS[item.icon as keyof typeof ICONS];
             const active =
@@ -134,7 +135,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                 href={item.href}
                 prefetch
                 className={cn(
-                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-medium transition-colors sm:text-[11px]",
+                  "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[10px] font-medium transition-all sm:text-[11px]",
                   active
                     ? "text-[color:var(--accent)]"
                     : "text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]",
@@ -142,13 +143,25 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
               >
                 <span
                   className={cn(
-                    "flex h-9 w-9 items-center justify-center rounded-xl transition-colors",
-                    active ? "bg-[color:var(--accent-soft)]" : "",
+                    "flex h-9 w-9 items-center justify-center rounded-xl transition-transform duration-200",
+                    active
+                      ? "scale-105 bg-[color:var(--accent-soft)] shadow-soft"
+                      : "scale-100",
                   )}
                 >
-                  {Icon ? <Icon className="h-[1.15rem] w-[1.15rem]" strokeWidth={active ? 2.25 : 1.85} /> : null}
+                  {Icon ? (
+                    <Icon
+                      className="h-[1.15rem] w-[1.15rem]"
+                      strokeWidth={active ? 2.35 : 1.85}
+                    />
+                  ) : null}
                 </span>
-                <span className="max-w-full truncate">{item.label.split(" & ")[0]}</span>
+                <span className="max-w-full truncate">
+                  {item.label.split(" & ")[0]}
+                </span>
+                {active ? (
+                  <span className="absolute bottom-1 h-1 w-1 rounded-full signal-gradient-bg" />
+                ) : null}
               </Link>
             );
           })}
@@ -156,7 +169,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
             type="button"
             onClick={() => setMoreOpen((v) => !v)}
             className={cn(
-              "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-medium transition-colors sm:text-[11px]",
+              "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[10px] font-medium transition-all sm:text-[11px]",
               moreOpen || moreActive
                 ? "text-[color:var(--accent)]"
                 : "text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]",
@@ -164,13 +177,21 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
           >
             <span
               className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-xl transition-colors",
-                moreOpen || moreActive ? "bg-[color:var(--accent-soft)]" : "",
+                "flex h-9 w-9 items-center justify-center rounded-xl transition-transform duration-200",
+                moreOpen || moreActive
+                  ? "scale-105 bg-[color:var(--accent-soft)]"
+                  : "",
               )}
             >
-              <MoreHorizontal className="h-[1.15rem] w-[1.15rem]" strokeWidth={moreOpen || moreActive ? 2.25 : 1.85} />
+              <MoreHorizontal
+                className="h-[1.15rem] w-[1.15rem]"
+                strokeWidth={moreOpen || moreActive ? 2.35 : 1.85}
+              />
             </span>
             <span>More</span>
+            {moreOpen || moreActive ? (
+              <span className="absolute bottom-1 h-1 w-1 rounded-full signal-gradient-bg" />
+            ) : null}
           </button>
         </div>
       </nav>

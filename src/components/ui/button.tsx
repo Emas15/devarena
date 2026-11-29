@@ -11,20 +11,21 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-[color:var(--accent)] text-[color:var(--accent-foreground)] hover:opacity-90 shadow-sm",
+    "signal-gradient-bg text-white shadow-soft hover:shadow-lift hover:-translate-y-0.5 active:translate-y-0",
   secondary:
     "bg-[color:var(--muted)] text-[color:var(--foreground)] hover:bg-[color:var(--border)]",
-  ghost: "bg-transparent hover:bg-[color:var(--muted)] text-[color:var(--foreground)]",
+  ghost:
+    "bg-transparent hover:bg-[color:var(--muted)] text-[color:var(--foreground)]",
   outline:
-    "border border-[color:var(--border)] bg-transparent hover:bg-[color:var(--muted)]",
+    "border border-[color:var(--border)] bg-[color:var(--glass)] backdrop-blur-sm hover:border-[color:var(--accent)]/40 hover:bg-[color:var(--accent-soft)]",
   danger: "bg-[color:var(--danger)] text-white hover:opacity-90",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-sm rounded-lg",
-  md: "h-10 px-4 text-sm rounded-lg",
+  sm: "h-8 px-3 text-sm rounded-[var(--radius-control)]",
+  md: "h-10 px-4 text-sm rounded-[var(--radius-control)]",
   lg: "h-12 px-6 text-base rounded-xl",
-  icon: "h-10 w-10 rounded-lg",
+  icon: "h-10 w-10 rounded-[var(--radius-control)]",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -32,13 +33,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     <button
       ref={ref}
       className={cn(
-        "inline-flex items-center justify-center gap-2 font-medium transition-all focus-ring disabled:opacity-50 disabled:pointer-events-none",
+        "inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 focus-ring disabled:opacity-50 disabled:pointer-events-none disabled:translate-y-0",
         variants[variant],
         sizes[size],
-        className
+        className,
       )}
       {...props}
     />
-  )
+  ),
 );
 Button.displayName = "Button";

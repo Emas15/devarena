@@ -72,7 +72,8 @@ export function OnboardingWizard({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save onboarding");
-      router.push(redirectTo);
+      // Client AutoInterestSync finishes medium/hashnode after light server sync.
+      router.push(redirectTo.startsWith("/home") ? "/home?fresh=1" : redirectTo);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -83,24 +84,26 @@ export function OnboardingWizard({
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-8">
-        <p className="text-sm font-medium text-[color:var(--accent)]">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[color:var(--accent)]">
           Step {step + 1} of {STEPS.length}
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">{STEPS[step]}</h1>
+        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">
+          {STEPS[step]}
+        </h1>
         <div className="mt-4 flex gap-2">
           {STEPS.map((s, i) => (
             <div
               key={s}
               className={cn(
-                "h-1.5 flex-1 rounded-full",
-                i <= step ? "bg-[color:var(--accent)]" : "bg-[color:var(--muted)]"
+                "h-1.5 flex-1 rounded-full transition-colors",
+                i <= step ? "signal-gradient-bg" : "bg-[color:var(--muted)]",
               )}
             />
           ))}
         </div>
       </div>
 
-      <div className="card-surface p-6 md:p-8 animate-fade-up">
+      <div className="glass-panel rounded-[var(--radius-panel)] p-6 md:p-8 animate-arena-in">
         {step === 0 && (
           <div className="space-y-6">
             <p className="text-sm text-[color:var(--muted-foreground)]">
@@ -118,9 +121,9 @@ export function OnboardingWizard({
                       type="button"
                       onClick={() => toggle(interests, item.slug, setInterests)}
                       className={cn(
-                        "rounded-full border px-3 py-1.5 text-sm transition-colors",
+                        "rounded-xl border px-3.5 py-2 text-sm font-medium transition-all",
                         interests.includes(item.slug)
-                          ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent)]"
+                          ? "border-transparent signal-gradient-bg text-white shadow-soft"
                           : "border-[color:var(--border)] hover:border-[color:var(--accent)]/40"
                       )}
                     >
@@ -147,7 +150,7 @@ export function OnboardingWizard({
                   className={cn(
                     "rounded-full border px-3 py-1.5 text-sm transition-colors",
                     careers.includes(role.slug)
-                      ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent)]"
+                      ? "border-transparent signal-gradient-bg text-white shadow-soft"
                       : "border-[color:var(--border)] hover:border-[color:var(--accent)]/40"
                   )}
                 >
@@ -168,7 +171,7 @@ export function OnboardingWizard({
                 className={cn(
                   "rounded-xl border p-4 text-left transition-colors",
                   experience === level.value
-                    ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)]"
+                    ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)] shadow-soft"
                     : "border-[color:var(--border)] hover:border-[color:var(--accent)]/40"
                 )}
               >
@@ -191,7 +194,7 @@ export function OnboardingWizard({
                 className={cn(
                   "rounded-full border px-3 py-1.5 text-sm transition-colors",
                   prefs.includes(pref.slug)
-                    ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent)]"
+                    ? "border-transparent signal-gradient-bg text-white shadow-soft"
                     : "border-[color:var(--border)] hover:border-[color:var(--accent)]/40"
                 )}
               >

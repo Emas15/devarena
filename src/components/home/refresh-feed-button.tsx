@@ -76,7 +76,16 @@ export function RefreshFeedButton({
         notes.push(r.note);
       }
 
-      setMessage(`Updated ${total} · ${notes.slice(0, 4).join(" · ")}`);
+      if (total > 0) {
+        setMessage(`Added ${total} items · ${notes.slice(0, 3).join(" · ")}`);
+      } else {
+        const blocked = notes.filter((n) => n.includes("blocked")).length;
+        setMessage(
+          blocked
+            ? `Sources blocked (${blocked}) — try again later`
+            : `No new items · ${notes.slice(0, 3).join(" · ")}`,
+        );
+      }
       router.refresh();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Sync failed");
@@ -92,7 +101,9 @@ export function RefreshFeedButton({
         {loading ? "Refreshing…" : "Refresh feed"}
       </Button>
       {message ? (
-        <span className="max-w-md text-xs text-[color:var(--muted-foreground)]">{message}</span>
+        <span className="max-w-md text-xs text-[color:var(--muted-foreground)]">
+          {message}
+        </span>
       ) : null}
     </div>
   );
