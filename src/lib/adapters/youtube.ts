@@ -11,6 +11,11 @@ import {
   keepInterestMatched,
   withDefaults,
 } from "@/lib/adapters/base";
+import {
+  ADVICE_YOUTUBE_CHANNELS,
+  buildAdviceSearchQueries,
+  stampAdviceLane,
+} from "@/lib/adapters/lanes/advice";
 
 interface YouTubeSearchItem {
   id?: { videoId?: string };
@@ -238,8 +243,10 @@ async function fetchViaRss(
   seen: Set<string>,
   items: NormalizedContent[],
   errors: string[],
+  channelIds?: string[],
+  skipInterestFilter = false,
 ) {
-  const channels = collectChannelIds(slugs).slice(0, 6);
+  const channels = (channelIds ?? collectChannelIds(slugs)).slice(0, 6);
   const settled = await Promise.allSettled(
     channels.map(async (channelId) => ({
       channelId,
@@ -257,10 +264,12 @@ async function fetchViaRss(
     }
     for (const mapped of outcome.value.videos) {
       if (!mapped.externalId || seen.has(mapped.externalId)) continue;
-      const ok =
-        keepInterestMatched(mapped, slugs) ||
-        (mapped.topics?.some((t) => slugs.includes(t)) ?? false);
-      if (!ok && mapped.topics?.length) continue;
+      if (!skipInterestFilter) {
+        const ok =
+          keepInterestMatched(mapped, slugs) ||
+          (mapped.topics?.some((t) => slugs.includes(t)) ?? false);
+        if (!ok && mapped.topics?.length) continue;
+      }
       if (!mapped.topics?.length && slugs[0]) {
         mapped.topics = [slugs[0]!];
       }
@@ -276,7 +285,8 @@ async function fetchViaRss(
 export const youtubeAdapter: ContentAdapter = {
   key: "youtube",
 
-  async fetch(interestSlugs) {
+  async fetch(interestSlugs, ctx) {
+    const advice = ctx?.lane === "advice";
     const apiKey = process.env.YOUTUBE_API_KEY?.trim();
     const slugs = resolveSlugs(interestSlugs);
     const items: NormalizedContent[] = [];
@@ -284,7 +294,17 @@ export const youtubeAdapter: ContentAdapter = {
     const seen = new Set<string>();
 
     if (apiKey) {
-      const queries = collectQueries(slugs);
+      const queries = advice
+        ? buildAdviceSearchQueries({
+            interests: slugs,
+            careers: ctx?.careers,
+            experienceLevel: ctx?.experienceLevel,
+            limit: 8,
+          }).map((query) => ({
+            query,
+            slug: slugs[0] ?? "career-advice",
+          }))
+        : collectQueries(slugs);
       const batchSize = 3;
       for (let i = 0; i < queries.length; i += batchSize) {
         const batch = queries.slice(i, i + batchSize);
@@ -323,7 +343,27 @@ export const youtubeAdapter: ContentAdapter = {
       } else if (!apiKey) {
         errors.push("YOUTUBE_API_KEY missing — using channel RSS");
       }
-      await fetchViaRss(slugs, seen, items, errors);
+      await fetchViaRss(
+        slugs,
+        seen,
+        items,
+        errors,
+        advice ? [...ADVICE_YOUTUBE_CHANNELS] : undefined,
+        advice,
+      );
+    }
+
+    if (advice) {
+      const stamped = stampAdviceLane(items);
+      return {
+        items: stamped,
+        error:
+          stamped.length === 0
+            ? errors.length
+              ? errors.slice(0, 3).join("; ")
+              : "No advice-intent YouTube videos matched"
+            : undefined,
+      };
     }
 
     return {

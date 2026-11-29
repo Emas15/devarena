@@ -72,16 +72,47 @@ export async function POST(request: Request) {
       : undefined;
 
     const interests = await interestsForCron();
+    const laneParam = url.searchParams.get("lane");
+    // Weekly advice batch so Advice tabs aren't empty for new users.
+    const day = Math.floor(Date.now() / 86_400_000);
+    const runAdviceOnly = laneParam === "advice";
+    const runSkills = laneParam !== "advice";
+    const runAdvice =
+      runAdviceOnly || (laneParam == null && day % 7 === 0);
 
-    const results = sources?.length
-      ? (
-          await Promise.all(
-            sources.map((source) => syncContent(interests, source)),
-          )
-        ).flat()
-      : await syncContent(interests);
+    const results: Awaited<ReturnType<typeof syncContent>> = [];
 
-    return NextResponse.json({ ok: true, interests, results });
+    if (runSkills) {
+      const skillsResults = sources?.length
+        ? (
+            await Promise.all(
+              sources.map((source) =>
+                syncContent(interests, source, { lane: "skills" }),
+              ),
+            )
+          ).flat()
+        : await syncContent(interests, undefined, { lane: "skills" });
+      results.push(...skillsResults);
+    }
+
+    if (runAdvice) {
+      const adviceResults = await syncContent(interests, undefined, {
+        lane: "advice",
+        maxInterests: 8,
+        sources: sources?.length
+          ? sources
+          : ["reddit", "youtube", "medium", "devto"],
+        parallel: true,
+      });
+      results.push(...adviceResults);
+    }
+
+    return NextResponse.json({
+      ok: true,
+      interests,
+      advice: runAdvice,
+      results,
+    });
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Cron sync failed" },
