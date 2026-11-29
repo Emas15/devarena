@@ -63,3 +63,23 @@ export const getUserLearningPreferenceSlugs = cache(
       .filter(Boolean) as string[];
   }
 );
+
+export const getUserCareerSlugs = cache(async (userId: string): Promise<string[]> => {
+  if (isDemoMode()) return ["software-engineer"];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("user_career_preferences")
+    .select("career_role_id, career_roles(slug)")
+    .eq("user_id", userId);
+
+  return (data ?? [])
+    .map((row) => {
+      const career = row.career_roles as unknown as
+        | { slug: string }
+        | { slug: string }[]
+        | null;
+      if (Array.isArray(career)) return career[0]?.slug;
+      return career?.slug;
+    })
+    .filter(Boolean) as string[];
+});
