@@ -83,21 +83,15 @@
     background-attachment: fixed;
   }
 
-  /* Diagonal arena slash motif */
+  /* Soft washi grain instead of harsh slash grid */
   body::before {
     content: "";
     pointer-events: none;
     position: fixed;
     inset: 0;
     z-index: 0;
-    opacity: 0.035;
-    background-image: repeating-linear-gradient(
-      -18deg,
-      transparent,
-      transparent 48px,
-      var(--ink) 48px,
-      var(--ink) 49px
-    );
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
   }
 
   ::selection {
@@ -316,6 +310,36 @@
   }
 }
 
+@keyframes sakura-fall {
+  0% {
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(12vw, 110vh, 0) rotate(360deg);
+    opacity: 0.15;
+  }
+}
+
+.sakura-petal {
+  width: var(--petal-size, 10px);
+  height: calc(var(--petal-size, 10px) * 0.7);
+  border-radius: 70% 10% 70% 10%;
+  background: hsl(var(--petal-hue, 340) 70% 78% / 0.9);
+  box-shadow: 0 0 8px hsl(var(--petal-hue, 340) 80% 80% / 0.35);
+  animation-name: sakura-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.dark .sakura-petal {
+  background: hsl(var(--petal-hue, 340) 55% 62% / 0.55);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -329,7 +353,8 @@
 
   .animate-signal-pulse,
   .animate-hero-drift,
-  .animate-shimmer {
+  .animate-shimmer,
+  .sakura-petal {
     animation: none !important;
   }
 

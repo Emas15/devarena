@@ -57,9 +57,15 @@ export function RefreshFeedButton({
               const label =
                 lower.includes("403") || lower.includes("blocked")
                   ? "blocked"
-                  : lower.includes("timeout") || lower.includes("aborted")
-                    ? "slow"
-                    : "unavailable";
+                  : lower.includes("quota") || lower.includes("exceeded")
+                    ? "quota"
+                    : lower.includes("api_key") || lower.includes("key")
+                      ? "needs key"
+                      : lower.includes("timeout") || lower.includes("aborted")
+                        ? "slow"
+                        : lower.includes("rss") || lower.includes("falling back")
+                          ? "rss"
+                          : "retry";
               return { source, upserted: 0, note: `${source}: ${label}` };
             }
             return { source, upserted: 0, note: `${source}+0` };

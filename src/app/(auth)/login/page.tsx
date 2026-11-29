@@ -1,3 +1,4 @@
+import { WashiBackdrop } from "@/components/atmosphere/washi-backdrop";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { LoginForm } from "@/components/auth/login-form";
 
@@ -12,7 +13,8 @@ export default async function LoginPage({
 
   return (
     <div className="relative flex min-h-screen">
-      <div className="relative hidden w-[42%] flex-col justify-between ink-panel p-10 lg:flex">
+      <WashiBackdrop />
+      <div className="relative z-10 hidden w-[42%] flex-col justify-between ink-panel p-10 lg:flex">
         <BrandLogo href="/" size="md" inverted animate />
         <div>
           <h1 className="font-display text-5xl font-bold uppercase leading-[0.95] tracking-[-0.04em] text-[color:var(--panel-ink-fg)]">
@@ -29,7 +31,7 @@ export default async function LoginPage({
         </p>
       </div>
 
-      <div className="relative flex flex-1 items-center justify-center px-4 py-12">
+      <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-12">
         <div className="w-full max-w-md animate-arena-in">
           <div className="mb-8 lg:hidden">
             <BrandLogo href="/" size="md" animate />
