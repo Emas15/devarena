@@ -343,17 +343,17 @@ export const INTEREST_YOUTUBE_CHANNELS: Record<string, string[]> = {
 };
 
 export const NAV_ITEMS = [
-  { href: "/home", label: "Home", icon: "Home" },
-  { href: "/articles", label: "Blogs & Articles", icon: "BookOpen" },
-  { href: "/reddit", label: "Reddit", icon: "MessageSquare" },
-  { href: "/youtube", label: "YouTube", icon: "Video" },
-  { href: "/roadmaps", label: "Career Roadmaps", icon: "Map" },
-  { href: "/following", label: "Following", icon: "Users" },
-  { href: "/bookmarks", label: "Bookmarks", icon: "Bookmark" },
-  { href: "/blogs", label: "My Blogs", icon: "PenSquare" },
-  { href: "/progress", label: "Learning Progress", icon: "Trophy" },
-  { href: "/profile", label: "Profile", icon: "User" },
-  { href: "/settings", label: "Settings", icon: "Settings" },
+  { href: "/home", label: "Home", shortLabel: "Home", icon: "Home" },
+  { href: "/articles", label: "Articles", shortLabel: "Articles", icon: "BookOpen" },
+  { href: "/reddit", label: "Reddit", shortLabel: "Reddit", icon: "MessageSquare" },
+  { href: "/youtube", label: "YouTube", shortLabel: "Videos", icon: "Video" },
+  { href: "/roadmaps", label: "Roadmaps", shortLabel: "Paths", icon: "Map" },
+  { href: "/following", label: "Following", shortLabel: "Following", icon: "Users" },
+  { href: "/bookmarks", label: "Bookmarks", shortLabel: "Saved", icon: "Bookmark" },
+  { href: "/blogs", label: "My Blogs", shortLabel: "Blogs", icon: "PenSquare" },
+  { href: "/progress", label: "Progress", shortLabel: "XP", icon: "Trophy" },
+  { href: "/profile", label: "Profile", shortLabel: "Profile", icon: "User" },
+  { href: "/settings", label: "Settings", shortLabel: "Settings", icon: "Settings" },
 ] as const;
 
 export const SOURCE_LABELS: Record<string, string> = {

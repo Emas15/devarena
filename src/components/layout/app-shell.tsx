@@ -35,7 +35,7 @@ export function AppShell({
         <div className="h-1 w-full signal-gradient-bg" />
       </header>
 
-      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-3 py-6 pb-36 sm:px-6 sm:py-10 sm:pb-40">
+      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-3 py-4 pb-32 sm:px-6 sm:py-10 sm:pb-40">
         {children}
       </main>
 
