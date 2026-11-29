@@ -94,13 +94,14 @@ export const hackernewsAdapter: ContentAdapter = {
 
       const idSet = new Set<number>();
       const ids: number[] = [];
-      for (const id of [...topIds.slice(0, 60), ...newIds.slice(0, 40)]) {
+      // Keep this tight — interest filter still applies; fewer round-trips = faster refresh.
+      for (const id of [...topIds.slice(0, 35), ...newIds.slice(0, 20)]) {
         if (idSet.has(id)) continue;
         idSet.add(id);
         ids.push(id);
       }
 
-      const stories = await mapLimited(ids, 20, async (id) => {
+      const stories = await mapLimited(ids, 25, async (id) => {
         try {
           return await fetchJson<HnItem>(`/item/${id}.json`);
         } catch {
