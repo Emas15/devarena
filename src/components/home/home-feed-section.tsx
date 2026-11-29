@@ -3,25 +3,36 @@
 import { FeedList } from "@/components/content/feed-actions";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { ContentItem } from "@/lib/types";
-import type { LucideIcon } from "lucide-react";
+import { BookOpen, Inbox, Search, Video } from "lucide-react";
+
+const ICONS = {
+  book: BookOpen,
+  inbox: Inbox,
+  video: Video,
+  search: Search,
+} as const;
+
+export type HomeEmptyIcon = keyof typeof ICONS;
 
 export function HomeFeedSection({
   items,
   bookmarkedIds = [],
-  emptyIcon: EmptyIcon,
+  emptyIcon = "search",
   emptyTitle,
   emptyDescription,
 }: {
   items: ContentItem[];
   bookmarkedIds?: string[];
-  emptyIcon: LucideIcon;
+  emptyIcon?: HomeEmptyIcon;
   emptyTitle: string;
   emptyDescription: string;
 }) {
+  const Icon = ICONS[emptyIcon] ?? Search;
+
   if (!items.length) {
     return (
       <EmptyState
-        icon={EmptyIcon}
+        icon={Icon}
         title={emptyTitle}
         description={emptyDescription}
       />

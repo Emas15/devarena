@@ -194,15 +194,6 @@ export function scoreTopicOverlap(
       continue;
     }
 
-    // Sibling security topics still count (cybersecurity ↔ appsec).
-    if (
-      topics.has("cybersecurity") &&
-      ["application-security", "ethical-hacking", "penetration-testing", "devsecops"].includes(
-        slugNorm,
-      )
-    ) {
-      hits += 0.55;
-    }
   }
 
   return clamp01(hits / weight);
