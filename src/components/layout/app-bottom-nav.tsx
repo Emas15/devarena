@@ -37,13 +37,13 @@ const ICONS = {
   Settings,
 } as const;
 
+/** Keep dock to 5 + More so phone labels stay readable. */
 const PRIMARY_HREFS = [
   "/home",
   "/articles",
   "/reddit",
   "/youtube",
   "/roadmaps",
-  "/bookmarks",
 ] as const;
 
 function NavPendingPulse() {
@@ -136,8 +136,8 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
         </div>
       ) : null}
 
-      <nav className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
-        <div className="mx-auto flex h-[4.5rem] max-w-3xl items-stretch gap-0.5 rounded-[1.35rem] ink-panel px-1.5 shadow-lift sm:px-2">
+      <nav className="fixed inset-x-0 bottom-0 z-50 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-3">
+        <div className="mx-auto flex h-[4.25rem] max-w-lg items-stretch gap-0.5 rounded-[1.25rem] ink-panel px-1.5 shadow-lift sm:h-[4.5rem] sm:max-w-3xl sm:px-2">
           {primary.map((item) => {
             const Icon = ICONS[item.icon as keyof typeof ICONS];
             const active =
@@ -148,7 +148,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                 href={item.href}
                 prefetch
                 className={cn(
-                  "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[9px] font-bold uppercase tracking-wide transition-all sm:text-[10px]",
+                  "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-bold uppercase tracking-wide transition-all sm:px-1 sm:text-[11px]",
                   active
                     ? "text-[color:var(--accent-foreground)]"
                     : "text-[color:var(--panel-ink-fg)]/55 hover:text-[color:var(--panel-ink-fg)]",
@@ -157,7 +157,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                 <NavPendingPulse />
                 <span
                   className={cn(
-                    "flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-200",
+                    "flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-200 sm:h-9 sm:w-9",
                     active
                       ? "scale-105 bg-[color:var(--accent)] shadow-soft"
                       : "",
@@ -166,7 +166,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                   {Icon ? (
                     <Icon
                       className={cn(
-                        "h-[1.1rem] w-[1.1rem]",
+                        "h-[1.05rem] w-[1.05rem] sm:h-[1.1rem] sm:w-[1.1rem]",
                         active
                           ? "text-[color:var(--accent-foreground)]"
                           : "text-[color:var(--panel-ink-fg)]/70",
@@ -175,8 +175,8 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                     />
                   ) : null}
                 </span>
-                <span className="max-w-full truncate">
-                  {item.label.split(" & ")[0]}
+                <span className="max-w-full truncate px-0.5 text-center leading-tight">
+                  {"shortLabel" in item ? item.shortLabel : item.label}
                 </span>
               </Link>
             );
@@ -185,7 +185,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
             type="button"
             onClick={() => setMoreOpen((v) => !v)}
             className={cn(
-              "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[9px] font-bold uppercase tracking-wide transition-all sm:text-[10px]",
+              "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-bold uppercase tracking-wide transition-all sm:px-1 sm:text-[11px]",
               moreOpen || moreActive
                 ? "text-[color:var(--accent-foreground)]"
                 : "text-[color:var(--panel-ink-fg)]/55 hover:text-[color:var(--panel-ink-fg)]",
@@ -193,13 +193,13 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
           >
             <span
               className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-xl transition-all",
+                "flex h-8 w-8 items-center justify-center rounded-xl transition-all sm:h-9 sm:w-9",
                 moreOpen || moreActive ? "bg-[color:var(--accent)]" : "",
               )}
             >
               <MoreHorizontal
                 className={cn(
-                  "h-[1.1rem] w-[1.1rem]",
+                  "h-[1.05rem] w-[1.05rem] sm:h-[1.1rem] sm:w-[1.1rem]",
                   moreOpen || moreActive
                     ? "text-[color:var(--accent-foreground)]"
                     : "text-[color:var(--panel-ink-fg)]/70",
@@ -207,7 +207,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                 strokeWidth={moreOpen || moreActive ? 2.4 : 1.9}
               />
             </span>
-            <span>More</span>
+            <span className="leading-tight">More</span>
           </button>
         </div>
       </nav>

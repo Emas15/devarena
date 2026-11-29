@@ -119,11 +119,11 @@ export function ContentCard({
       )}
     >
       <div className="absolute left-0 top-0 h-full w-1 bg-transparent transition-colors group-hover:bg-[color:var(--accent)]" />
-      <div className="flex gap-4 py-4 pl-3 pr-2 sm:gap-5 sm:py-5 sm:pl-4 sm:pr-3">
+      <div className="flex gap-3 py-3.5 pl-3 pr-2 sm:gap-5 sm:py-5 sm:pl-4 sm:pr-3">
         <CardLink
           href={target}
           external={isExternal}
-          className="relative block h-[5.5rem] w-[5.5rem] shrink-0 overflow-hidden rounded-md bg-[color:var(--muted)] sm:h-28 sm:w-40"
+          className="relative block h-[4.75rem] w-[4.75rem] shrink-0 overflow-hidden rounded-md bg-[color:var(--muted)] sm:h-28 sm:w-40"
         >
           {item.thumbnail_url ? (
             <Image

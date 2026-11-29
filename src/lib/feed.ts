@@ -83,12 +83,15 @@ export async function getPersonalizedFeed(options: {
   sort?: "relevant" | "latest" | "trending" | "upvoted" | "discussed";
   /** Skip re-fetch when the page already loaded interests. */
   interests?: string[];
+  /** Home/preview: skip history/prefs/feedback round-trips. */
+  lite?: boolean;
 }) {
   const supabase = await createClient();
   const limit = options.limit ?? 40;
   const sort = options.sort ?? "relevant";
+  const lite = Boolean(options.lite);
   // Keep the SQL pool tight — ranking happens in memory on interest match.
-  const pool = Math.min(Math.max(limit * 2, 48), 96);
+  const pool = Math.min(Math.max(limit * 2, lite ? 32 : 48), lite ? 64 : 96);
 
   const interests =
     options.interests ?? (await getUserInterestSlugs(options.userId));
@@ -113,15 +116,16 @@ export async function getPersonalizedFeed(options: {
   }
 
   const needsRankingSignals =
-    sort === "relevant" ||
-    sort === "trending" ||
-    sort === "upvoted" ||
-    sort === "discussed";
+    !lite &&
+    (sort === "relevant" ||
+      sort === "trending" ||
+      sort === "upvoted" ||
+      sort === "discussed");
 
   const [{ data: overlapRows, error: overlapError }, prefs, historyRes, feedbackRes] =
     await Promise.all([
       overlapQuery,
-      sort === "relevant"
+      !lite && sort === "relevant"
         ? getUserLearningPreferenceSlugs(options.userId)
         : Promise.resolve([] as string[]),
       needsRankingSignals
@@ -179,7 +183,8 @@ export async function getPersonalizedFeed(options: {
     );
   }
 
-  if (sort === "latest") {
+  if (sort === "latest" || lite) {
+    // Lite home path: interest-filtered + recency — fast enough for soft nav.
     return [...candidates].sort(byPublishedDesc).slice(0, limit);
   }
 

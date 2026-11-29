@@ -31,9 +31,9 @@ export default async function LoginPage({
         </p>
       </div>
 
-      <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md animate-arena-in">
-          <div className="mb-8 lg:hidden">
+      <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-10 sm:py-12">
+        <div className="w-full max-w-md animate-arena-in rounded-[1.25rem] border border-[color:var(--border)] bg-[color:var(--card)]/95 p-5 shadow-lift backdrop-blur-md sm:p-8">
+          <div className="mb-6 lg:hidden">
             <BrandLogo href="/" size="md" animate />
           </div>
           <h2 className="font-display text-3xl font-bold uppercase tracking-tight">
