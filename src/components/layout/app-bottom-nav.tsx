@@ -98,14 +98,14 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
               </p>
             </div>
             <div className="flex items-center gap-1">
-              <ThemeToggle />
+              <ThemeToggle ink />
               <button
                 type="button"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[color:var(--panel-ink-fg)] hover:bg-white/10"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[color:var(--panel-ink-fg)] hover:bg-white/12 hover:text-[color:var(--accent)]"
                 onClick={() => setMoreOpen(false)}
                 aria-label="Close"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={2.2} />
               </button>
             </div>
           </div>
