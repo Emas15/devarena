@@ -72,7 +72,10 @@ export function TopicStatusControls({
         body: JSON.stringify({ topicId, status: next }),
       });
       if (!res.ok) throw new Error("failed");
-      startTransition(() => router.refresh());
+      // Parent handles optimistic UI; skip full refresh to avoid jank/scroll.
+      if (!onChanged) {
+        startTransition(() => router.refresh());
+      }
     } catch {
       setCurrent(prev);
       onChanged?.(prev);

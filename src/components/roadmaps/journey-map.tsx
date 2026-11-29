@@ -88,6 +88,7 @@ export function JourneyMap({
   );
   const pathD = useMemo(() => buildJourneyPath(points), [points]);
 
+  const [campStages, setCampStages] = useState(stages);
   const progressOrder = useMemo(
     () =>
       resolveTravelerStageOrder(
@@ -98,26 +99,56 @@ export function JourneyMap({
       ),
     [stages],
   );
-
   const [selectedOrder, setSelectedOrder] = useState(progressOrder);
   const [standOrder, setStandOrder] = useState(progressOrder);
   const [walking, setWalking] = useState(false);
   const walkGen = useRef(0);
 
+  useEffect(() => {
+    setCampStages(stages);
+  }, [stages]);
+
+  const liveProgressOrder = useMemo(
+    () =>
+      resolveTravelerStageOrder(
+        campStages.map((s) => ({
+          stage_order: s.stage_order,
+          topicStatuses: s.topics.map((t) => t.status),
+        })),
+      ),
+    [campStages],
+  );
+
   const selected =
-    stages.find((s) => s.stage_order === selectedOrder) ?? stages[0] ?? null;
+    campStages.find((s) => s.stage_order === selectedOrder) ??
+    campStages[0] ??
+    null;
   const standPoint =
     points.find((p) => p.order === standOrder) ?? points[0] ?? null;
 
-  const completedTopics = stages.reduce(
+  const completedTopics = campStages.reduce(
     (n, s) => n + s.topics.filter((t) => t.status === "completed").length,
     0,
   );
-  const totalTopics = stages.reduce((n, s) => n + s.topics.length, 0) || 1;
+  const totalTopics =
+    campStages.reduce((n, s) => n + s.topics.length, 0) || 1;
   const percent = Math.round((completedTopics / totalTopics) * 100);
 
   const standStage =
-    stages.find((s) => s.stage_order === standOrder) ?? stages[0] ?? null;
+    campStages.find((s) => s.stage_order === standOrder) ??
+    campStages[0] ??
+    null;
+
+  function patchTopicStatus(topicId: string, status: string) {
+    setCampStages((prev) =>
+      prev.map((stage) => ({
+        ...stage,
+        topics: stage.topics.map((t) =>
+          t.id === topicId ? { ...t, status } : t,
+        ),
+      })),
+    );
+  }
   const stageTopicDone =
     standStage?.topics.filter(
       (t) => t.status === "completed" || t.status === "skipped",
@@ -137,11 +168,11 @@ export function JourneyMap({
   });
 
   async function walkTo(targetOrder: number, alsoSelect = true) {
-    if (!stages.length) return;
+    if (!campStages.length) return;
     const gen = ++walkGen.current;
     if (alsoSelect) setSelectedOrder(targetOrder);
 
-    const orders = stages.map((s) => s.stage_order).sort((a, b) => a - b);
+    const orders = campStages.map((s) => s.stage_order).sort((a, b) => a - b);
     const fromIdx = orders.indexOf(standOrder);
     const toIdx = orders.indexOf(targetOrder);
     if (fromIdx < 0 || toIdx < 0) {
@@ -159,10 +190,6 @@ export function JourneyMap({
       await sleep(380);
     }
     if (walkGen.current === gen) setWalking(false);
-
-    document
-      .getElementById("stage-camp-panel")
-      ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   function jumpTo(order: number) {
@@ -175,9 +202,11 @@ export function JourneyMap({
       progressBoot.current = false;
       return;
     }
-    if (progressOrder !== standOrder) void walkTo(progressOrder, true);
+    if (liveProgressOrder !== standOrder) {
+      void walkTo(liveProgressOrder, false);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progressOrder]);
+  }, [liveProgressOrder]);
 
   const travelerLeftPct = standPoint
     ? (standPoint.x / view.width) * 100
@@ -285,7 +314,7 @@ export function JourneyMap({
                     );
                     const isSelected = selectedOrder === stage.stage_order;
                     const isHere = standOrder === stage.stage_order;
-                    const isCareer = progressOrder === stage.stage_order;
+                    const isCareer = liveProgressOrder === stage.stage_order;
                     const done = status === "completed";
                     return (
                       <g
@@ -479,6 +508,9 @@ export function JourneyMap({
                         <TopicStatusControls
                           topicId={topic.id}
                           status={topic.status}
+                          onChanged={(status) =>
+                            patchTopicStatus(topic.id, status)
+                          }
                         />
                       </div>
 
