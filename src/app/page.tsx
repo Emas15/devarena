@@ -1,3 +1,4 @@
+import { WashiBackdrop } from "@/components/atmosphere/washi-backdrop";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
@@ -7,6 +8,7 @@ import Link from "next/link";
 export default function LandingPage() {
   return (
     <div className="relative min-h-screen overflow-hidden">
+      <WashiBackdrop />
       {/* Full-bleed ink hero plane */}
       <div className="absolute inset-0 -z-10 ink-panel">
         <div className="animate-hero-drift absolute -right-[20%] top-[-10%] h-[70vh] w-[70vw] rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--accent)_35%,transparent),transparent_65%)]" />
