@@ -8,10 +8,15 @@ import {
   useState,
 } from "react";
 
-type AtmosphereProfile = "full" | "lite";
+type AtmosphereProfile = "full" | "lite" | "phone";
 
 function detectProfile(): AtmosphereProfile {
   if (typeof window === "undefined") return "lite";
+
+  const phone = window.matchMedia(
+    "(max-width: 640px), ((hover: none) and (max-width: 900px))",
+  ).matches;
+  if (phone) return "phone";
 
   const constrainedViewport = window.matchMedia(
     "(max-width: 1366px), (hover: none), (pointer: coarse)",
@@ -34,8 +39,8 @@ function detectProfile(): AtmosphereProfile {
 
 /**
  * Always-looping cozy anime cafe — steam, lamps, rain, dust.
- * Lite profile for laptops/tablets/phones: fewer layers, no filter
- * thrash, opacity-only pulses so motion stays smooth.
+ * Phone profile: fewer total particles, but steam is bigger/clearer
+ * so the cozy vibe reads at a glance without jank.
  */
 export function WashiBackdrop({ className }: { className?: string }) {
   const [profile, setProfile] = useState<AtmosphereProfile>("lite");
@@ -45,25 +50,43 @@ export function WashiBackdrop({ className }: { className?: string }) {
     const apply = () => setProfile(detectProfile());
     apply();
 
-    const mq = window.matchMedia(
+    const mqPhone = window.matchMedia(
+      "(max-width: 640px), ((hover: none) and (max-width: 900px))",
+    );
+    const mqLite = window.matchMedia(
       "(max-width: 1366px), (hover: none), (pointer: coarse)",
     );
-    mq.addEventListener("change", apply);
+    mqPhone.addEventListener("change", apply);
+    mqLite.addEventListener("change", apply);
 
     const onVis = () => setPaused(document.hidden);
     document.addEventListener("visibilitychange", onVis);
 
     return () => {
-      mq.removeEventListener("change", apply);
+      mqPhone.removeEventListener("change", apply);
+      mqLite.removeEventListener("change", apply);
       document.removeEventListener("visibilitychange", onVis);
     };
   }, []);
 
-  const lite = profile === "lite";
-  const steamCount = lite ? 3 : 9;
-  const dustCount = lite ? 5 : 16;
-  const rainCount = lite ? 5 : 12;
-  const twinkleCount = lite ? 3 : 8;
+  const phone = profile === "phone";
+  const lite = profile === "lite" || phone;
+
+  // Phones: fewer effects overall, but steam is the hero beat
+  const steamCount = phone ? 5 : lite ? 3 : 9;
+  const dustCount = phone ? 4 : lite ? 5 : 16;
+  const rainCount = phone ? 4 : lite ? 5 : 12;
+  const twinkleCount = phone ? 3 : lite ? 3 : 8;
+
+  const steamOffsets = phone
+    ? [
+        { left: 41, bottom: 31 },
+        { left: 45, bottom: 29 },
+        { left: 48, bottom: 33 },
+        { left: 52, bottom: 30 },
+        { left: 55, bottom: 32 },
+      ]
+    : null;
 
   return (
     <div
@@ -71,6 +94,7 @@ export function WashiBackdrop({ className }: { className?: string }) {
       className={cn(
         "pointer-events-none fixed inset-0 z-0 overflow-hidden cafe-atmosphere",
         lite && "cafe-atmosphere--lite",
+        phone && "cafe-atmosphere--phone",
         paused && "cafe-atmosphere--paused",
         className,
       )}
@@ -81,9 +105,9 @@ export function WashiBackdrop({ className }: { className?: string }) {
           alt=""
           fill
           priority
-          sizes={lite ? "100vw" : "100vw"}
+          sizes="100vw"
           className="cafe-warmth object-cover object-center opacity-45 dark:opacity-55"
-          quality={lite ? 55 : 75}
+          quality={phone ? 50 : lite ? 55 : 75}
         />
       </div>
 
@@ -102,22 +126,36 @@ export function WashiBackdrop({ className }: { className?: string }) {
           </>
         ) : null}
 
-        {Array.from({ length: steamCount }).map((_, i) => (
-          <span
-            key={`steam-${i}`}
-            className="cafe-steam absolute"
-            style={
-              {
-                left: `${38 + i * 5}%`,
-                bottom: `${30 + (i % 2) * 2}%`,
-                animationDelay: `${i * 0.9}s`,
-                animationDuration: `${lite ? 4.8 : 3.4 + (i % 3) * 0.5}s`,
-                "--steam-w": `${12 + i * 4}px`,
-                "--steam-h": `${32 + i * 6}px`,
-              } as CSSProperties
-            }
-          />
-        ))}
+        {/* Soft ambient steam cloud — cheap, readable on phones */}
+        {phone ? (
+          <span className="cafe-steam-haze absolute left-[42%] bottom-[28%] h-28 w-24 -translate-x-1/2 rounded-full" />
+        ) : null}
+
+        {Array.from({ length: steamCount }).map((_, i) => {
+          const pos = steamOffsets?.[i];
+          return (
+            <span
+              key={`steam-${i}`}
+              className="cafe-steam absolute"
+              style={
+                {
+                  left: pos ? `${pos.left}%` : `${38 + i * 5}%`,
+                  bottom: pos ? `${pos.bottom}%` : `${30 + (i % 2) * 2}%`,
+                  animationDelay: `${i * (phone ? 0.65 : 0.9)}s`,
+                  animationDuration: `${
+                    phone ? 3.6 + (i % 3) * 0.45 : lite ? 4.8 : 3.4 + (i % 3) * 0.5
+                  }s`,
+                  "--steam-w": phone
+                    ? `${18 + (i % 3) * 6}px`
+                    : `${12 + i * 4}px`,
+                  "--steam-h": phone
+                    ? `${48 + (i % 3) * 14}px`
+                    : `${32 + i * 6}px`,
+                } as CSSProperties
+              }
+            />
+          );
+        })}
 
         {Array.from({ length: dustCount }).map((_, i) => (
           <span
