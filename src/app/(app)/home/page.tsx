@@ -1,5 +1,5 @@
-import { ContentCard } from "@/components/content/content-card";
 import { TopicChip } from "@/components/content/topic-chip";
+import { HomeFeedSection } from "@/components/home/home-feed-section";
 import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -22,50 +22,58 @@ export default async function HomePage() {
     getUserInterestSlugs(user.id),
   ]);
 
-  const [rankedArticles, reddit, videos, roadmaps, stats, sources] = await Promise.all([
-    getPersonalizedFeed({
-      userId: user.id,
-      contentType: "article",
-      limit: 8,
-      sort: "relevant",
-    }).catch(() => [] as Awaited<ReturnType<typeof getPersonalizedFeed>>),
-    getPersonalizedFeed({
-      userId: user.id,
-      contentType: "reddit",
-      limit: 5,
-      sort: "relevant",
-    }).catch(() => [] as Awaited<ReturnType<typeof getPersonalizedFeed>>),
-    getPersonalizedFeed({
-      userId: user.id,
-      contentType: "youtube",
-      limit: 4,
-      sort: "relevant",
-    }).catch(() => [] as Awaited<ReturnType<typeof getPersonalizedFeed>>),
-    supabase
-      .from("roadmaps")
-      .select("id, slug, title, summary, category, role_name")
-      .eq("is_published", true)
-      .limit(4),
-    supabase
-      .from("user_stats")
-      .select("xp, current_streak, articles_read, topics_completed")
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("content_sources")
-      .select("key, last_sync_status")
-      .eq("last_sync_status", "error"),
-  ]);
+  const [rankedArticles, reddit, videos, roadmaps, stats, sources, bookmarksRes] =
+    await Promise.all([
+      getPersonalizedFeed({
+        userId: user.id,
+        contentType: "article",
+        limit: 8,
+        sort: "relevant",
+      }).catch(() => [] as Awaited<ReturnType<typeof getPersonalizedFeed>>),
+      getPersonalizedFeed({
+        userId: user.id,
+        contentType: "reddit",
+        limit: 5,
+        sort: "relevant",
+      }).catch(() => [] as Awaited<ReturnType<typeof getPersonalizedFeed>>),
+      getPersonalizedFeed({
+        userId: user.id,
+        contentType: "youtube",
+        limit: 4,
+        sort: "relevant",
+      }).catch(() => [] as Awaited<ReturnType<typeof getPersonalizedFeed>>),
+      supabase
+        .from("roadmaps")
+        .select("id, slug, title, summary, category, role_name")
+        .eq("is_published", true)
+        .limit(4),
+      supabase
+        .from("user_stats")
+        .select("xp, current_streak, articles_read, topics_completed")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("content_sources")
+        .select("key, last_sync_status")
+        .eq("last_sync_status", "error"),
+      supabase.from("bookmarks").select("content_item_id").eq("user_id", user.id),
+    ]);
+
+  const bookmarkedIds = (bookmarksRes.data ?? [])
+    .map((b) => b.content_item_id)
+    .filter(Boolean) as string[];
 
   const firstName = profile?.full_name?.split(" ")[0] || "there";
   const failedSources = sources.data ?? [];
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8 sm:space-y-10">
       <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Good to see you, {firstName}</h1>
-          <p className="mt-2 text-[color:var(--muted-foreground)]">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            Good to see you, {firstName}
+          </h1>
+          <p className="mt-2 text-sm text-[color:var(--muted-foreground)] sm:text-base">
             Your feed is tuned to {interests.slice(0, 3).join(", ") || "your interests"}
             {interests.length > 3 ? ` and ${interests.length - 3} more` : ""}.
           </p>
@@ -74,7 +82,7 @@ export default async function HomePage() {
       </section>
 
       {profile?.show_gamification !== false && stats.data ? (
-        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
             { label: "XP", value: stats.data.xp },
             { label: "Streak", value: `${stats.data.current_streak}d` },
@@ -85,14 +93,14 @@ export default async function HomePage() {
               <p className="text-xs uppercase tracking-wide text-[color:var(--muted-foreground)]">
                 {stat.label}
               </p>
-              <p className="mt-1 text-2xl font-semibold">{stat.value}</p>
+              <p className="mt-1 text-xl font-semibold sm:text-2xl">{stat.value}</p>
             </div>
           ))}
         </section>
       ) : null}
 
       <section>
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Your topics</h2>
           <Link href="/settings?edit=onboarding" className="text-sm text-[color:var(--accent)]">
             Edit interests
@@ -100,7 +108,11 @@ export default async function HomePage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {interests.map((slug) => (
-            <TopicChip key={slug} label={slug.replace(/-/g, " ")} href={`/articles?topic=${slug}`} />
+            <TopicChip
+              key={slug}
+              label={slug.replace(/-/g, " ")}
+              href={`/articles?topic=${slug}`}
+            />
           ))}
         </div>
       </section>
@@ -113,59 +125,57 @@ export default async function HomePage() {
       ) : null}
 
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Blogs & articles for you</h2>
           <Link href="/articles" className="text-sm text-[color:var(--accent)]">
             View all
           </Link>
         </div>
-        {rankedArticles.length ? (
-          <div className="space-y-3">
-            {rankedArticles.map((item) => (
-              <ContentCard key={item.id} item={item} />
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            icon={BookOpen}
-            title="No articles yet"
-            description="Hit Refresh feed to pull DEV, Medium, HN, and more."
-          />
-        )}
+        <HomeFeedSection
+          items={rankedArticles}
+          bookmarkedIds={bookmarkedIds}
+          emptyIcon={BookOpen}
+          emptyTitle="No articles yet"
+          emptyDescription="Hit Refresh feed to pull DEV, Medium, HN, and more."
+        />
       </section>
 
       <div className="grid gap-8 lg:grid-cols-2">
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Reddit discussions</h2>
             <Link href="/reddit" className="text-sm text-[color:var(--accent)]">
               View all
             </Link>
           </div>
-          {reddit.length ? (
-            reddit.map((item) => <ContentCard key={item.id} item={item} />)
-          ) : (
-            <EmptyState icon={Inbox} title="No Reddit posts yet" description="Refresh feed after Reddit sync." />
-          )}
+          <HomeFeedSection
+            items={reddit}
+            bookmarkedIds={bookmarkedIds}
+            emptyIcon={Inbox}
+            emptyTitle="No Reddit posts yet"
+            emptyDescription="Refresh feed after Reddit sync."
+          />
         </section>
 
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Videos</h2>
             <Link href="/youtube" className="text-sm text-[color:var(--accent)]">
               View all
             </Link>
           </div>
-          {videos.length ? (
-            videos.map((item) => <ContentCard key={item.id} item={item} />)
-          ) : (
-            <EmptyState icon={Video} title="No videos yet" description="Refresh feed to pull YouTube." />
-          )}
+          <HomeFeedSection
+            items={videos}
+            bookmarkedIds={bookmarkedIds}
+            emptyIcon={Video}
+            emptyTitle="No videos yet"
+            emptyDescription="Refresh feed to pull YouTube."
+          />
         </section>
       </div>
 
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Career roadmaps</h2>
           <Link href="/roadmaps" className="text-sm text-[color:var(--accent)]">
             Browse all
@@ -179,8 +189,8 @@ export default async function HomePage() {
               className="card-surface block p-5 transition-colors hover:border-[color:var(--accent)]/40"
             >
               <div className="flex items-start gap-3">
-                <Map className="mt-0.5 h-4 w-4 text-[color:var(--accent)]" />
-                <div>
+                <Map className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--accent)]" />
+                <div className="min-w-0">
                   <h3 className="font-semibold">{roadmap.title}</h3>
                   <p className="mt-1 text-sm text-[color:var(--muted-foreground)] line-clamp-2">
                     {roadmap.summary}
