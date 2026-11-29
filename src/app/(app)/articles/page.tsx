@@ -1,56 +1,61 @@
 import { FeedExplorer } from "@/components/content/feed-explorer";
+import { FeedSkeleton } from "@/components/content/feed-skeleton";
 import { AutoInterestSync } from "@/components/home/auto-interest-sync";
 import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
 import { getPersonalizedFeed } from "@/lib/feed";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
+import { Suspense } from "react";
 
 export const metadata = { title: "Blogs & Articles" };
 
-export default async function ArticlesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ topic?: string }>;
-}) {
-  const { topic } = await searchParams;
-  const { user } = await requireUser();
-  const interests = await getUserInterestSlugs(user.id);
+function ArticlesHeader() {
+  return (
+    <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div>
+        <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">
+          Articles
+        </h1>
+        <p className="mt-2 text-[color:var(--muted-foreground)]">
+          DEV, Hashnode, HN, Medium, Substack, and DevArena writers — search this page only.
+        </p>
+      </div>
+      <RefreshFeedButton sources={["hackernews", "medium", "devto", "hashnode"]} />
+    </div>
+  );
+}
 
+async function ArticlesFeed({
+  userId,
+  interests,
+  topic,
+}: {
+  userId: string;
+  interests: string[];
+  topic?: string;
+}) {
   const [items, bookmarksRes] = await Promise.all([
     getPersonalizedFeed({
-      userId: user.id,
+      userId,
+      interests,
       contentType: ["article", "newsletter", "blog"],
-      topic: topic || undefined,
       sort: "relevant",
-      limit: 48,
+      limit: 40,
     }),
     createClient().then((supabase) =>
-      supabase.from("bookmarks").select("content_item_id").eq("user_id", user.id),
+      supabase.from("bookmarks").select("content_item_id").eq("user_id", userId),
     ),
   ]);
 
   const thinFeed = items.length < 6;
 
   return (
-    <div className="space-y-6">
+    <>
       <AutoInterestSync
         thinFeed={thinFeed}
         prioritize={["devto", "hackernews", "medium", "hashnode"]}
       />
-
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">
-            Articles
-          </h1>
-          <p className="mt-2 text-[color:var(--muted-foreground)]">
-            DEV, Hashnode, HN, Medium, Substack, and DevArena writers — search this page only.
-          </p>
-        </div>
-        <RefreshFeedButton sources={["hackernews", "medium", "devto", "hashnode"]} />
-      </div>
-
       <FeedExplorer
         items={items}
         topics={interests}
@@ -75,6 +80,25 @@ export default async function ArticlesPage({
             .filter(Boolean) as string[]
         }
       />
+    </>
+  );
+}
+
+export default async function ArticlesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ topic?: string }>;
+}) {
+  const { topic } = await searchParams;
+  const { user } = await requireUser();
+  const interests = await getUserInterestSlugs(user.id);
+
+  return (
+    <div className="space-y-6">
+      <ArticlesHeader />
+      <Suspense fallback={<FeedSkeleton rows={6} />}>
+        <ArticlesFeed userId={user.id} interests={interests} topic={topic} />
+      </Suspense>
     </div>
   );
 }
