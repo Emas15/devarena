@@ -33,17 +33,24 @@ function filterByInterests(
 ): ContentItem[] {
   if (interests.length === 0) return items.slice(0, limit);
 
-  const scored = items.map((item) => ({
-    item,
-    score: scoreTopicOverlap(item, interests),
-  }));
+  const scored = items
+    .map((item) => ({
+      item,
+      score: scoreTopicOverlap(item, interests),
+    }))
+    .sort((a, b) => b.score - a.score);
 
   let matched = scored.filter((s) => s.score >= MATCH_STRICT);
   if (matched.length < Math.min(8, limit)) {
     matched = scored.filter((s) => s.score >= MATCH_RELAXED);
   }
 
-  // Never pad with unrelated content — empty is better than wrong topics.
+  // If nothing matched (common right after interest change / before sync),
+  // still surface the soft-ranked pool so feeds aren't blank.
+  if (matched.length === 0) {
+    return scored.slice(0, limit).map((s) => s.item);
+  }
+
   return matched.map((s) => s.item);
 }
 
