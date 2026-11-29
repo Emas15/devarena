@@ -226,7 +226,7 @@ async function fetchChannelRss(
   const url = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
   const feed = await parser.parseURL(url);
   const out: NormalizedContent[] = [];
-  for (const raw of feed.items.slice(0, 12)) {
+  for (const raw of feed.items.slice(0, 8)) {
     const mapped = mapRssItem(raw as YtRssItem, slugs, channelId);
     if (mapped) out.push(mapped);
   }
@@ -239,28 +239,33 @@ async function fetchViaRss(
   items: NormalizedContent[],
   errors: string[],
 ) {
-  const channels = collectChannelIds(slugs).slice(0, 8);
-  for (const channelId of channels) {
-    try {
-      const videos = await fetchChannelRss(channelId, slugs);
-      for (const mapped of videos) {
-        if (!mapped.externalId || seen.has(mapped.externalId)) continue;
-        // Channel already mapped to interest — keep unless totally off-topic.
-        const ok =
-          keepInterestMatched(mapped, slugs) ||
-          (mapped.topics?.some((t) => slugs.includes(t)) ?? false);
-        if (!ok && mapped.topics?.length) continue;
-        // If topics empty but from interest channel, stamp first slug.
-        if (!mapped.topics?.length && slugs[0]) {
-          mapped.topics = [slugs[0]!];
-        }
-        seen.add(mapped.externalId);
-        items.push(mapped);
-      }
-    } catch (e) {
+  const channels = collectChannelIds(slugs).slice(0, 6);
+  const settled = await Promise.allSettled(
+    channels.map(async (channelId) => ({
+      channelId,
+      videos: await fetchChannelRss(channelId, slugs),
+    })),
+  );
+  for (const outcome of settled) {
+    if (outcome.status === "rejected") {
       errors.push(
-        `channel ${channelId}: ${e instanceof Error ? e.message : String(e)}`,
+        outcome.reason instanceof Error
+          ? outcome.reason.message
+          : String(outcome.reason),
       );
+      continue;
+    }
+    for (const mapped of outcome.value.videos) {
+      if (!mapped.externalId || seen.has(mapped.externalId)) continue;
+      const ok =
+        keepInterestMatched(mapped, slugs) ||
+        (mapped.topics?.some((t) => slugs.includes(t)) ?? false);
+      if (!ok && mapped.topics?.length) continue;
+      if (!mapped.topics?.length && slugs[0]) {
+        mapped.topics = [slugs[0]!];
+      }
+      seen.add(mapped.externalId);
+      items.push(mapped);
     }
   }
   if (channels.length === 0 && items.length === 0) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 const DEFAULT_SOURCES = [
   "youtube",
@@ -14,9 +14,9 @@ const DEFAULT_SOURCES = [
 
 type Source = (typeof DEFAULT_SOURCES)[number];
 
-const SESSION_KEY = "da:auto-sync-v1";
+const SESSION_KEY = "da:auto-sync-v2";
 const COOLDOWN_MS = 1000 * 60 * 45;
-const START_DELAY_MS = 2500;
+const START_DELAY_MS = 1800;
 
 /**
  * Background sync only — never blanks the page with a hard refresh mid-browse
@@ -32,13 +32,13 @@ export function AutoInterestSync({
   const router = useRouter();
   const ran = useRef(false);
   const [note, setNote] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
   const prioritizeKey = prioritize?.join(",") ?? "";
 
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
 
-    // Non-thin feeds: skip auto-sync entirely (Refresh button is enough).
     if (!thinFeed) return;
 
     try {
@@ -73,44 +73,29 @@ export function AutoInterestSync({
         : []
       ).filter(Boolean);
       const rest = DEFAULT_SOURCES.filter((s) => !preferred.includes(s));
-      const sources: Source[] = [...preferred, ...rest].slice(
-        0,
-        Math.max(preferred.length, 2),
-      );
+      const sources: Source[] = [...preferred, ...rest].slice(0, 4);
 
       let upserted = 0;
       try {
-        const results = await Promise.allSettled(
-          sources.map(async (source) => {
-            const controller = new AbortController();
-            const timer = setTimeout(
-              () => controller.abort(),
-              source === "youtube" ? 40_000 : 18_000,
-            );
-            try {
-              const res = await fetch("/api/sync", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ source }),
-                signal: controller.signal,
-              });
-              const data = await res.json().catch(() => ({}));
-              return Number(data.upserted ?? 0);
-            } finally {
-              clearTimeout(timer);
-            }
-          }),
-        );
-        upserted = results.reduce((sum, r) => {
-          if (r.status === "fulfilled") return sum + r.value;
-          return sum;
-        }, 0);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 35_000);
+        try {
+          const res = await fetch("/api/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mode: "fast", sources }),
+            signal: controller.signal,
+          });
+          const data = await res.json().catch(() => ({}));
+          upserted = Number(data.upserted ?? 0);
+        } finally {
+          clearTimeout(timer);
+        }
       } finally {
         if (cancelled) return;
         if (upserted > 0) {
           setNote(`Added ${upserted} fresh items`);
-          // Soft refresh only after real inserts — avoid blanking on zero.
-          router.refresh();
+          startTransition(() => router.refresh());
           dismissTimer = window.setTimeout(() => setNote(null), 2500);
         } else {
           setNote("Still catching up — try Refresh feed");
@@ -125,7 +110,7 @@ export function AutoInterestSync({
       if (dismissTimer) window.clearTimeout(dismissTimer);
       setNote(null);
     };
-  }, [router, thinFeed, prioritizeKey]);
+  }, [router, thinFeed, prioritizeKey, startTransition]);
 
   if (!note) return null;
 
