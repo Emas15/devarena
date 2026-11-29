@@ -42,8 +42,13 @@ export function RefreshFeedButton({
         : "Pulling fresh content for your interests…",
     );
 
-    // Advice adapters are leaner now — fail fast so UI never hangs ~45s.
-    const timeoutMs = lane === "advice" ? 18_000 : 45_000;
+    // Advice must feel snappy — Reddit especially fails fast + curated fill.
+    const timeoutMs =
+      lane === "advice"
+        ? sources.length === 1 && sources[0] === "reddit"
+          ? 12_000
+          : 18_000
+        : 45_000;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
