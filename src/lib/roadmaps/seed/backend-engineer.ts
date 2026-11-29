@@ -2,26 +2,26 @@ import type { SeedRoadmap } from "../types";
 
 export const backendEngineerRoadmap: SeedRoadmap = {
   slug: "backend-engineer",
-  title: "Complete Backend Engineering Roadmap",
+  title: "Backend Engineer Journey",
   role_name: "Backend Engineer",
   category: "Software Engineering",
   summary:
-    "Learn to design and ship reliable APIs, databases, auth, messaging, and production services that power applications at scale.",
+    "APIs, databases, auth, messaging, and production services — curated free docs plus paid courses with the highest career ROI.",
   overview: {
     whatTheyDo:
-      "Backend engineers build server-side systems: APIs, business logic, data storage, authentication, background jobs, and integrations that clients and other services depend on.",
+      "Backend engineers build server-side systems: APIs, business logic, data storage, authentication, jobs, and integrations clients depend on.",
     problemsSolved:
-      "They solve slow endpoints, inconsistent data, auth gaps, brittle integrations, and reliability issues that appear when traffic and complexity grow.",
+      "Slow endpoints, inconsistent data, auth gaps, brittle integrations, and reliability issues as traffic and complexity grow.",
     typicalDay:
-      "Designing API contracts, writing service code and tests, tuning SQL, reviewing PRs, investigating production incidents, and collaborating with frontend and platform teams.",
+      "Designing API contracts, writing service code and tests, tuning SQL, reviewing PRs, investigating incidents, collaborating with frontend and platform.",
     employers:
-      "Product companies, startups, banks, SaaS platforms, marketplaces, and any org building multi-user applications.",
+      "Product companies, startups, banks, SaaS platforms, marketplaces, and any org shipping multi-user applications.",
     fundamentalSkills: [
-      "A backend language (Node, Go, Java, Python, etc.)",
+      "A backend language (Node, Go, Java, Python)",
       "HTTP and REST/GraphQL",
       "SQL databases",
       "Caching",
-      "Auth and security basics",
+      "Auth and security",
       "Testing",
       "Observability",
       "System design",
@@ -30,33 +30,38 @@ export const backendEngineerRoadmap: SeedRoadmap = {
   prerequisites: [
     {
       title: "Programming basics",
-      description: "Comfort with variables, functions, data structures, and debugging in at least one language.",
+      description:
+        "Comfort with variables, functions, data structures, and debugging in at least one language.",
     },
     {
       title: "How the web works",
-      description: "High-level understanding of browsers, HTTP requests, and client/server roles.",
+      description:
+        "High-level understanding of browsers, HTTP requests, and client/server roles.",
     },
   ],
   difficulty: "beginner",
   estimated_months: 9,
   stages: [
     {
-      title: "Language and tooling foundations",
-      description: "Pick a primary backend language and master its tooling, modules, testing, and package ecosystem.",
-      why_it_matters: "Backend quality starts with language fluency and disciplined project structure.",
+      title: "Language forge",
+      description:
+        "Pick a primary backend language and master tooling, modules, testing, and package ecosystem.",
+      why_it_matters:
+        "Backend quality starts with language fluency and disciplined project structure.",
       topics: [
         {
           title: "Core language skills",
-          description: "Types/collections, error handling, concurrency basics, and idiomatic project layout.",
-          why_it_matters: "Service code must be readable, testable, and safe under failure.",
+          description:
+            "Types/collections, error handling, concurrency basics, and idiomatic project layout.",
+          why_it_matters:
+            "Service code must be readable, testable, and safe under failure.",
           project_ideas: [
-            "Build a CLI task manager with persistence and tests",
-            "Implement retry/backoff utilities with unit tests",
+            "CLI task manager with persistence and solid unit tests",
+            "Retry/backoff utilities with property-style edge-case tests",
           ],
           resources: [
             {
               title: "Node.js Documentation",
-              description: "Official Node.js API and guides.",
               url: "https://nodejs.org/docs/latest/api/",
               platform: "nodejs.org",
               difficulty: "beginner",
@@ -65,7 +70,6 @@ export const backendEngineerRoadmap: SeedRoadmap = {
             },
             {
               title: "Go Tour",
-              description: "Interactive introduction to the Go language.",
               url: "https://go.dev/tour/",
               platform: "go.dev",
               difficulty: "beginner",
@@ -73,58 +77,78 @@ export const backendEngineerRoadmap: SeedRoadmap = {
               resource_type: "tutorial",
             },
             {
-              title: "Python Docs – Tutorial",
-              description: "Official Python tutorial for backend scripting and services.",
+              title: "Python Docs — Tutorial",
               url: "https://docs.python.org/3/tutorial/",
               platform: "docs.python.org",
               difficulty: "beginner",
               is_free: true,
               resource_type: "documentation",
             },
+            {
+              title: "Node.js: The Complete Guide (Udemy / Maximilian)",
+              url: "https://www.udemy.com/course/nodejs-the-complete-guide/",
+              platform: "Udemy",
+              difficulty: "beginner",
+              is_free: false,
+              resource_type: "course",
+            },
           ],
         },
         {
-          title: "Git, testing, and package management",
-          description: "Version control, unit/integration tests, dependency management, and linting.",
-          why_it_matters: "Production teams ship through reviews, CI, and automated tests.",
+          title: "Tooling, Git & testing",
+          description:
+            "Package managers, formatters, linters, test runners, and CI for backend repos.",
+          why_it_matters:
+            "Professional backends are shipped with automated checks, not hope.",
           project_ideas: [
-            "Add CI that runs lint + tests on every PR",
-            "Write table-driven tests for core domain logic",
+            "Set up a service template with lint, test, and GitHub Actions CI",
+            "Add coverage gates and a Makefile/scripts entrypoint",
           ],
           resources: [
             {
-              title: "Git Documentation",
-              url: "https://git-scm.com/doc",
+              title: "Pro Git Book",
+              url: "https://git-scm.com/book/en/v2",
               platform: "git-scm.com",
+              difficulty: "beginner",
+              is_free: true,
+              resource_type: "book",
+            },
+            {
+              title: "Jest Docs",
+              url: "https://jestjs.io/docs/getting-started",
+              platform: "Jest",
               difficulty: "beginner",
               is_free: true,
               resource_type: "documentation",
             },
             {
-              title: "Jest Documentation",
-              description: "Popular JavaScript testing framework docs.",
-              url: "https://jestjs.io/docs/getting-started",
-              platform: "jestjs.io",
-              difficulty: "beginner",
-              is_free: true,
-              resource_type: "documentation",
+              title: "Testing Node.js Applications (Frontend Masters)",
+              url: "https://frontendmasters.com/courses/node-js-testing/",
+              platform: "Frontend Masters",
+              difficulty: "intermediate",
+              is_free: false,
+              resource_type: "course",
             },
           ],
         },
       ],
     },
     {
-      title: "HTTP, APIs, and web protocols",
-      description: "Understand HTTP semantics, REST design, status codes, validation, and API documentation.",
-      why_it_matters: "APIs are the product surface for most backend systems.",
+      title: "HTTP & API outpost",
+      description:
+        "Design and ship REST/GraphQL APIs with clear contracts, validation, and error models.",
+      why_it_matters:
+        "APIs are the product surface for every client — frontend, mobile, and partners.",
       topics: [
         {
-          title: "HTTP and REST",
-          description: "Methods, headers, status codes, idempotency, pagination, and resource modeling.",
-          why_it_matters: "Correct HTTP design reduces client bugs and integration pain.",
+          title: "HTTP, REST & API design",
+          description:
+            "Methods, status codes, idempotency, pagination, versioning, and OpenAPI contracts.",
+          why_it_matters:
+            "Bad API design creates years of client pain and brittle integrations.",
           project_ideas: [
-            "Design a versioned REST API for a bookstore",
-            "Add OpenAPI docs and request validation",
+            "CRUD API with pagination, filtering, and OpenAPI docs",
+            "Idempotent payment-intent style endpoint with replay-safe keys",
           ],
           resources: [
             {
@@ -138,133 +162,161 @@ export const backendEngineerRoadmap: SeedRoadmap = {
             {
               title: "OpenAPI Specification",
               url: "https://swagger.io/specification/",
-              platform: "Swagger",
+              platform: "OpenAPI",
               difficulty: "intermediate",
               is_free: true,
               resource_type: "documentation",
             },
             {
-              title: "JSON:API Specification",
-              url: "https://jsonapi.org/",
-              platform: "jsonapi.org",
+              title: "API Design Patterns (book)",
+              url: "https://www.manning.com/books/api-design-patterns",
+              platform: "Manning",
               difficulty: "intermediate",
-              is_free: true,
-              resource_type: "documentation",
+              is_free: false,
+              resource_type: "book",
             },
           ],
         },
         {
-          title: "GraphQL and alternative API styles",
-          description: "When GraphQL, RPC, or event-driven APIs fit better than pure REST.",
-          why_it_matters: "Backend engineers choose contracts based on client needs and coupling costs.",
+          title: "Frameworks in practice",
+          description:
+            "Express/Fastify, FastAPI, or Gin — routing, middleware, validation, and structure.",
+          why_it_matters:
+            "Teams expect you to ship with a modern framework, not raw sockets.",
           project_ideas: [
-            "Expose a small GraphQL schema over an existing REST domain",
-            "Compare N+1 risks and fix them with batching",
+            "Notes API with Zod/Pydantic validation and structured errors",
+            "Multi-module service with clear domain folders and DI-lite wiring",
           ],
           resources: [
             {
-              title: "GraphQL Official Docs",
-              url: "https://graphql.org/learn/",
-              platform: "graphql.org",
+              title: "Fastify Documentation",
+              url: "https://fastify.dev/docs/latest/",
+              platform: "Fastify",
               difficulty: "beginner",
               is_free: true,
               resource_type: "documentation",
             },
             {
-              title: "gRPC Documentation",
-              url: "https://grpc.io/docs/",
-              platform: "grpc.io",
-              difficulty: "intermediate",
+              title: "FastAPI Documentation",
+              url: "https://fastapi.tiangolo.com/",
+              platform: "FastAPI",
+              difficulty: "beginner",
               is_free: true,
               resource_type: "documentation",
+            },
+            {
+              title: "Backend Masters / Node path (Frontend Masters)",
+              url: "https://frontendmasters.com/learn/node-js/",
+              platform: "Frontend Masters",
+              difficulty: "intermediate",
+              is_free: false,
+              resource_type: "course",
             },
           ],
         },
       ],
     },
     {
-      title: "Databases and data modeling",
-      description: "Model relational data, write efficient SQL, and understand transactions and indexing.",
-      why_it_matters: "Most backend correctness and performance problems live in the database layer.",
+      title: "Data stronghold",
+      description:
+        "SQL fluency, schema design, indexing, transactions, and caching that keep data trustworthy.",
+      why_it_matters:
+        "Most backend bugs and outages are data bugs wearing different clothes.",
       topics: [
         {
-          title: "SQL and PostgreSQL",
-          description: "Schema design, joins, indexes, transactions, and migrations.",
-          why_it_matters: "Relational databases remain the default system of record.",
+          title: "SQL & relational modeling",
+          description:
+            "Joins, indexes, migrations, constraints, transactions, and query plans.",
+          why_it_matters:
+            "SQL is the universal backend skill across stacks and employers.",
           project_ideas: [
-            "Model users, roles, and orders with migrations and seed data",
-            "Explain query plans for a slow endpoint and add an index",
+            "Model a marketplace schema with orders, inventory, and migrations",
+            "Optimize a slow report query and document EXPLAIN before/after",
           ],
           resources: [
             {
-              title: "PostgreSQL Documentation",
-              url: "https://www.postgresql.org/docs/current/",
-              platform: "postgresql.org",
-              difficulty: "intermediate",
+              title: "PostgreSQL Tutorial",
+              url: "https://www.postgresql.org/docs/current/tutorial.html",
+              platform: "PostgreSQL",
+              difficulty: "beginner",
               is_free: true,
               resource_type: "documentation",
             },
             {
               title: "Use The Index, Luke",
               url: "https://use-the-index-luke.com/",
-              platform: "use-the-index-luke.com",
+              platform: "Use The Index Luke",
               difficulty: "intermediate",
               is_free: true,
-              resource_type: "article",
+              resource_type: "tutorial",
+            },
+            {
+              title: "SQLBolt + paid deep dive (Select Star / Mode alternatives)",
+              url: "https://sqlbolt.com/",
+              platform: "SQLBolt",
+              difficulty: "beginner",
+              is_free: true,
+              resource_type: "tutorial",
+            },
+            {
+              title: "Database Design & SQL (Udemy / high-rated)",
+              url: "https://www.udemy.com/course/database-design-sql/",
+              platform: "Udemy",
+              difficulty: "beginner",
+              is_free: false,
+              resource_type: "course",
             },
           ],
         },
         {
-          title: "ORMs, migrations, and consistency",
-          description: "Use ORMs carefully, manage schema changes, and reason about isolation levels.",
-          why_it_matters: "Schema drift and race conditions create subtle production bugs.",
+          title: "Caching & Redis",
+          description:
+            "Cache-aside, TTLs, invalidation, rate limits, and when not to cache.",
+          why_it_matters:
+            "Caching saves databases — wrong caching invents ghost bugs.",
           project_ideas: [
-            "Implement optimistic locking for concurrent updates",
-            "Add a reversible migration strategy for a live table change",
+            "Cache-aside layer for a hot read endpoint with stampede protection",
+            "Redis-backed rate limiter for public APIs",
           ],
           resources: [
             {
-              title: "Prisma Docs",
-              url: "https://www.prisma.io/docs",
-              platform: "Prisma",
+              title: "Redis Documentation",
+              url: "https://redis.io/docs/",
+              platform: "Redis",
               difficulty: "beginner",
               is_free: true,
               resource_type: "documentation",
             },
             {
-              title: "PostgreSQL Transaction Isolation",
-              url: "https://www.postgresql.org/docs/current/transaction-iso.html",
-              platform: "postgresql.org",
-              difficulty: "advanced",
+              title: "Redis University (free courses)",
+              url: "https://university.redis.io/",
+              platform: "Redis University",
+              difficulty: "beginner",
               is_free: true,
-              resource_type: "documentation",
+              resource_type: "course",
             },
           ],
         },
       ],
     },
     {
-      title: "Authentication, authorization, and security",
-      description: "Secure sessions/tokens, password handling, OAuth, RBAC, and common web vulnerabilities.",
-      why_it_matters: "A broken auth layer can invalidate an otherwise excellent service.",
+      title: "Auth & security bastion",
+      description:
+        "Sessions, JWTs, OAuth, secrets, threat modeling, and secure defaults.",
+      why_it_matters:
+        "Security mistakes become company-ending incidents — and interview filters.",
       topics: [
         {
-          title: "AuthN and AuthZ patterns",
-          description: "Sessions, JWT trade-offs, OAuth 2.0 / OpenID Connect, API keys, and RBAC.",
-          why_it_matters: "Almost every product API needs trustworthy identity and permission checks.",
+          title: "Authentication & authorization",
+          description:
+            "Password hashing, sessions vs tokens, OAuth/OIDC, RBAC/ABAC basics.",
+          why_it_matters:
+            "Almost every product backend needs correct identity and permissions.",
           project_ideas: [
-            "Implement email/password auth with hashed passwords and refresh rotation",
-            "Add role-based guards to protected routes",
+            "Email/password auth with refresh rotation and logout everywhere",
+            "RBAC middleware for admin vs member routes",
           ],
           resources: [
-            {
-              title: "OAuth 2.0 Simplified (Aaron Parecki)",
-              url: "https://aaronparecki.com/oauth-2-simplified/",
-              platform: "aaronparecki.com",
-              difficulty: "intermediate",
-              is_free: true,
-              resource_type: "article",
-            },
             {
               title: "OWASP Authentication Cheat Sheet",
               url: "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
@@ -274,26 +326,36 @@ export const backendEngineerRoadmap: SeedRoadmap = {
               resource_type: "documentation",
             },
             {
-              title: "Auth0 Docs – OIDC",
-              url: "https://auth0.com/docs/authenticate/protocols/openid-connect-protocol",
-              platform: "Auth0",
+              title: "OAuth 2.0 Simplified",
+              url: "https://www.oauth.com/",
+              platform: "oauth.com",
               difficulty: "intermediate",
               is_free: true,
-              resource_type: "documentation",
+              resource_type: "article",
+            },
+            {
+              title: "Web Security (Frontend Masters)",
+              url: "https://frontendmasters.com/courses/web-security/",
+              platform: "Frontend Masters",
+              difficulty: "intermediate",
+              is_free: false,
+              resource_type: "course",
             },
           ],
         },
         {
           title: "Application security basics",
-          description: "Injection, XSS via APIs, CSRF, secrets management, and dependency hygiene.",
-          why_it_matters: "Security is a backend responsibility, not a later add-on.",
+          description:
+            "Injection, XSS/CSRF at API boundaries, secrets, dependency risk, least privilege.",
+          why_it_matters:
+            "You own the blast radius when inputs and secrets are mishandled.",
           project_ideas: [
-            "Threat-model a public API and document mitigations",
-            "Scan dependencies and fix high-severity advisories",
+            "Threat-model a notes API and fix the top five risks",
+            "Add secret scanning and dependency audit to CI",
           ],
           resources: [
             {
-              title: "OWASP Top Ten",
+              title: "OWASP Top 10",
               url: "https://owasp.org/www-project-top-ten/",
               platform: "OWASP",
               difficulty: "beginner",
@@ -301,104 +363,47 @@ export const backendEngineerRoadmap: SeedRoadmap = {
               resource_type: "documentation",
             },
             {
-              title: "OWASP API Security Top 10",
-              url: "https://owasp.org/API-Security/editions/2023/en/0x00-header/",
-              platform: "OWASP",
+              title: "PortSwigger Web Security Academy",
+              url: "https://portswigger.net/web-security",
+              platform: "PortSwigger",
               difficulty: "intermediate",
-              is_free: true,
-              resource_type: "documentation",
-            },
-          ],
-        },
-      ],
-    },
-    {
-      title: "Caching, queues, and async work",
-      description: "Use Redis, message queues, and background workers for speed and reliability.",
-      why_it_matters: "Not everything belongs in a request/response path.",
-      topics: [
-        {
-          title: "Caching with Redis",
-          description: "Cache-aside patterns, TTLs, invalidation, and avoiding stampeding herds.",
-          why_it_matters: "Caching is the fastest way to cut latency and database load when applied carefully.",
-          project_ideas: [
-            "Cache hot read endpoints with explicit invalidation",
-            "Measure p95 latency before and after caching",
-          ],
-          resources: [
-            {
-              title: "Redis Documentation",
-              url: "https://redis.io/docs/",
-              platform: "redis.io",
-              difficulty: "beginner",
-              is_free: true,
-              resource_type: "documentation",
-            },
-            {
-              title: "Redis University – RU101",
-              url: "https://university.redis.com/courses/ru101/",
-              platform: "Redis University",
-              difficulty: "beginner",
               is_free: true,
               resource_type: "course",
             },
           ],
         },
-        {
-          title: "Background jobs and messaging",
-          description: "Queues, retries, dead-letter handling, and at-least-once processing pitfalls.",
-          why_it_matters: "Emails, webhooks, exports, and fan-out work need durable async execution.",
-          project_ideas: [
-            "Build an email/notification worker with retries and idempotency keys",
-            "Process webhook events asynchronously with a DLQ",
-          ],
-          resources: [
-            {
-              title: "RabbitMQ Tutorials",
-              url: "https://www.rabbitmq.com/tutorials",
-              platform: "RabbitMQ",
-              difficulty: "intermediate",
-              is_free: true,
-              resource_type: "tutorial",
-            },
-            {
-              title: "Apache Kafka Introduction",
-              url: "https://kafka.apache.org/intro",
-              platform: "Apache Kafka",
-              difficulty: "intermediate",
-              is_free: true,
-              resource_type: "documentation",
-            },
-          ],
-        },
       ],
     },
     {
-      title: "Architecture, scalability, and observability",
-      description: "Design services that scale, fail gracefully, and can be debugged in production.",
-      why_it_matters: "Senior backend work is about operability as much as features.",
+      title: "Jobs, messaging & scale ridge",
+      description:
+        "Background workers, queues, eventual consistency, and patterns for growing systems.",
+      why_it_matters:
+        "Real products do work asynchronously — sync-only backends hit walls early.",
       topics: [
         {
-          title: "Service design and scaling patterns",
-          description: "Stateless services, rate limiting, circuit breakers, horizontal scaling, and data partitioning basics.",
-          why_it_matters: "Growth exposes design shortcuts that were invisible at low traffic.",
+          title: "Background jobs & queues",
+          description:
+            "Workers, retries, dead letters, scheduling, and exactly-once illusions.",
+          why_it_matters:
+            "Emails, invoices, and media processing must survive process death.",
           project_ideas: [
-            "Add rate limiting and structured error budgets to an API",
-            "Design a read-heavy feed service with caching and pagination",
+            "Image-processing queue with retries and a dead-letter dashboard",
+            "Scheduled digest emails with idempotent send receipts",
           ],
           resources: [
             {
-              title: "Microsoft Azure Architecture Patterns",
-              url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/",
-              platform: "Microsoft Learn",
+              title: "BullMQ Docs",
+              url: "https://docs.bullmq.io/",
+              platform: "BullMQ",
               difficulty: "intermediate",
               is_free: true,
               resource_type: "documentation",
             },
             {
-              title: "AWS Well-Architected Framework",
-              url: "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html",
-              platform: "AWS Docs",
+              title: "Celery Docs",
+              url: "https://docs.celeryq.dev/",
+              platform: "Celery",
               difficulty: "intermediate",
               is_free: true,
               resource_type: "documentation",
@@ -406,73 +411,14 @@ export const backendEngineerRoadmap: SeedRoadmap = {
           ],
         },
         {
-          title: "Logging, metrics, and tracing",
-          description: "Structured logs, RED/USE metrics, distributed tracing, and on-call readiness.",
-          why_it_matters: "You cannot fix what you cannot see.",
+          title: "System design for backends",
+          description:
+            "Load balancing, partitioning, consistency tradeoffs, and capacity thinking.",
+          why_it_matters:
+            "Senior interviews and production growth both demand design instincts.",
           project_ideas: [
-            "Instrument an API with request IDs, latency metrics, and error rates",
-            "Add OpenTelemetry tracing across two services",
-          ],
-          resources: [
-            {
-              title: "OpenTelemetry Documentation",
-              url: "https://opentelemetry.io/docs/",
-              platform: "OpenTelemetry",
-              difficulty: "intermediate",
-              is_free: true,
-              resource_type: "documentation",
-            },
-            {
-              title: "Prometheus Docs",
-              url: "https://prometheus.io/docs/introduction/overview/",
-              platform: "Prometheus",
-              difficulty: "intermediate",
-              is_free: true,
-              resource_type: "documentation",
-            },
-          ],
-        },
-      ],
-    },
-    {
-      title: "Projects and career preparation",
-      description: "Ship portfolio services and prepare for backend interviews and system design.",
-      why_it_matters: "Demonstrable systems and clear explanations convert skills into offers.",
-      topics: [
-        {
-          title: "Portfolio backend projects",
-          description: "End-to-end APIs with auth, persistence, tests, Docker, and docs.",
-          why_it_matters: "Hiring managers look for production judgment, not toy CRUD alone.",
-          project_ideas: [
-            "URL shortener with analytics, rate limits, and Redis cache",
-            "Multi-tenant notes API with RBAC, webhooks, and worker jobs",
-          ],
-          resources: [
-            {
-              title: "Twelve-Factor App",
-              url: "https://12factor.net/",
-              platform: "12factor.net",
-              difficulty: "intermediate",
-              is_free: true,
-              resource_type: "article",
-            },
-            {
-              title: "Docker Docs – Get Started",
-              url: "https://docs.docker.com/get-started/",
-              platform: "Docker",
-              difficulty: "beginner",
-              is_free: true,
-              resource_type: "documentation",
-            },
-          ],
-        },
-        {
-          title: "Interview and system design prep",
-          description: "Practice coding, SQL, and designing APIs/storage under constraints.",
-          why_it_matters: "Backend interviews emphasize trade-offs, failure modes, and clear communication.",
-          project_ideas: [
-            "Write design docs for a rate limiter and a notification system",
-            "Timed SQL + coding practice set twice a week",
+            "Design doc for a URL shortener with read-heavy traffic",
+            "Sketch a notification fan-out system with queues and rate limits",
           ],
           resources: [
             {
@@ -481,14 +427,81 @@ export const backendEngineerRoadmap: SeedRoadmap = {
               platform: "GitHub",
               difficulty: "intermediate",
               is_free: true,
-              resource_type: "repository",
+              resource_type: "documentation",
             },
             {
-              title: "freeCodeCamp Backend Development",
-              url: "https://www.freecodecamp.org/learn/back-end-development-and-apis/",
-              platform: "freeCodeCamp",
+              title: "ByteByteGo / System Design Interview",
+              url: "https://bytebytego.com/",
+              platform: "ByteByteGo",
+              difficulty: "intermediate",
+              is_free: false,
+              resource_type: "course",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: "Production & career gate",
+      description:
+        "Observability, deploy pipelines, and portfolio services that prove you can own production.",
+      why_it_matters:
+        "Employers hire people who keep systems up — not only people who write happy-path code.",
+      topics: [
+        {
+          title: "Observability & ops",
+          description:
+            "Structured logs, metrics, traces, health checks, and incident habits.",
+          why_it_matters:
+            "You cannot fix what you cannot see when users are on fire.",
+          project_ideas: [
+            "Instrument an API with request IDs, metrics, and an error budget note",
+            "Write a runbook for your portfolio service’s top two failure modes",
+          ],
+          resources: [
+            {
+              title: "OpenTelemetry Docs",
+              url: "https://opentelemetry.io/docs/",
+              platform: "OpenTelemetry",
+              difficulty: "intermediate",
+              is_free: true,
+              resource_type: "documentation",
+            },
+            {
+              title: "Google SRE Book (free)",
+              url: "https://sre.google/sre-book/table-of-contents/",
+              platform: "Google SRE",
+              difficulty: "intermediate",
+              is_free: true,
+              resource_type: "book",
+            },
+          ],
+        },
+        {
+          title: "Portfolio & interviews",
+          description:
+            "Ship a real service, write a design doc, and practice backend interview loops.",
+          why_it_matters:
+            "Hiring managers want proof of ownership: schema, auth, tests, deploy, metrics.",
+          project_ideas: [
+            "Full backend for a SaaS feature: auth, SQL, jobs, Docker, README case study",
+            "Mock system-design interview recorded with tradeoff narration",
+          ],
+          resources: [
+            {
+              title: "Docker Getting Started",
+              url: "https://docs.docker.com/get-started/",
+              platform: "Docker",
               difficulty: "beginner",
               is_free: true,
+              resource_type: "documentation",
+            },
+            {
+              title: "Educative Grokking the System Design Interview",
+              url: "https://www.educative.io/courses/grokking-the-system-design-interview",
+              platform: "Educative",
+              difficulty: "intermediate",
+              is_free: false,
               resource_type: "course",
             },
           ],
