@@ -7,7 +7,6 @@ import { bestInterestScore } from "@/lib/interest-match";
 import { rankContent, scoreTopicOverlap } from "@/lib/recommendations/rank";
 import { createClient } from "@/lib/supabase/server";
 import type { ContentItem, ContentType } from "@/lib/types";
-import { canonicalizeUrl } from "@/lib/utils";
 
 const MATCH_STRICT = 0.3;
 const MATCH_RELAXED = 0.15;
@@ -70,30 +69,6 @@ function mergeById(...groups: Array<ContentItem[] | null | undefined>) {
     }
   }
   return [...byId.values()];
-}
-
-function isSeededPlaceholder(item: ContentItem): boolean {
-  if (item.external_id?.startsWith("seed_")) return true;
-  if (item.tags?.includes("seeded")) return true;
-  const engagement = item.engagement as Record<string, unknown> | null;
-  if (engagement && Number(engagement.seeded) === 1) return true;
-  const text = `${item.description ?? ""} ${item.body_preview ?? ""}`;
-  return /live reddit was unavailable/i.test(text);
-}
-
-/** Collapse URL/title variants that slipped past ingest (e.g. Medium tracking params). */
-function dedupeFeedItems(items: ContentItem[]): ContentItem[] {
-  const seen = new Set<string>();
-  const out: ContentItem[] = [];
-  for (const item of items) {
-    const urlKey = canonicalizeUrl(item.original_url || "");
-    const titleKey = (item.title || "").trim().toLowerCase();
-    const key = `${item.source}:${urlKey || titleKey}|${titleKey}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(item);
-  }
-  return out;
 }
 
 /**
@@ -194,9 +169,6 @@ export async function getPersonalizedFeed(options: {
     poolItems = mergeById(poolItems, recentRows as ContentItem[] | null);
   }
 
-  // Drop seeded stubs + collapse URL variants before ranking.
-  poolItems = dedupeFeedItems(poolItems.filter((item) => !isSeededPlaceholder(item)));
-
   let candidates = filterByInterests(poolItems, focusInterests, pool);
   if (options.topic) {
     candidates = candidates.filter(
@@ -208,7 +180,7 @@ export async function getPersonalizedFeed(options: {
   }
 
   if (sort === "latest") {
-    return dedupeFeedItems([...candidates].sort(byPublishedDesc)).slice(0, limit);
+    return [...candidates].sort(byPublishedDesc).slice(0, limit);
   }
 
   const history = historyRes.data ?? [];
@@ -247,10 +219,8 @@ export async function getPersonalizedFeed(options: {
       .filter((id): id is string => Boolean(id)),
   );
 
-  const filtered = dedupeFeedItems(
-    candidates.filter(
-      (item) => !hiddenSources.has(item.source) && !notInterested.has(item.id),
-    ),
+  const filtered = candidates.filter(
+    (item) => !hiddenSources.has(item.source) && !notInterested.has(item.id),
   );
 
   if (sort === "upvoted") {

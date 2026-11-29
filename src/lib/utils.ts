@@ -39,39 +39,8 @@ export function truncate(text: string, max = 160): string {
   return text.slice(0, max - 1).trimEnd() + "…";
 }
 
-/** Strip tracking params / trailing slash so the same story hashes once. */
-export function canonicalizeUrl(url: string): string {
-  const raw = url.trim();
-  if (!raw) return "";
-  try {
-    const u = new URL(raw);
-    u.hash = "";
-    // Drop common tracking / share params
-    for (const key of [...u.searchParams.keys()]) {
-      if (
-        /^(utm_|fbclid|gclid|mc_|ref$|source$|si$)/i.test(key) ||
-        key.toLowerCase() === "source"
-      ) {
-        u.searchParams.delete(key);
-      }
-    }
-    // Medium: collapse /p/{id} and trailing slash variants
-    let path = u.pathname.replace(/\/+$/, "") || "/";
-    const mediumP = path.match(/\/p\/([a-f0-9]+)$/i);
-    if (mediumP && /(^|\.)medium\.com$/i.test(u.hostname)) {
-      path = `/p/${mediumP[1]!.toLowerCase()}`;
-    }
-    u.pathname = path;
-    u.hostname = u.hostname.replace(/^www\./i, "").toLowerCase();
-    const qs = u.searchParams.toString();
-    return `${u.protocol}//${u.hostname}${u.pathname}${qs ? `?${qs}` : ""}`;
-  } catch {
-    return raw.toLowerCase().replace(/\/+$/, "");
-  }
-}
-
 export function contentHash(url: string, title: string): string {
-  const input = `${canonicalizeUrl(url)}|${title.trim().toLowerCase()}`;
+  const input = `${url.trim().toLowerCase()}|${title.trim().toLowerCase()}`;
   let hash = 0;
   for (let i = 0; i < input.length; i++) {
     hash = (hash << 5) - hash + input.charCodeAt(i);

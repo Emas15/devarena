@@ -112,10 +112,9 @@
   .card-surface {
     border-radius: var(--radius-panel);
     border: 1px solid var(--border);
-    background: color-mix(in srgb, var(--card) 94%, transparent);
+    background: var(--card);
     color: var(--card-foreground);
     box-shadow: var(--shadow);
-    backdrop-filter: blur(10px) saturate(1.05);
     transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
   }
 

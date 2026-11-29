@@ -56,18 +56,16 @@ export function RefreshFeedButton({
               const lower = err.toLowerCase();
               const label =
                 lower.includes("403") || lower.includes("blocked")
-                  ? "unavailable"
-                  : lower.includes("unavailable")
-                    ? "unavailable"
-                    : lower.includes("quota") || lower.includes("exceeded")
-                      ? "quota"
-                      : lower.includes("api_key") || lower.includes("key")
-                        ? "needs key"
-                        : lower.includes("timeout") || lower.includes("aborted")
-                          ? "slow"
-                          : lower.includes("rss") || lower.includes("falling back")
-                            ? "rss"
-                            : "retry";
+                  ? "blocked"
+                  : lower.includes("quota") || lower.includes("exceeded")
+                    ? "quota"
+                    : lower.includes("api_key") || lower.includes("key")
+                      ? "needs key"
+                      : lower.includes("timeout") || lower.includes("aborted")
+                        ? "slow"
+                        : lower.includes("rss") || lower.includes("falling back")
+                          ? "rss"
+                          : "retry";
               return { source, upserted: 0, note: `${source}: ${label}` };
             }
             return { source, upserted: 0, note: `${source}+0` };
@@ -87,10 +85,10 @@ export function RefreshFeedButton({
       if (total > 0) {
         setMessage(`Added ${total} items · ${notes.slice(0, 3).join(" · ")}`);
       } else {
-        const unavailable = notes.filter((n) => n.includes("unavailable")).length;
+        const blocked = notes.filter((n) => n.includes("blocked")).length;
         setMessage(
-          unavailable
-            ? `Live source unavailable (${unavailable}) — empty beats filler`
+          blocked
+            ? `Sources blocked (${blocked}) — try again later`
             : `No new items · ${notes.slice(0, 3).join(" · ")}`,
         );
       }

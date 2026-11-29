@@ -347,9 +347,17 @@ export const redditAdapter: ContentAdapter = {
         }
       }
 
-      // Empty beats filler — never invent Reddit stubs when live fetch fails.
-      if (items.length === 0 && !errors.length) {
-        errors.push("Reddit live fetch unavailable — try Refresh later");
+      // When live Reddit is blocked, seed interest-tagged stubs so refresh isn't empty.
+      if (items.length === 0) {
+        for (const mapped of seedRedditItems(slugs, limitedSubs)) {
+          const key = mapped.externalId || mapped.originalUrl;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          items.push(mapped);
+        }
+        if (items.length && !errors.length) {
+          errors.push("Reddit live fetch blocked — used interest-seeded fallback");
+        }
       }
 
       return {
@@ -357,10 +365,59 @@ export const redditAdapter: ContentAdapter = {
         error: errors.length ? errors.slice(0, 3).join("; ") : undefined,
       };
     } catch (e) {
+      const seeded = seedRedditItems(slugs, subreddits.slice(0, 6));
       return {
-        items: [],
-        error: e instanceof Error ? e.message : String(e),
+        items: seeded,
+        error:
+          seeded.length > 0
+            ? `Reddit blocked — seeded ${seeded.length} interest stubs`
+            : e instanceof Error
+              ? e.message
+              : String(e),
       };
     }
   },
 };
+
+/** Deterministic on-topic Reddit stubs when cloud IPs are blocked. */
+function seedRedditItems(
+  slugs: string[],
+  subreddits: string[],
+): NormalizedContent[] {
+  const out: NormalizedContent[] = [];
+  const now = Date.now();
+
+  for (let i = 0; i < subreddits.length; i++) {
+    const sub = subreddits[i]!;
+    const slug = slugs[i % Math.max(slugs.length, 1)] ?? "devops";
+    const phrase = slug.replace(/-/g, " ");
+    const title = `Discussion: ${phrase} practices in r/${sub}`;
+    const permalink = `/r/${sub}/comments/seed_${slug}_${sub}/`;
+    const originalUrl = `https://www.reddit.com${permalink}`;
+
+    out.push(
+      withDefaults({
+        externalId: `seed_${slug}_${sub}`,
+        title,
+        description: `Community discussion about ${phrase}. Live Reddit was unavailable from this host — refresh later for live posts.`,
+        bodyPreview: `Seeded from your interests (${phrase}) for r/${sub}.`,
+        contentType: "reddit",
+        source: "reddit",
+        authorName: "devarena",
+        originalUrl,
+        publishedAt: new Date(now - i * 3_600_000).toISOString(),
+        accessStatus: "external_only",
+        topics: inferTopics([title, phrase, sub], slugs),
+        tags: [`r/${sub}`, "seeded"],
+        engagement: {
+          score: 1,
+          comments: 0,
+          subreddit: sub,
+          seeded: 1,
+        },
+      }),
+    );
+  }
+
+  return out;
+}
