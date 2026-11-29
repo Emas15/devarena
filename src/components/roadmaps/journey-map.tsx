@@ -588,11 +588,7 @@ function ResourceGroup({
           )}
         >
           <div className="min-w-0">
-            <TechTitledText
-              text={resource.title}
-              logoSize={13}
-              className="font-medium"
-            />
+            <p className="font-medium">{resource.title}</p>
             <p className="mt-0.5 inline-flex items-center gap-1.5 text-[color:var(--muted-foreground)]">
               <PlatformLogo platform={resource.platform} size={11} />
               <span>

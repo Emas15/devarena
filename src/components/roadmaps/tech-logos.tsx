@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  extractTechIcons,
   iconForPlatform,
+  iconsForRoadmapTitle,
   iconsForSkill,
   techIconUrl,
   type TechIcon,
@@ -71,13 +71,13 @@ export function TechLogoRow({
       aria-hidden={icons.length > 1 ? true : undefined}
     >
       {icons.map((icon) => (
-        <LogoBadge key={icon.slug} icon={icon} size={size} />
+        <LogoBadge key={`${icon.slug}-${icon.label}`} icon={icon} size={size} />
       ))}
     </span>
   );
 }
 
-/** Skill / fundmental chip with logos beside the name. */
+/** Skill / fundamental chip — logo only when skill maps to a real brand. */
 export function TechSkillChip({ skill }: { skill: string }) {
   const icons = iconsForSkill(skill);
   return (
@@ -88,7 +88,7 @@ export function TechSkillChip({ skill }: { skill: string }) {
   );
 }
 
-/** Title with detected tech logos on the left. */
+/** Stage / topic title — logos only for named languages & tools. */
 export function TechTitledText({
   text,
   as: Tag = "span",
@@ -100,7 +100,10 @@ export function TechTitledText({
   className?: string;
   logoSize?: number;
 }) {
-  const icons = extractTechIcons(text);
+  const icons = iconsForRoadmapTitle(text);
+  if (!icons.length) {
+    return <Tag className={className}>{text}</Tag>;
+  }
   return (
     <Tag className={cn("flex min-w-0 items-start gap-2", className)}>
       <TechLogoRow icons={icons} size={logoSize} className="mt-[0.15em]" />
