@@ -8,11 +8,10 @@ export default async function YouTubePage() {
   const { user } = await requireUser();
   const interests = await getUserInterestSlugs(user.id);
 
-  // One slim fetch — topic/search filter client-side (chip clicks stay instant).
   const items = await getPersonalizedFeed({
     userId: user.id,
     contentType: "youtube",
-    sort: "latest",
+    sort: "relevant",
     limit: 48,
   });
 
@@ -33,7 +32,7 @@ export default async function YouTubePage() {
         topics={interests}
         emptyIcon="video"
         emptyTitle="No videos matched"
-        emptyDescription="Try another keyword in the header search, or refresh the feed."
+        emptyDescription="No videos for your interests yet — tap Refresh feed, or update interests in Settings."
       />
     </div>
   );

@@ -7,7 +7,6 @@ import {
   getUserInterestSlugs,
   requireUser,
 } from "@/lib/auth/session";
-import { CONTENT_FEED_COLUMNS } from "@/lib/feed-columns";
 import { getPersonalizedFeed } from "@/lib/feed";
 import { createClient } from "@/lib/supabase/server";
 import { BookOpen, Inbox, Map, Video } from "lucide-react";
@@ -23,15 +22,25 @@ export default async function HomePage() {
     getUserInterestSlugs(user.id),
   ]);
 
-  // One content query + split locally beats 3× getPersonalizedFeed.
-  const [poolRes, roadmaps, stats, sources] = await Promise.all([
-    supabase
-      .from("content_items")
-      .select(CONTENT_FEED_COLUMNS)
-      .eq("is_active", true)
-      .in("content_type", ["article", "reddit", "youtube"])
-      .order("published_at", { ascending: false, nullsFirst: false })
-      .limit(48),
+  const [rankedArticles, reddit, videos, roadmaps, stats, sources] = await Promise.all([
+    getPersonalizedFeed({
+      userId: user.id,
+      contentType: "article",
+      limit: 8,
+      sort: "relevant",
+    }).catch(() => [] as Awaited<ReturnType<typeof getPersonalizedFeed>>),
+    getPersonalizedFeed({
+      userId: user.id,
+      contentType: "reddit",
+      limit: 5,
+      sort: "relevant",
+    }).catch(() => [] as Awaited<ReturnType<typeof getPersonalizedFeed>>),
+    getPersonalizedFeed({
+      userId: user.id,
+      contentType: "youtube",
+      limit: 4,
+      sort: "relevant",
+    }).catch(() => [] as Awaited<ReturnType<typeof getPersonalizedFeed>>),
     supabase
       .from("roadmaps")
       .select("id, slug, title, summary, category, role_name")
@@ -47,26 +56,6 @@ export default async function HomePage() {
       .select("key, last_sync_status")
       .eq("last_sync_status", "error"),
   ]);
-
-  const pool = poolRes.data ?? [];
-  const articles = pool.filter((i) => i.content_type === "article").slice(0, 8);
-  const reddit = pool.filter((i) => i.content_type === "reddit").slice(0, 5);
-  const videos = pool.filter((i) => i.content_type === "youtube").slice(0, 4);
-
-  // Personalized ranking only for the main article rail (async-cheap after slim select).
-  let rankedArticles = articles;
-  try {
-    if (articles.length) {
-      rankedArticles = await getPersonalizedFeed({
-        userId: user.id,
-        contentType: "article",
-        limit: 8,
-        sort: "relevant",
-      });
-    }
-  } catch {
-    rankedArticles = articles;
-  }
 
   const firstName = profile?.full_name?.split(" ")[0] || "there";
   const failedSources = sources.data ?? [];
@@ -105,7 +94,7 @@ export default async function HomePage() {
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">Your topics</h2>
-          <Link href="/settings" className="text-sm text-[color:var(--accent)]">
+          <Link href="/settings?edit=onboarding" className="text-sm text-[color:var(--accent)]">
             Edit interests
           </Link>
         </div>
