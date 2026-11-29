@@ -24,14 +24,16 @@ export function WashiBackdrop({ className }: { className?: string }) {
           fill
           priority
           sizes="100vw"
-          className="cafe-warmth object-cover object-center"
+          className="cafe-warmth object-cover object-center opacity-45 dark:opacity-55"
           quality={80}
         />
       </div>
 
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,248,240,0.28)_0%,rgba(255,244,230,0.18)_45%,rgba(250,246,240,0.55)_100%)] dark:bg-[linear-gradient(180deg,rgba(10,8,6,0.55)_0%,rgba(12,9,7,0.4)_45%,rgba(8,7,6,0.72)_100%)]" />
+      {/* Stronger light wash so type stays crisp */}
+      <div className="absolute inset-0 bg-[color:var(--background)]/78 dark:bg-[color:var(--background)]/55" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(235,226,214,0.55)_0%,rgba(235,226,214,0.35)_45%,rgba(235,226,214,0.88)_100%)] dark:bg-[linear-gradient(180deg,rgba(10,8,6,0.55)_0%,rgba(12,9,7,0.4)_45%,rgba(8,7,6,0.72)_100%)]" />
 
-      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[color:var(--background)] via-[color:var(--background)]/75 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[color:var(--background)] via-[color:var(--background)]/85 to-transparent" />
 
       <div className="absolute inset-0 overflow-hidden">
         <div className="cafe-glow cafe-glow--a absolute left-[14%] top-[10%] h-40 w-40 rounded-full" />
