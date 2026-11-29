@@ -2,12 +2,73 @@ import { WashiBackdrop } from "@/components/atmosphere/washi-backdrop";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
+import {
+  SITE_DESCRIPTION,
+  SITE_TITLE,
+  absoluteUrl,
+  getSiteUrl,
+} from "@/lib/seo";
 import { ArrowUpRight } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: { absolute: SITE_TITLE },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: absoluteUrl("/"),
+    type: "website",
+  },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${getSiteUrl()}/#website`,
+      url: getSiteUrl(),
+      name: "DevArena",
+      alternateName: ["Dev Arena", "DevArena Knowledge Hub"],
+      description: SITE_DESCRIPTION,
+      publisher: { "@id": `${getSiteUrl()}/#organization` },
+      inLanguage: "en",
+    },
+    {
+      "@type": "Organization",
+      "@id": `${getSiteUrl()}/#organization`,
+      name: "DevArena",
+      url: getSiteUrl(),
+      logo: absoluteUrl("/icon.svg"),
+      description:
+        "DevArena helps developers learn with personalized tech feeds, career advice, and roadmaps.",
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "DevArena",
+      applicationCategory: "EducationalApplication",
+      operatingSystem: "Web",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+      description: SITE_DESCRIPTION,
+      url: getSiteUrl(),
+    },
+  ],
+};
 
 export default function LandingPage() {
   return (
     <div className="relative min-h-screen overflow-hidden">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <WashiBackdrop />
       {/* Full-bleed ink hero plane */}
       <div className="absolute inset-0 -z-10 ink-panel">
@@ -35,13 +96,14 @@ export default function LandingPage() {
             Knowledge · Signal · Career
           </p>
           <h1 className="font-display text-4xl font-bold uppercase leading-[0.92] tracking-[-0.05em] text-[color:var(--panel-ink-fg)] sm:text-7xl md:text-8xl">
-            Enter the
+            DevArena
             <br />
-            <span className="text-[color:var(--accent)]">arena</span>
+            <span className="text-[color:var(--accent)]">knowledge hub</span>
           </h1>
           <p className="mt-4 max-w-lg text-sm text-[color:var(--panel-ink-fg)]/75 sm:mt-6 sm:text-lg">
-            {APP_TAGLINE}. Articles, discussions, videos, and roadmaps ranked
-            for the path you choose — not a generic firehose.
+            {APP_TAGLINE}. Personalized articles, Reddit, YouTube, career advice,
+            and tech career roadmaps ranked for the path you choose — not a
+            generic firehose.
           </p>
           <div className="mt-8 flex w-full flex-col gap-3 sm:mt-10 sm:w-auto sm:flex-row sm:flex-wrap">
             <Link href="/login" className="w-full sm:w-auto">
@@ -68,22 +130,34 @@ export default function LandingPage() {
 
       {/* Below fold — one job sections on light canvas */}
       <section className="relative z-10 bg-[color:var(--background)]">
+        <div className="mx-auto max-w-6xl border-t border-[color:var(--border)] px-5 py-10 sm:px-8">
+          <h2 className="font-display text-2xl font-bold uppercase tracking-tight sm:text-3xl">
+            What is DevArena?
+          </h2>
+          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[color:var(--muted-foreground)] sm:text-base">
+            DevArena (Dev Arena) is a personal technology knowledge hub for
+            software engineers and aspiring developers. Follow your interests —
+            frontend, backend, DevOps, data, AI, cybersecurity — and get a
+            Skills feed for tooling plus an Advice lane for career paths,
+            roadmaps, interviews, and getting started.
+          </p>
+        </div>
         <div className="mx-auto grid max-w-6xl gap-0 border-t border-[color:var(--border)] md:grid-cols-3">
           {[
             {
               k: "01",
               title: "Matched feeds",
-              body: "DEV, HN, Medium, Reddit, YouTube — filtered to your interests.",
+              body: "DEV, HN, Medium, Reddit, YouTube — filtered to your developer interests.",
             },
             {
               k: "02",
-              title: "Live sync",
-              body: "Refresh pulls fresh signal. Empty beats filler.",
+              title: "Career advice",
+              body: "Tips, roadmaps, and getting-started guidance for beginners and mid-level engineers.",
             },
             {
               k: "03",
               title: "Career tracks",
-              body: "Stage-based roadmaps with real resources and progress.",
+              body: "Stage-based tech career roadmaps with free and paid resources that move careers.",
             },
           ].map((item) => (
             <div
@@ -111,7 +185,8 @@ export default function LandingPage() {
               Your signal.
             </h2>
             <p className="mt-3 max-w-md text-[color:var(--muted-foreground)]">
-              Pick interests once. {APP_NAME} keeps every surface aligned.
+              Pick interests once. {APP_NAME} keeps every surface aligned —
+              articles, discussions, videos, and roadmaps.
             </p>
           </div>
           <Link href="/login">
@@ -125,6 +200,18 @@ export default function LandingPage() {
           </Link>
         </div>
       </section>
+
+      <footer className="relative z-10 border-t border-[color:var(--border)] bg-[color:var(--background)]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-sm text-[color:var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <p>
+            © {new Date().getFullYear()} {APP_NAME} — personal technology
+            knowledge hub for developers.
+          </p>
+          <Link href="/login" className="hover:text-[color:var(--accent)]">
+            Sign in
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }
