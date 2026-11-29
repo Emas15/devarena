@@ -160,6 +160,12 @@ export default async function RoadmapDetailPage({
         following={Boolean(follow)}
         stages={journeyStages}
         tip={tip}
+        prerequisites={
+          (roadmap.prerequisites as Array<{
+            title: string;
+            description: string;
+          }>) ?? []
+        }
       />
 
       <section className="card-surface space-y-4 p-6">
