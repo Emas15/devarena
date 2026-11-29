@@ -12,6 +12,7 @@ import { JourneyTraveler } from "@/components/roadmaps/journey-traveler";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  bubbleAlign,
   buildJourneyPath,
   getJourneyViewBox,
   resolveTravelerStageOrder,
@@ -98,7 +99,6 @@ export function JourneyMap({
   );
 
   const [selectedOrder, setSelectedOrder] = useState(progressOrder);
-  /** Where the sprite currently stands (walks between camps). */
   const [standOrder, setStandOrder] = useState(progressOrder);
   const [walking, setWalking] = useState(false);
   const walkGen = useRef(0);
@@ -117,6 +117,12 @@ export function JourneyMap({
 
   const standStage =
     stages.find((s) => s.stage_order === standOrder) ?? stages[0] ?? null;
+  const stageTopicDone =
+    standStage?.topics.filter(
+      (t) => t.status === "completed" || t.status === "skipped",
+    ).length ?? 0;
+  const stageTopicTotal = standStage?.topics.length ?? 0;
+
   const thought = resolveJourneyThought({
     percent,
     stageOrder: standOrder,
@@ -125,7 +131,13 @@ export function JourneyMap({
     hasProjects: Boolean(
       standStage?.topics.some((t) => (t.project_ideas?.length ?? 0) > 0),
     ),
+    stageTopicDone,
+    stageTopicTotal,
   });
+
+  const align = standPoint
+    ? bubbleAlign(standPoint.x, view.width)
+    : "center";
 
   async function walkTo(targetOrder: number, alsoSelect = true) {
     if (!stages.length) return;
@@ -139,7 +151,10 @@ export function JourneyMap({
       setStandOrder(targetOrder);
       return;
     }
-    if (fromIdx === toIdx) return;
+    if (fromIdx === toIdx) {
+      if (alsoSelect) setSelectedOrder(targetOrder);
+      return;
+    }
 
     setWalking(true);
     const step = toIdx > fromIdx ? 1 : -1;
@@ -151,7 +166,7 @@ export function JourneyMap({
     }
     if (walkGen.current === gen) setWalking(false);
 
-    const el = document.getElementById(`stage-camp-${targetOrder}`);
+    const el = document.getElementById(`stage-camp-panel`);
     el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
@@ -159,7 +174,6 @@ export function JourneyMap({
     void walkTo(order, true);
   }
 
-  // Career progress moved forward → walk (and open) the new career camp.
   const progressBoot = useRef(true);
   useEffect(() => {
     if (progressBoot.current) {
@@ -169,7 +183,7 @@ export function JourneyMap({
     if (progressOrder !== standOrder) {
       void walkTo(progressOrder, true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- career camp only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progressOrder]);
 
   const travelerLeftPct = standPoint
@@ -178,6 +192,13 @@ export function JourneyMap({
   const travelerTopPct = standPoint
     ? (standPoint.y / view.height) * 100
     : 0;
+
+  const travelerTransform =
+    align === "left"
+      ? "translate(-12%, -100%)"
+      : align === "right"
+        ? "translate(-88%, -100%)"
+        : "translate(-50%, -100%)";
 
   return (
     <div className="space-y-6">
@@ -218,27 +239,29 @@ export function JourneyMap({
         </div>
       </header>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <section className="card-surface relative overflow-hidden p-3 sm:p-4">
-          <div className="mb-3 flex items-center justify-between gap-2 px-1">
+      {/* Vertical stack: character map on top, career camp below */}
+      <div className="flex flex-col gap-6">
+        <section className="card-surface relative p-3 sm:p-5">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2 px-1">
             <div>
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[color:var(--accent-2)]">
-                World path
+                Character & movement
               </p>
-              <h2 className="font-display text-lg font-bold uppercase tracking-tight">
+              <h2 className="font-display text-xl font-bold uppercase tracking-tight sm:text-2xl">
                 Your expedition
               </h2>
             </div>
             <p className="text-xs text-[color:var(--muted-foreground)]">
-              Tap a camp — your traveler walks there
+              Tap a camp — traveler walks + thought updates
             </p>
           </div>
 
-          <div className="relative overflow-x-auto rounded-xl border border-[color:var(--border)] bg-[linear-gradient(160deg,#d9cbb8_0%,#cbb89f_40%,#b8a486_100%)] dark:bg-[linear-gradient(160deg,#2a2218_0%,#1c1610_50%,#14100c_100%)]">
-            <div className="relative min-w-[36rem]">
+          {/* overflow-visible so bubble/traveler never clip */}
+          <div className="relative overflow-x-auto overflow-y-visible rounded-2xl border border-[color:var(--border)] bg-[linear-gradient(160deg,#d9cbb8_0%,#cbb89f_40%,#b8a486_100%)] dark:bg-[linear-gradient(160deg,#2a2218_0%,#1c1610_50%,#14100c_100%)]">
+            <div className="relative mx-auto min-w-[40rem] max-w-5xl px-2 pb-4 pt-2">
               <svg
                 viewBox={view.viewBox}
-                className="h-auto min-h-[22rem] w-full"
+                className="h-auto min-h-[26rem] w-full"
                 role="img"
                 aria-label="Interactive roadmap journey map"
               >
@@ -270,11 +293,11 @@ export function JourneyMap({
                   fill="url(#journey-grain)"
                 />
                 <path
-                  d="M0 560 Q 180 480 360 540 T 720 500 T 1000 560 L 1000 720 L 0 720 Z"
+                  d="M0 620 Q 180 540 360 600 T 720 560 T 1000 620 L 1000 780 L 0 780 Z"
                   fill="rgba(90,120,70,0.22)"
                 />
                 <path
-                  d="M0 620 Q 250 560 500 600 T 1000 580 L 1000 720 L 0 720 Z"
+                  d="M0 680 Q 250 620 500 660 T 1000 640 L 1000 780 L 0 780 Z"
                   fill="rgba(70,100,60,0.18)"
                 />
 
@@ -365,7 +388,7 @@ export function JourneyMap({
                         </text>
                       )}
                       <text
-                        y={46}
+                        y={48}
                         textAnchor="middle"
                         fontSize="12"
                         fontWeight="700"
@@ -391,28 +414,43 @@ export function JourneyMap({
                 })}
               </svg>
 
-              {/* HTML traveler + thought — CSS transitions actually animate */}
               {standPoint ? (
                 <div
-                  className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[108%] transition-[left,top] duration-500 ease-out"
+                  className="pointer-events-none absolute z-20 transition-[left,top] duration-500 ease-out"
                   style={{
                     left: `${travelerLeftPct}%`,
                     top: `${travelerTopPct}%`,
+                    transform: travelerTransform,
                   }}
                 >
-                  <div className="mb-1 flex justify-center">
+                  <div
+                    className={cn(
+                      "mb-2 flex",
+                      align === "left"
+                        ? "justify-start"
+                        : align === "right"
+                          ? "justify-end"
+                          : "justify-center",
+                    )}
+                  >
                     <JourneyThoughtBubble
                       thought={thought}
                       prerequisites={prerequisites}
+                      align={align}
                     />
                   </div>
                   <div
                     className={cn(
-                      "mx-auto w-12",
+                      "w-14",
+                      align === "left"
+                        ? "ml-4"
+                        : align === "right"
+                          ? "ml-auto mr-4"
+                          : "mx-auto",
                       walking ? "animate-journey-walk" : "animate-journey-bob",
                     )}
                   >
-                    <JourneyTraveler />
+                    <JourneyTraveler className="h-14 w-14" />
                   </div>
                 </div>
               ) : null}
@@ -426,7 +464,7 @@ export function JourneyMap({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5 text-[color:var(--accent-2)]" />{" "}
-              Career camp (progress)
+              Career camp
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5" /> Tap any camp to walk
@@ -435,49 +473,51 @@ export function JourneyMap({
         </section>
 
         <section
-          id={selected ? `stage-camp-${selected.stage_order}` : undefined}
-          className="card-surface flex max-h-[40rem] flex-col overflow-hidden xl:max-h-[44rem]"
+          id="stage-camp-panel"
+          className="card-surface overflow-hidden"
         >
           {selected ? (
-            <>
-              <div className="border-b border-[color:var(--border)] bg-[color:var(--muted)]/40 px-5 py-4">
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[color:var(--accent-2)]">
-                  Camp {selected.stage_order} of {stages.length}
-                </p>
-                <h3 className="mt-1 font-display text-xl font-bold uppercase tracking-tight">
-                  {selected.title}
-                </h3>
-                <p className="mt-2 text-sm text-[color:var(--muted-foreground)]">
-                  {selected.description}
-                </p>
-                {selected.why_it_matters ? (
-                  <p className="mt-2 text-sm">
-                    <strong className="text-[color:var(--foreground)]">
-                      Why it matters:
-                    </strong>{" "}
-                    {selected.why_it_matters}
-                  </p>
-                ) : null}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {stages.map((s) => (
-                    <Button
-                      key={s.id}
-                      size="sm"
-                      variant={
-                        s.stage_order === selected.stage_order
-                          ? "primary"
-                          : "outline"
-                      }
-                      onClick={() => jumpTo(s.stage_order)}
-                    >
-                      {s.stage_order}
-                    </Button>
-                  ))}
+            <div className="space-y-0">
+              <div className="space-y-4 px-5 py-6 sm:px-8 sm:py-7">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="max-w-2xl">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[color:var(--accent-2)]">
+                      Camp {selected.stage_order} of {stages.length}
+                    </p>
+                    <h3 className="mt-2 font-display text-2xl font-bold uppercase tracking-tight sm:text-3xl">
+                      {selected.title}
+                    </h3>
+                    <p className="mt-3 text-sm leading-relaxed text-[color:var(--muted-foreground)] sm:text-base">
+                      {selected.description}
+                    </p>
+                    {selected.why_it_matters ? (
+                      <p className="mt-3 text-sm leading-relaxed">
+                        <span className="font-semibold">Why it matters — </span>
+                        {selected.why_it_matters}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {stages.map((s) => (
+                      <Button
+                        key={s.id}
+                        size="sm"
+                        variant={
+                          s.stage_order === selected.stage_order
+                            ? "primary"
+                            : "outline"
+                        }
+                        onClick={() => jumpTo(s.stage_order)}
+                      >
+                        {s.stage_order}
+                      </Button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
-                {selected.topics.map((topic) => {
+              <div className="space-y-8 border-t border-[color:var(--border)] px-5 py-6 sm:px-8 sm:py-8">
+                {selected.topics.map((topic, idx) => {
                   const free = topic.resources.filter(
                     (r) => r.is_free !== false,
                   );
@@ -485,53 +525,65 @@ export function JourneyMap({
                     (r) => r.is_free === false,
                   );
                   return (
-                    <div
+                    <article
                       key={topic.id}
-                      className="rounded-xl border border-[color:var(--border)] bg-[color:var(--card)] p-4"
+                      className="space-y-5 border-b border-[color:var(--border)] pb-8 last:border-b-0 last:pb-0"
                     >
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0">
-                          <h4 className="font-semibold">{topic.title}</h4>
-                          <p className="mt-1 text-sm text-[color:var(--muted-foreground)]">
+                      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                        <div className="min-w-0 max-w-2xl">
+                          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[color:var(--muted-foreground)]">
+                            Topic {idx + 1}
+                          </p>
+                          <h4 className="mt-1 text-lg font-semibold tracking-tight">
+                            {topic.title}
+                          </h4>
+                          <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted-foreground)]">
                             {topic.description}
                           </p>
+                          {topic.why_it_matters ? (
+                            <p className="mt-3 text-sm leading-relaxed">
+                              <span className="font-semibold">Why — </span>
+                              {topic.why_it_matters}
+                            </p>
+                          ) : null}
                         </div>
                         <TopicStatusControls
                           topicId={topic.id}
                           status={topic.status}
                         />
                       </div>
-                      {topic.why_it_matters ? (
-                        <p className="mt-3 text-sm">
-                          <strong>Why:</strong> {topic.why_it_matters}
-                        </p>
-                      ) : null}
+
                       {topic.project_ideas?.length ? (
-                        <div className="mt-3">
+                        <div className="rounded-xl bg-[color:var(--muted)]/40 px-4 py-3 sm:px-5">
                           <p className="text-xs font-bold uppercase tracking-wide text-[color:var(--accent-2)]">
                             Build for ROI
                           </p>
-                          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[color:var(--muted-foreground)]">
+                          <ul className="mt-2 space-y-1.5 text-sm text-[color:var(--muted-foreground)]">
                             {topic.project_ideas.map((idea) => (
-                              <li key={idea}>{idea}</li>
+                              <li key={idea} className="flex gap-2">
+                                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--accent)]" />
+                                <span>{idea}</span>
+                              </li>
                             ))}
                           </ul>
                         </div>
                       ) : null}
 
-                      {free.length ? (
-                        <ResourceGroup label="Best free" resources={free} />
-                      ) : null}
-                      {paid.length ? (
-                        <ResourceGroup label="Best paid" resources={paid} />
-                      ) : null}
-                    </div>
+                      <div className="grid gap-6 md:grid-cols-2">
+                        {free.length ? (
+                          <ResourceGroup label="Best free" resources={free} />
+                        ) : null}
+                        {paid.length ? (
+                          <ResourceGroup label="Best paid" resources={paid} />
+                        ) : null}
+                      </div>
+                    </article>
                   );
                 })}
               </div>
-            </>
+            </div>
           ) : (
-            <div className="flex flex-1 items-center justify-center p-8 text-sm text-[color:var(--muted-foreground)]">
+            <div className="flex items-center justify-center p-12 text-sm text-[color:var(--muted-foreground)]">
               Select a camp on the map to begin.
             </div>
           )}
@@ -549,7 +601,7 @@ function ResourceGroup({
   resources: JourneyResource[];
 }) {
   return (
-    <div className="mt-4 space-y-2">
+    <div className="space-y-2.5">
       <p className="text-xs font-bold uppercase tracking-wide text-[color:var(--accent-2)]">
         {label}
       </p>
@@ -560,20 +612,19 @@ function ResourceGroup({
           target="_blank"
           rel="noopener noreferrer"
           className={cn(
-            "flex items-start justify-between gap-3 rounded-lg border border-[color:var(--border)] px-3 py-2.5 text-sm transition-colors",
-            "bg-[color:var(--muted)]/50 hover:border-[color:var(--ink)] hover:bg-[color:var(--muted)]",
+            "flex items-start justify-between gap-3 rounded-xl border border-[color:var(--border)] px-3.5 py-3 text-sm transition-colors",
+            "bg-[color:var(--card)] hover:border-[color:var(--ink)]",
           )}
         >
           <div className="min-w-0">
             <p className="font-medium">{resource.title}</p>
-            <p className="text-[color:var(--muted-foreground)]">
+            <p className="mt-0.5 text-[color:var(--muted-foreground)]">
               {resource.platform || "Resource"}
               {resource.is_free === false ? " · Paid" : " · Free"}
               {resource.difficulty ? ` · ${resource.difficulty}` : ""}
-              {resource.resource_type ? ` · ${resource.resource_type}` : ""}
             </p>
           </div>
-          <ExternalLink className="mt-0.5 h-4 w-4 shrink-0" />
+          <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 opacity-60" />
         </a>
       ))}
     </div>

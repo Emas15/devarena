@@ -2,23 +2,41 @@
 
 import type { JourneyThought } from "@/lib/roadmaps/journey-thoughts";
 import { ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export type PrerequisiteItem = { title: string; description: string };
 
 export function JourneyThoughtBubble({
   thought,
   prerequisites,
+  align = "center",
 }: {
   thought: JourneyThought;
   prerequisites: PrerequisiteItem[];
+  align?: "left" | "center" | "right";
 }) {
   const [open, setOpen] = useState(thought.kind === "prereq");
 
+  useEffect(() => {
+    setOpen(thought.kind === "prereq");
+  }, [thought.kind, thought.line]);
+
+  const showPrereq =
+    (thought.kind === "prereq" || thought.kind === "start") &&
+    prerequisites.length > 0;
+
   return (
-    <div className="pointer-events-auto relative w-[11.5rem] select-none sm:w-[13rem]">
-      <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2 shadow-[0_8px_24px_rgba(16,12,10,0.18)]">
-        <p className="text-[11px] leading-snug text-[color:var(--foreground)] sm:text-xs">
+    <div
+      className={`pointer-events-auto relative w-[13.5rem] select-none sm:w-[15rem] ${
+        align === "left"
+          ? "origin-bottom-left"
+          : align === "right"
+            ? "origin-bottom-right"
+            : "origin-bottom"
+      }`}
+    >
+      <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3.5 py-2.5 shadow-[0_10px_28px_rgba(16,12,10,0.2)]">
+        <p className="text-xs leading-snug text-[color:var(--foreground)]">
           {thought.line}
         </p>
         {thought.hint ? (
@@ -27,7 +45,7 @@ export function JourneyThoughtBubble({
           </p>
         ) : null}
 
-        {thought.kind === "prereq" && prerequisites.length > 0 ? (
+        {showPrereq ? (
           <div className="mt-2">
             <button
               type="button"
@@ -43,7 +61,7 @@ export function JourneyThoughtBubble({
               />
             </button>
             {open ? (
-              <ul className="mt-2 max-h-28 space-y-1.5 overflow-y-auto rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] p-2">
+              <ul className="mt-2 max-h-32 space-y-1.5 overflow-y-auto rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] p-2">
                 {prerequisites.map((p) => (
                   <li key={p.title}>
                     <p className="text-[10px] font-semibold leading-tight">
@@ -61,12 +79,19 @@ export function JourneyThoughtBubble({
 
         {thought.kind === "project" ? (
           <p className="mt-2 text-[10px] font-medium text-[color:var(--accent-2)]">
-            Scroll the camp panel → Build for ROI
+            Tip: open Build for ROI in the camp below
           </p>
         ) : null}
       </div>
-      {/* Cloud stem */}
-      <div className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-[color:var(--border)] bg-[color:var(--card)]" />
+      <div
+        className={`absolute -bottom-1.5 h-3 w-3 rotate-45 border-b border-r border-[color:var(--border)] bg-[color:var(--card)] ${
+          align === "left"
+            ? "left-6"
+            : align === "right"
+              ? "right-6"
+              : "left-1/2 -translate-x-1/2"
+        }`}
+      />
     </div>
   );
 }

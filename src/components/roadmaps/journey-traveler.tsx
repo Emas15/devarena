@@ -3,8 +3,8 @@ export function JourneyTraveler({ className }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 48 56"
-      width="48"
-      height="56"
+      width="56"
+      height="64"
       className={className}
       aria-hidden
     >
