@@ -9,6 +9,10 @@ import {
   adviceRedditSubs,
   stampAdviceLane,
 } from "@/lib/adapters/lanes/advice";
+import {
+  ADVICE_REDDIT_CORPUS,
+  adviceRedditSearchUrl,
+} from "@/lib/adapters/lanes/advice-reddit-corpus";
 
 interface RedditTokenResponse {
   access_token?: string;
@@ -124,16 +128,35 @@ async function fetchListingOAuth(
   return json.data?.children ?? [];
 }
 
-/** Public JSON / RSS — no Reddit OAuth app required. */
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Public JSON / RSS — no Reddit OAuth app required.
+ * `fast` skips slow proxy chains (Advice refresh must not hang ~20–45s).
+ */
 async function fetchListingPublic(
   subreddit: string,
   sort: "hot" | "new",
+  fast = false,
 ): Promise<RedditChild[]> {
   const headers = {
     "User-Agent": userAgent(),
     Accept: "application/json,text/html;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
   };
+  const timeoutMs = fast ? 2_500 : 8_000;
 
   const endpoints = [
     `https://www.reddit.com/r/${encodeURIComponent(subreddit)}/${sort}.json?limit=25&raw_json=1`,
@@ -142,35 +165,48 @@ async function fetchListingPublic(
 
   let lastStatus = 0;
   for (const url of endpoints) {
-    const res = await fetch(url, { headers, next: { revalidate: 0 } });
-    lastStatus = res.status;
-    if (!res.ok) continue;
-    const json = (await res.json()) as {
-      data?: { children?: RedditChild[] };
-    };
-    const children = json.data?.children ?? [];
-    if (children.length) return children;
+    try {
+      const res = await fetchWithTimeout(
+        url,
+        { headers, next: { revalidate: 0 } },
+        timeoutMs,
+      );
+      lastStatus = res.status;
+      if (!res.ok) continue;
+      const json = (await res.json()) as {
+        data?: { children?: RedditChild[] };
+      };
+      const children = json.data?.children ?? [];
+      if (children.length) return children;
+    } catch {
+      // try next
+    }
   }
 
-  // RSS often still works when JSON is blocked from cloud IPs.
+  // One RSS attempt — skip multi-proxy hang in fast/Advice mode.
   const rssUrl = `https://www.reddit.com/r/${encodeURIComponent(subreddit)}/${sort}/.rss?limit=25`;
-  const rssAttempts = [
-    rssUrl,
-    // Proxy fallbacks — Vercel/datacenter IPs frequently get Reddit 403.
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(rssUrl)}`,
-    `https://corsproxy.io/?${encodeURIComponent(rssUrl)}`,
-  ];
+  const rssAttempts = fast
+    ? [rssUrl]
+    : [
+        rssUrl,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(rssUrl)}`,
+        `https://corsproxy.io/?${encodeURIComponent(rssUrl)}`,
+      ];
 
   let lastRssStatus = 0;
   for (const url of rssAttempts) {
     try {
-      const rssRes = await fetch(url, {
-        headers: {
-          "User-Agent": userAgent(),
-          Accept: "application/rss+xml,application/xml,text/xml,*/*",
+      const rssRes = await fetchWithTimeout(
+        url,
+        {
+          headers: {
+            "User-Agent": userAgent(),
+            Accept: "application/rss+xml,application/xml,text/xml,*/*",
+          },
+          next: { revalidate: 0 },
         },
-        next: { revalidate: 0 },
-      });
+        timeoutMs,
+      );
       lastRssStatus = rssRes.status;
       if (!rssRes.ok) continue;
       const xml = await rssRes.text();
@@ -292,6 +328,39 @@ function mapPost(child: RedditChild, slugs: string[]): NormalizedContent | null 
   });
 }
 
+/** Curated career/roadmap Reddit deep-links when live API is blocked. */
+function seedAdviceRedditItems(slugs: string[]): NormalizedContent[] {
+  const now = Date.now();
+  return ADVICE_REDDIT_CORPUS.map((seed, i) => {
+    const originalUrl = adviceRedditSearchUrl(seed);
+    return withDefaults({
+      externalId: `advice_corpus_${seed.sub}_${i}`,
+      title: seed.title,
+      description: seed.blurb,
+      bodyPreview: `${seed.blurb} Opens live threads on r/${seed.sub}.`,
+      contentType: "reddit",
+      source: "reddit",
+      authorName: `r/${seed.sub}`,
+      authorUrl: `https://www.reddit.com/r/${seed.sub}/`,
+      originalUrl,
+      publishedAt: new Date(now - i * 45 * 60_000).toISOString(),
+      accessStatus: "external_only",
+      topics: inferTopics(
+        [seed.title, seed.blurb, seed.sub, seed.q, ...slugs.slice(0, 3)],
+        slugs.length ? slugs : Object.keys(INTEREST_KEYWORDS),
+      ),
+      tags: [`r/${seed.sub}`, "lane:advice", "career-advice", "curated"],
+      contentLane: "advice",
+      engagement: {
+        score: 40 - Math.min(i, 30),
+        comments: 0,
+        subreddit: seed.sub,
+        curated: 1,
+      },
+    });
+  });
+}
+
 export const redditAdapter: ContentAdapter = {
   key: "reddit",
 
@@ -303,7 +372,7 @@ export const redditAdapter: ContentAdapter = {
 
     const slugs = resolveSlugs(interestSlugs);
     const subreddits = advice
-      ? adviceRedditSubs(5)
+      ? adviceRedditSubs(3)
       : collectSubreddits(slugs);
 
     if (subreddits.length === 0) {
@@ -316,15 +385,22 @@ export const redditAdapter: ContentAdapter = {
     }
 
     try {
-      const token = useOAuth
-        ? await getAccessToken(clientId!, clientSecret!)
-        : null;
+      let token: string | null = null;
+      if (useOAuth) {
+        try {
+          token = await getAccessToken(clientId!, clientSecret!);
+        } catch (e) {
+          // Fall through to public / curated — don't fail the whole Advice refresh.
+          if (!advice) throw e;
+        }
+      }
+
       const items: NormalizedContent[] = [];
       const errors: string[] = [];
       const seen = new Set<string>();
 
-      // Advice: one parallel wave of top career subs. Skills: capped batches.
-      const limitedSubs = subreddits.slice(0, advice ? 5 : 6);
+      // Advice: 3 career subs, fast timeouts, one parallel wave.
+      const limitedSubs = subreddits.slice(0, advice ? 3 : 6);
       const batchSize = advice ? limitedSubs.length : 3;
       for (let i = 0; i < limitedSubs.length; i += batchSize) {
         const batch = limitedSubs.slice(i, i + batchSize);
@@ -332,7 +408,7 @@ export const redditAdapter: ContentAdapter = {
           batch.map(async (sub) => {
             const children = token
               ? await fetchListingOAuth(token, sub, "hot")
-              : await fetchListingPublic(sub, "hot");
+              : await fetchListingPublic(sub, "hot", advice);
             return { sub, children };
           }),
         );
@@ -357,19 +433,31 @@ export const redditAdapter: ContentAdapter = {
       }
 
       if (advice) {
-        const stamped = stampAdviceLane(items, {
+        let stamped = stampAdviceLane(items, {
           trustSource: true,
           interestSlugs: slugs,
         });
+        // Vercel IPs are often blocked (no Reddit OAuth in env) — curated corpus
+        // still gives a full Advice lane of real career/roadmap Reddit deep-links.
+        if (stamped.length < 8) {
+          for (const mapped of seedAdviceRedditItems(slugs)) {
+            const key = mapped.externalId || mapped.originalUrl;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            stamped.push(mapped);
+          }
+          stamped = stampAdviceLane(stamped, {
+            trustSource: true,
+            interestSlugs: slugs,
+          });
+        }
         return {
           items: stamped,
           error:
-            stamped.length === 0
-              ? errors.length
-                ? errors.slice(0, 3).join("; ")
-                : "No advice Reddit posts fetched"
+            items.length === 0
+              ? "Reddit live blocked — loaded curated career threads"
               : errors.length
-                ? errors.slice(0, 3).join("; ")
+                ? errors.slice(0, 2).join("; ")
                 : undefined,
         };
       }
@@ -393,9 +481,18 @@ export const redditAdapter: ContentAdapter = {
       };
     } catch (e) {
       if (advice) {
+        const curated = stampAdviceLane(seedAdviceRedditItems(slugs), {
+          trustSource: true,
+          interestSlugs: slugs,
+        });
         return {
-          items: [],
-          error: e instanceof Error ? e.message : String(e),
+          items: curated,
+          error:
+            curated.length > 0
+              ? "Reddit blocked — loaded curated career threads"
+              : e instanceof Error
+                ? e.message
+                : String(e),
         };
       }
       const seeded = seedRedditItems(slugs, subreddits.slice(0, 6));
