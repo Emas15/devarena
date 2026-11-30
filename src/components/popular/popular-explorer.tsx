@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   ArrowBigUp,
+  Bookmark,
   CircleCheck,
   Clock,
   ExternalLink,
@@ -42,7 +43,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Item = PopularItem & { alsoIn?: string[] };
@@ -270,11 +271,15 @@ function PopularCard({
   rank,
   isNew,
   interestLabel,
+  bookmarked,
+  onBookmark,
 }: {
   item: Item;
   rank: number;
   isNew: boolean;
   interestLabel?: string;
+  bookmarked: boolean;
+  onBookmark: () => void;
 }) {
   const primary = item.metrics[0];
   // Forks only matter as a sanity check next to stars; keep cards to 3 numbers.
@@ -403,6 +408,21 @@ function PopularCard({
                 {interestLabel}
               </span>
             ) : null}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="ml-auto h-11 w-11 shrink-0"
+              aria-label={bookmarked ? "Remove bookmark" : "Bookmark"}
+              title={bookmarked ? "Remove bookmark" : "Bookmark"}
+              onClick={onBookmark}
+            >
+              <Bookmark
+                className={cn(
+                  "h-4 w-4",
+                  bookmarked && "fill-current text-[color:var(--accent-2)]",
+                )}
+              />
+            </Button>
           </div>
         </div>
       </div>
@@ -493,6 +513,7 @@ export function PopularExplorer({
   initialTab = "content",
   initialWindow = "alltime",
   initialInterest = null,
+  bookmarkedIds = [],
 }: {
   interests: InterestOption[];
   /** How many interests the user has in total (we rank the first few). */
@@ -500,8 +521,63 @@ export function PopularExplorer({
   initialTab?: PopularTab;
   initialWindow?: PopularWindow;
   initialInterest?: string | null;
+  bookmarkedIds?: string[];
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [bookmarks, setBookmarks] = useState(() => new Set(bookmarkedIds));
+
+  useEffect(() => {
+    setBookmarks(new Set(bookmarkedIds));
+  }, [bookmarkedIds]);
+
+  async function toggleBookmark(item: Item) {
+    const removing = bookmarks.has(item.id);
+    setBookmarks((prev) => {
+      const next = new Set(prev);
+      if (removing) next.delete(item.id);
+      else next.add(item.id);
+      return next;
+    });
+    const res = await fetch("/api/bookmarks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(
+        removing
+          ? { popularExternalId: item.id, action: "remove" }
+          : {
+              action: "add",
+              popularItem: {
+                id: item.id,
+                source: item.source,
+                kind: item.kind,
+                title: item.title,
+                url: item.url,
+                discussionUrl: item.discussionUrl,
+                description: item.description,
+                author: item.author,
+                thumbnail: item.thumbnail,
+                interest: item.interest,
+                host: item.host,
+                onX: item.onX,
+                metrics: item.metrics,
+                publishedAt: item.publishedAt,
+              },
+            },
+      ),
+    });
+    if (!res.ok) {
+      setBookmarks((prev) => {
+        const next = new Set(prev);
+        if (removing) next.add(item.id);
+        else next.delete(item.id);
+        return next;
+      });
+      return;
+    }
+    router.refresh();
+  }
+
   const [tab, setTab] = useState<PopularTab>(initialTab);
   const [win, setWin] = useState<PopularWindow>(initialWindow);
   const [interest, setInterest] = useState<string | null>(
@@ -855,6 +931,8 @@ export function PopularExplorer({
               rank={index + 1}
               isNew={Boolean(newIds?.has(item.id))}
               interestLabel={interest ? undefined : labels.get(item.interest)}
+              bookmarked={bookmarks.has(item.id)}
+              onBookmark={() => toggleBookmark(item)}
             />
           ))
         ) : stillLoading ? (

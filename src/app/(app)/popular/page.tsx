@@ -7,6 +7,7 @@ import {
   type PopularTab,
   type PopularWindow,
 } from "@/lib/popular/types";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Most Popular" };
@@ -18,7 +19,11 @@ export default async function PopularPage({
 }) {
   const params = await searchParams;
   const { user } = await requireUser();
-  const all = await getUserInterestSlugs(user.id);
+  const supabase = await createClient();
+  const [all, bookmarksRes] = await Promise.all([
+    getUserInterestSlugs(user.id),
+    supabase.from("popular_bookmarks").select("external_id").eq("user_id", user.id),
+  ]);
   // Same cap as /api/popular, so the chips match what actually gets ranked.
   const ranked = capInterests(all);
 
@@ -34,6 +39,9 @@ export default async function PopularPage({
       initialTab={tab}
       initialWindow={window}
       initialInterest={params.topic ?? null}
+      bookmarkedIds={(bookmarksRes.data ?? [])
+        .map((row: { external_id: string }) => row.external_id)
+        .filter(Boolean)}
     />
   );
 }
