@@ -57,6 +57,14 @@ export default async function SettingsPage({
     <div className="mx-auto max-w-2xl space-y-8">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
+        <p className="mt-2 text-sm text-[color:var(--muted-foreground)]">
+          <Link
+            href="/health"
+            className="underline-offset-2 hover:underline"
+          >
+            Source health
+          </Link>
+        </p>
         <p className="mt-2 text-[color:var(--muted-foreground)]">
           Manage your profile, recommendations, and account.
         </p>

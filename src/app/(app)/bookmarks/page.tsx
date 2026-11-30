@@ -1,10 +1,7 @@
-import { ContentCard } from "@/components/content/content-card";
-import { EmptyState } from "@/components/ui/empty-state";
+import { BookmarksPanel } from "@/components/content/bookmarks-panel";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import type { ContentItem } from "@/lib/types";
-import { Bookmark } from "lucide-react";
-import Link from "next/link";
 
 export const metadata = { title: "Bookmarks" };
 
@@ -18,47 +15,39 @@ export default async function BookmarksPage() {
     .order("created_at", { ascending: false });
 
   const contentItems = (data ?? [])
-    .map((b) => b.content_items as ContentItem | null)
+    .map((b: { content_items: ContentItem | null }) => b.content_items)
     .filter(Boolean) as ContentItem[];
-  const blogs = (data ?? []).map((b) => b.blogs).filter(Boolean);
+
+  const blogs = (data ?? [])
+    .map(
+      (b: {
+        blogs: {
+          id: string;
+          title: string;
+          slug: string;
+          excerpt: string | null;
+        } | null;
+      }) => b.blogs,
+    )
+    .filter(Boolean) as Array<{
+    id: string;
+    title: string;
+    slug: string;
+    excerpt: string | null;
+  }>;
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Bookmarks</h1>
-        <p className="mt-2 text-[color:var(--muted-foreground)]">Saved for later.</p>
+        <h1 className="font-display text-2xl font-bold uppercase tracking-tight sm:text-3xl">
+          Bookmarks
+        </h1>
+        <p className="mt-2 text-sm text-[color:var(--muted-foreground)]">
+          Saved for later — search, filter by type, remove anytime.
+        </p>
       </div>
 
-      {contentItems.length ? (
-        <div className="space-y-3">
-          {contentItems.map((item) => (
-            <ContentCard key={item.id} item={item} />
-          ))}
-        </div>
-      ) : null}
-
-      {blogs.length ? (
-        <div className="space-y-3">
-          {blogs.map((blog) => (
-            <Link
-              key={blog.id}
-              href={`/blogs/view/${blog.slug}`}
-              className="card-surface block p-4"
-            >
-              <p className="font-medium">{blog.title}</p>
-              <p className="mt-1 text-sm text-[color:var(--muted-foreground)]">{blog.excerpt}</p>
-            </Link>
-          ))}
-        </div>
-      ) : null}
-
-      {!contentItems.length && !blogs.length ? (
-        <EmptyState
-          icon={Bookmark}
-          title="No bookmarks yet"
-          description="Save articles and discussions from your feed to find them here."
-        />
-      ) : null}
+      <BookmarksPanel contentItems={contentItems} blogs={blogs} />
     </div>
   );
 }

@@ -133,4 +133,36 @@ assert.equal(
   true,
 );
 
+function scoreFreshness(item, now = Date.now()) {
+  const MS_DAY = 86_400_000;
+  let publish = 0.2;
+  if (item.published_at) {
+    const ageDays = Math.max(0, (now - new Date(item.published_at).getTime()) / MS_DAY);
+    publish = Math.max(0, Math.min(1, Math.exp(-ageDays / 43)));
+  }
+  let retrieved = 0;
+  if (item.retrieved_at) {
+    const ageHours = Math.max(0, (now - new Date(item.retrieved_at).getTime()) / 3_600_000);
+    retrieved = Math.max(0, Math.min(1, Math.exp(-ageHours / 20)));
+  }
+  return Math.max(0, Math.min(1, publish * 0.35 + retrieved * 0.65));
+}
+
+const nowFresh = Date.parse("2026-11-30T12:00:00Z");
+const freshSynced = scoreFreshness(
+  {
+    published_at: "2025-01-01T00:00:00Z",
+    retrieved_at: "2026-11-30T11:30:00Z",
+  },
+  nowFresh,
+);
+const staleSynced = scoreFreshness(
+  {
+    published_at: "2025-01-01T00:00:00Z",
+    retrieved_at: "2026-10-01T00:00:00Z",
+  },
+  nowFresh,
+);
+assert.ok(freshSynced > staleSynced, "just-synced items outrank stale retrieves");
+
 console.log("content-quality tests: ok");

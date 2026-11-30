@@ -74,6 +74,7 @@ export default function LandingPage() {
       <div className="absolute inset-0 -z-10 ink-panel">
         <div className="animate-hero-drift absolute -right-[20%] top-[-10%] h-[70vh] w-[70vw] rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--accent)_35%,transparent),transparent_65%)]" />
         <div className="absolute inset-0 opacity-[0.07] [background-image:repeating-linear-gradient(-18deg,transparent,transparent_40px,#fff_40px,#fff_41px)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(16,12,10,0.72)_0%,rgba(16,12,10,0.45)_55%,rgba(16,12,10,0.25)_100%)]" />
       </div>
 
       <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-6 sm:px-8">

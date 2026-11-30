@@ -184,9 +184,12 @@ export function ContentCard({
             </h3>
           </CardLink>
 
-          {item.description ? (
-            <p className="mt-1.5 hidden text-sm text-[color:var(--muted-foreground)] line-clamp-2 sm:block">
-              {truncate(item.description, 160)}
+          {item.body_preview || item.description ? (
+            <p className="mt-1.5 text-sm text-[color:var(--muted-foreground)] line-clamp-2">
+              <span className="font-semibold text-[color:var(--foreground)]/70">
+                TL;DR —{" "}
+              </span>
+              {truncate(item.body_preview || item.description || "", 160)}
             </p>
           ) : null}
 
