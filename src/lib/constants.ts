@@ -346,10 +346,10 @@ export const NAV_ITEMS = [
   { href: "/home", label: "Home", shortLabel: "Home", icon: "Home" },
   { href: "/articles", label: "Articles", shortLabel: "Articles", icon: "BookOpen" },
   { href: "/reddit", label: "Reddit", shortLabel: "Reddit", icon: "MessageSquare" },
-  { href: "/youtube", label: "YouTube", shortLabel: "Videos", icon: "Video" },
-  { href: "/roadmaps", label: "Roadmaps", shortLabel: "Paths", icon: "Map" },
+  { href: "/youtube", label: "YouTube", shortLabel: "YouTube", icon: "Video" },
+  { href: "/roadmaps", label: "Roadmaps", shortLabel: "Roadmaps", icon: "Map" },
   { href: "/following", label: "Following", shortLabel: "Following", icon: "Users" },
-  { href: "/bookmarks", label: "Bookmarks", shortLabel: "Saved", icon: "Bookmark" },
+  { href: "/bookmarks", label: "Bookmarks", shortLabel: "Bookmarks", icon: "Bookmark" },
   { href: "/blogs", label: "My Blogs", shortLabel: "Blogs", icon: "PenSquare" },
   // Progress / XP — hidden for now
   // { href: "/progress", label: "Progress", shortLabel: "XP", icon: "Trophy" },
