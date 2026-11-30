@@ -10,6 +10,8 @@ const SOURCE_COLORS: Record<string, string> = {
   hackernews: "bg-amber-600/20 text-amber-950 dark:bg-amber-500/10 dark:text-amber-300",
   reddit: "bg-red-600/15 text-red-900 dark:bg-red-500/10 dark:text-red-300",
   youtube: "bg-rose-600/15 text-rose-900 dark:bg-rose-500/10 dark:text-rose-300",
+  github: "bg-violet-600/15 text-violet-900 dark:bg-violet-500/10 dark:text-violet-300",
+  x: "bg-zinc-800/15 text-zinc-900 dark:bg-zinc-400/15 dark:text-zinc-200",
   devarena: "bg-[color:var(--accent-soft)] text-[color:var(--accent-2)] dark:text-[color:var(--accent)]",
 };
 
