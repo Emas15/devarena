@@ -17,17 +17,10 @@ function parseLane(raw?: string): ContentLane {
 
 function ArticlesHeader({ lane }: { lane: ContentLane }) {
   return (
-    <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
-      <div>
-        <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">
-          Articles
-        </h1>
-        <p className="mt-2 text-sm text-[color:var(--muted-foreground)] sm:text-base">
-          {lane === "advice"
-            ? "Career guidance, getting started, and motivation for your path."
-            : "DEV, Hashnode, HN, Medium, Substack, and DevArena writers — search this page only."}
-        </p>
-      </div>
+    <div className="flex items-center justify-between gap-3">
+      <h1 className="font-display text-2xl font-bold uppercase tracking-tight sm:text-3xl">
+        Articles
+      </h1>
       <RefreshFeedButton
         lane={lane}
         sources={
