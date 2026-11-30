@@ -74,6 +74,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
   const moreActive = secondary.some(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   );
+  // While the sheet is open, only "More" should look selected — not Paths + More.
 
   return (
     <>
@@ -87,7 +88,10 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
       ) : null}
 
       {moreOpen ? (
-        <div className="fixed inset-x-0 bottom-[5.75rem] z-50 mx-auto w-[min(28rem,calc(100%-1.25rem))] overflow-hidden rounded-[1.25rem] ink-panel shadow-lift animate-arena-in">
+        <div
+          id="app-more-sheet"
+          className="fixed inset-x-0 bottom-[5.75rem] z-50 mx-auto w-[min(28rem,calc(100%-1.25rem))] overflow-hidden rounded-[1.25rem] ink-panel shadow-lift animate-arena-in"
+        >
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <div className="min-w-0">
               <p className="truncate font-display text-sm font-bold uppercase tracking-tight text-[color:var(--panel-ink-fg)]">
@@ -140,13 +144,15 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
         <div className="mx-auto flex h-[4.25rem] max-w-lg items-stretch gap-0.5 rounded-[1.25rem] ink-panel px-1.5 shadow-lift sm:h-[4.5rem] sm:max-w-3xl sm:px-2">
           {primary.map((item) => {
             const Icon = ICONS[item.icon as keyof typeof ICONS];
-            const active =
+            const routeActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active = routeActive && !moreOpen;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 prefetch
+                aria-current={routeActive ? "page" : undefined}
                 className={cn(
                   "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-bold uppercase tracking-wide transition-all sm:px-1 sm:text-[11px]",
                   active
@@ -191,6 +197,8 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
           <button
             type="button"
             onClick={() => setMoreOpen((v) => !v)}
+            aria-expanded={moreOpen}
+            aria-controls="app-more-sheet"
             className={cn(
               "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-bold uppercase tracking-wide transition-all sm:px-1 sm:text-[11px]",
               moreOpen || moreActive

@@ -1,9 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 type Source =
   | "youtube"
@@ -22,27 +23,59 @@ const DEFAULT_SOURCES: Source[] = [
   "hashnode",
 ];
 
+function formatUpdated(at: number | null) {
+  if (!at) return null;
+  const mins = Math.max(0, Math.floor((Date.now() - at) / 60_000));
+  if (mins < 1) return "Updated just now";
+  if (mins === 1) return "Updated 1 min ago";
+  if (mins < 60) return `Updated ${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  return hours === 1 ? "Updated 1 hr ago" : `Updated ${hours} hr ago`;
+}
+
 export function RefreshFeedButton({
   sources = DEFAULT_SOURCES,
   lane = "skills",
+  className,
 }: {
   sources?: Source[];
   lane?: "skills" | "advice";
+  className?: string;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [, startTransition] = useTransition();
+
+  useEffect(() => {
+    let startY = 0;
+    function onTouchStart(e: TouchEvent) {
+      startY = e.touches[0]?.clientY ?? 0;
+    }
+    function onTouchEnd(e: TouchEvent) {
+      const endY = e.changedTouches[0]?.clientY ?? 0;
+      if (window.scrollY < 8 && endY - startY > 90 && !loading) {
+        void refresh();
+      }
+    }
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    return () => {
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchend", onTouchEnd);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, lane, sources.join(",")]);
 
   async function refresh() {
     setLoading(true);
     setMessage(
       lane === "advice"
-        ? "Pulling tips, roadmaps & career picks…"
-        : "Pulling fresh content for your interests…",
+        ? "Pulling career picks…"
+        : "Pulling fresh content…",
     );
 
-    // Advice must feel snappy — Reddit especially fails fast + curated fill.
     const timeoutMs =
       lane === "advice"
         ? sources.length === 1 && sources[0] === "reddit"
@@ -71,44 +104,18 @@ export function RefreshFeedButton({
       }
 
       const upserted = Number(data.upserted ?? 0);
-      const results = (data.results ?? []) as Array<{
-        source?: string;
-        upserted?: number;
-        error?: string;
-      }>;
-
-      const notes = results
-        .map((r) => {
-          const src = r.source || "src";
-          if ((r.upserted ?? 0) > 0) return `${src}+${r.upserted}`;
-          if (r.error) {
-            const lower = r.error.toLowerCase();
-            if (lower.includes("403") || lower.includes("blocked")) {
-              return `${src}: blocked`;
-            }
-            if (lower.includes("quota")) return `${src}: quota`;
-            if (lower.includes("key")) return `${src}: needs key`;
-            return `${src}: retry`;
-          }
-          return `${src}+0`;
-        })
-        .slice(0, 4);
-
-      if (upserted > 0) {
-        setMessage(`Added ${upserted} items · ${notes.join(" · ")}`);
-      } else {
-        setMessage(
-          `Caught up — no brand-new matches · ${notes.join(" · ") || "ok"}`,
-        );
-      }
-
+      setUpdatedAt(Date.now());
+      setMessage(
+        upserted > 0
+          ? `Added ${upserted} items`
+          : "Caught up — no brand-new matches",
+      );
       startTransition(() => router.refresh());
     } catch (e) {
-      const aborted =
-        e instanceof DOMException && e.name === "AbortError";
+      const aborted = e instanceof DOMException && e.name === "AbortError";
       setMessage(
         aborted
-          ? "Still running on server — refreshing what we have…"
+          ? "Still running — refreshing what we have…"
           : e instanceof Error
             ? e.message
             : "Sync failed",
@@ -117,20 +124,36 @@ export function RefreshFeedButton({
     } finally {
       clearTimeout(timer);
       setLoading(false);
+      window.setTimeout(() => setMessage(null), 3200);
     }
   }
 
+  const updatedLabel = formatUpdated(updatedAt);
+
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Button variant="primary" onClick={refresh} disabled={loading}>
+    <div className={cn("flex flex-wrap items-center gap-2", className)}>
+      <Button
+        variant="outline"
+        size="icon"
+        onClick={refresh}
+        disabled={loading}
+        aria-label={loading ? "Refreshing feed" : "Refresh feed"}
+        title="Refresh feed"
+        className="h-11 w-11 shrink-0"
+      >
         <RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
-        {loading ? "Refreshing…" : "Refresh feed"}
       </Button>
-      {message ? (
-        <span className="max-w-md text-xs font-medium text-[color:var(--muted-foreground)]">
-          {message}
-        </span>
-      ) : null}
+      <div className="min-w-0 text-xs text-[color:var(--muted-foreground)]">
+        {message ? (
+          <span className="font-medium text-[color:var(--foreground)]">
+            {message}
+          </span>
+        ) : updatedLabel ? (
+          <span>{updatedLabel}</span>
+        ) : (
+          <span className="hidden sm:inline">Pull down to refresh</span>
+        )}
+      </div>
     </div>
   );
 }

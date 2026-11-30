@@ -156,17 +156,17 @@ export function ContentCard({
             {item.published_at ? (
               <RelativeTime
                 date={item.published_at}
-                className="font-mono text-[10px] uppercase tracking-wide text-[color:var(--muted-foreground)]"
+                className="text-[12px] text-[color:var(--muted-foreground)]"
               />
             ) : null}
             {item.reading_time_minutes != null &&
             item.reading_time_minutes > 0 ? (
-              <span className="font-mono text-[10px] text-[color:var(--muted-foreground)]">
-                {item.reading_time_minutes}m
+              <span className="text-[12px] text-[color:var(--muted-foreground)]">
+                {item.reading_time_minutes}m read
               </span>
             ) : null}
             {duration ? (
-              <span className="font-mono text-[10px] text-[color:var(--muted-foreground)]">
+              <span className="text-[12px] text-[color:var(--muted-foreground)]">
                 {String(duration)}
               </span>
             ) : null}
@@ -203,21 +203,22 @@ export function ContentCard({
                   {upvotes}
                 </span>
               ) : null}
-              {typeof comments === "number" ? (
-                <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px]">
+              {typeof comments === "number" && comments > 0 ? (
+                <span className="inline-flex shrink-0 items-center gap-1 text-[12px]">
                   <MessageCircle className="h-3 w-3" />
                   {comments}
                 </span>
               ) : null}
             </div>
 
-            <div className="flex shrink-0 items-center">
+            <div className="flex shrink-0 items-center gap-0.5">
               {onBookmark ? (
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-9 w-9"
+                  className="h-11 w-11"
                   aria-label={bookmarked ? "Remove bookmark" : "Bookmark"}
+                  title={bookmarked ? "Remove bookmark" : "Bookmark"}
                   onClick={(e) => {
                     e.preventDefault();
                     onBookmark();
@@ -235,8 +236,9 @@ export function ContentCard({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-9 w-9"
-                  aria-label="Not interested"
+                  className="h-11 w-11"
+                  aria-label="Hide this item"
+                  title="Hide"
                   onClick={(e) => {
                     e.preventDefault();
                     onHide();
@@ -249,8 +251,9 @@ export function ContentCard({
                 href={item.original_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-[color:var(--muted)]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md hover:bg-[color:var(--muted)]"
                 aria-label="Open original"
+                title="Open original"
               >
                 <ExternalLink className="h-4 w-4" />
               </a>

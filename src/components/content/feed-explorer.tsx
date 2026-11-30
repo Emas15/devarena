@@ -45,14 +45,41 @@ function matchesQuery(item: ContentItem, q: string) {
   return needle.split(/\s+/).every((part) => hay.includes(part));
 }
 
+function normalizeChipKey(slug: string) {
+  return slug
+    .toLowerCase()
+    .replace(/^r\//, "")
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+/** Merge interest + community chips; drop near-duplicates (r/cloud vs cloud-computing). */
+function mergeFilterTopics(interests: string[], communities: string[]) {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const slug of [...interests, ...communities]) {
+    const key = normalizeChipKey(slug);
+    if (!key || seen.has(key)) continue;
+    // Also skip if a shorter prefix already covers this (cloud vs cloudcomputing).
+    let covered = false;
+    for (const existing of seen) {
+      if (key.startsWith(existing) || existing.startsWith(key)) {
+        covered = true;
+        break;
+      }
+    }
+    if (covered) continue;
+    seen.add(key);
+    out.push(slug);
+  }
+  return out;
+}
+
 function ChipRow({
-  label,
   topics,
   activeTopic,
   counts,
   onSelect,
 }: {
-  label?: string;
   topics: string[];
   activeTopic: string | null;
   counts: Map<string, number>;
@@ -60,34 +87,32 @@ function ChipRow({
 }) {
   if (!topics.length) return null;
   return (
-    <div className="space-y-2">
-      {label ? (
-        <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--muted-foreground)]">
-          {label}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        {!label ? (
+    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <TopicChip
+        label="All"
+        active={!activeTopic}
+        onClick={() => onSelect(null)}
+      />
+      {topics.map((slug) => {
+        const count = counts.get(slug) ?? 0;
+        if (count === 0 && activeTopic !== slug) return null;
+        const disabled = count === 0;
+        return (
           <TopicChip
-            label="All"
-            active={!activeTopic}
-            onClick={() => onSelect(null)}
+            key={slug}
+            label={`${slug.replace(/^r\//i, "").replace(/-/g, " ")} (${count})`}
+            active={activeTopic === slug}
+            className={
+              disabled
+                ? "pointer-events-none opacity-40"
+                : "shrink-0 whitespace-nowrap"
+            }
+            onClick={() => {
+              if (!disabled) onSelect(slug);
+            }}
           />
-        ) : null}
-        {topics.map((slug) => {
-          const count = counts.get(slug) ?? 0;
-          // Hide empty chips unless they're the active filter.
-          if (count === 0 && activeTopic !== slug) return null;
-          return (
-            <TopicChip
-              key={slug}
-              label={`${slug.replace(/-/g, " ")} (${count})`}
-              active={activeTopic === slug}
-              onClick={() => onSelect(slug)}
-            />
-          );
-        })}
-      </div>
+        );
+      })}
     </div>
   );
 }
@@ -103,9 +128,14 @@ function LaneToggle({
     <div
       className="inline-flex rounded-lg border border-[color:var(--border)] bg-[color:var(--card)] p-0.5"
       role="tablist"
-      aria-label="Content lane"
+      aria-label="Feed focus"
     >
-      {(["skills", "advice"] as const).map((value) => {
+      {(
+        [
+          { value: "skills" as const, label: "Tech & tools" },
+          { value: "advice" as const, label: "Career advice" },
+        ] as const
+      ).map(({ value, label }) => {
         const active = lane === value;
         return (
           <button
@@ -116,11 +146,11 @@ function LaneToggle({
             onClick={() => onChange(value)}
             className={
               active
-                ? "rounded-md bg-[color:var(--foreground)] px-3.5 py-1.5 text-sm font-semibold text-[color:var(--background)]"
-                : "rounded-md px-3.5 py-1.5 text-sm font-medium text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]"
+                ? "rounded-md bg-[color:var(--foreground)] px-3 py-1.5 text-xs font-semibold text-[color:var(--background)] sm:text-sm"
+                : "rounded-md px-3 py-1.5 text-xs font-medium text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)] sm:text-sm"
             }
           >
-            {value === "skills" ? "Skills" : "Advice"}
+            {label}
           </button>
         );
       })}
@@ -243,19 +273,25 @@ export function FeedExplorer({
     };
   }, [lane, items.length, syncSources, router]);
 
-  const interestTopics = [...new Set(topics)].slice(0, 12);
-  const communityList = [...new Set(communityTopics ?? [])].slice(0, 12);
+  const filterTopics = useMemo(
+    () =>
+      mergeFilterTopics(
+        [...new Set(topics)].slice(0, 12),
+        [...new Set(communityTopics ?? [])].slice(0, 12),
+      ),
+    [topics, communityTopics],
+  );
 
   const counts = useMemo(() => {
     const map = new Map<string, number>();
-    for (const slug of [...interestTopics, ...communityList]) {
+    for (const slug of filterTopics) {
       map.set(
         slug,
         items.filter((item) => scoreInterestChip(item, slug) >= 1.4).length,
       );
     }
     return map;
-  }, [items, interestTopics, communityList]);
+  }, [items, filterTopics]);
 
   function writeUrl(nextTopic: string | null, nextLane: ContentLane) {
     const params = new URLSearchParams();
@@ -291,54 +327,29 @@ export function FeedExplorer({
       : emptyDescription;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <LaneToggle lane={lane} onChange={selectLane} />
-        {syncNote ? (
-          <p className="text-xs font-medium text-[color:var(--accent)]">
-            {syncNote}
-          </p>
-        ) : (
-          <p className="text-xs text-[color:var(--muted-foreground)]">
-            {lane === "advice"
-              ? "Career paths, getting started, interviews & motivation"
-              : "Tech & tooling matched to your interests"}
-          </p>
-        )}
-      </div>
-
-      {communityList.length ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <TopicChip
-              label="All"
-              active={!topic}
-              onClick={() => selectTopic(null)}
-            />
-          </div>
-          <ChipRow
-            label="Interests"
-            topics={interestTopics}
-            activeTopic={topic}
-            counts={counts}
-            onSelect={selectTopic}
-          />
-          <ChipRow
-            label="Communities"
-            topics={communityList}
-            activeTopic={topic}
-            counts={counts}
-            onSelect={selectTopic}
-          />
+    <div className="space-y-3">
+      <div className="sticky top-14 z-20 -mx-3 space-y-2 border-b border-[color:var(--border)] bg-[color:var(--background)]/95 px-3 py-2 backdrop-blur-md sm:top-[4.25rem] sm:-mx-0 sm:px-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <LaneToggle lane={lane} onChange={selectLane} />
+          {syncNote ? (
+            <p className="text-xs font-medium text-[color:var(--accent)]">
+              {syncNote}
+            </p>
+          ) : (
+            <p className="text-xs text-[color:var(--muted-foreground)]">
+              {lane === "advice"
+                ? "Interviews, paths, getting started"
+                : "Tutorials & tooling for your stack"}
+            </p>
+          )}
         </div>
-      ) : (
         <ChipRow
-          topics={interestTopics}
+          topics={filterTopics}
           activeTopic={topic}
           counts={counts}
           onSelect={selectTopic}
         />
-      )}
+      </div>
 
       <p className="text-xs text-[color:var(--muted-foreground)]">
         Showing {filtered.length} of {items.length}

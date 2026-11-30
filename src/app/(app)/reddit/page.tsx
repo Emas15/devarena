@@ -17,17 +17,10 @@ function parseLane(raw?: string): ContentLane {
 
 function RedditHeader({ lane }: { lane: ContentLane }) {
   return (
-    <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
-      <div>
-        <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">
-          Reddit
-        </h1>
-        <p className="mt-2 text-sm text-[color:var(--muted-foreground)] sm:text-base">
-          {lane === "advice"
-            ? "Career questions, guidance, and getting-started threads."
-            : "Communities matched to your interests. Search filters this page only."}
-        </p>
-      </div>
+    <div className="flex items-center justify-between gap-3">
+      <h1 className="font-display text-2xl font-bold uppercase tracking-tight sm:text-3xl">
+        Reddit
+      </h1>
       <RefreshFeedButton
         lane={lane}
         sources={lane === "advice" ? ["reddit"] : ["reddit", "hackernews"]}

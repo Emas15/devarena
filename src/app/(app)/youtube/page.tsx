@@ -16,17 +16,10 @@ function parseLane(raw?: string): ContentLane {
 
 function YouTubeHeader({ lane }: { lane: ContentLane }) {
   return (
-    <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
-      <div>
-        <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">
-          YouTube
-        </h1>
-        <p className="mt-2 text-sm text-[color:var(--muted-foreground)] sm:text-base">
-          {lane === "advice"
-            ? "Career paths, motivation, and getting-started videos for your role."
-            : "Educational videos matched to your interests. Clicking opens YouTube."}
-        </p>
-      </div>
+    <div className="flex items-center justify-between gap-3">
+      <h1 className="font-display text-2xl font-bold uppercase tracking-tight sm:text-3xl">
+        YouTube
+      </h1>
       <RefreshFeedButton lane={lane} sources={["youtube"]} />
     </div>
   );
