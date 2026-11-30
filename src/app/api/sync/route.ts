@@ -86,11 +86,16 @@ export async function POST(request: Request) {
         parallel: true,
         ...laneOpts,
       });
+      const inserted = results.reduce((sum, r) => sum + (r.inserted ?? 0), 0);
+      const updated = results.reduce((sum, r) => sum + (r.updated ?? 0), 0);
       const upserted = results.reduce((sum, r) => sum + r.upserted, 0);
       return NextResponse.json({
         ok: true,
         mode: "fast",
         lane,
+        /** Brand-new rows only — use this for "Added N" UX. */
+        inserted,
+        updated,
         upserted,
         results,
         interests: (interestList ?? []).slice(0, 5),
@@ -111,9 +116,19 @@ export async function POST(request: Request) {
             ...laneOpts,
           },
     );
+    const inserted = results.reduce((sum, r) => sum + (r.inserted ?? 0), 0);
+    const updated = results.reduce((sum, r) => sum + (r.updated ?? 0), 0);
     const upserted = results.reduce((sum, r) => sum + r.upserted, 0);
 
-    return NextResponse.json({ ok: true, mode, lane, upserted, results });
+    return NextResponse.json({
+      ok: true,
+      mode,
+      lane,
+      inserted,
+      updated,
+      upserted,
+      results,
+    });
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Sync failed" },

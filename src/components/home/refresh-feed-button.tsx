@@ -103,14 +103,20 @@ export function RefreshFeedButton({
         );
       }
 
-      const upserted = Number(data.upserted ?? 0);
+      const inserted = Number(data.inserted ?? 0);
+      const updated = Number(data.updated ?? 0);
       setUpdatedAt(Date.now());
       setMessage(
-        upserted > 0
-          ? `Added ${upserted} items`
-          : "Caught up — no brand-new matches",
+        inserted > 0
+          ? `Added ${inserted} new item${inserted === 1 ? "" : "s"}`
+          : updated > 0
+            ? "Caught up — no new items (same sources)"
+            : "Caught up — no brand-new matches",
       );
-      startTransition(() => router.refresh());
+      // Bust RSC cache so the feed re-reads retrieved_at / new rows.
+      startTransition(() =>
+        router.refresh(),
+      );
     } catch (e) {
       const aborted = e instanceof DOMException && e.name === "AbortError";
       setMessage(

@@ -17,6 +17,7 @@ import { Suspense } from "react";
 import { AutoInterestSync } from "@/components/home/auto-interest-sync";
 import { SourceLagBanner } from "@/components/home/source-lag-banner";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Home" };
 
 function HomeHero({

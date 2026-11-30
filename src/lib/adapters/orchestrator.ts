@@ -10,18 +10,8 @@ import { createClient as createServerClient } from "@/lib/supabase/server";
 import type { ContentLane, NormalizedContent, SyncResult } from "@/lib/types";
 
 type DbClient = {
-  from: (table: string) => {
-    upsert: (
-      row: Record<string, unknown> | Record<string, unknown>[],
-      opts?: Record<string, unknown>,
-    ) => PromiseLike<{ error: { message: string } | null }>;
-    update: (row: Record<string, unknown>) => {
-      eq: (
-        column: string,
-        value: string,
-      ) => PromiseLike<{ error: { message: string } | null }>;
-    };
-  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  from: (table: string) => any;
 };
 
 export type SyncOptions = {
@@ -62,10 +52,49 @@ async function getSyncClient(): Promise<DbClient> {
 
 const UPSERT_CHUNK = 80;
 
+function rowKey(row: Record<string, unknown>) {
+  return `${String(row.source)}:${String(row.content_hash)}`;
+}
+
+async function loadExistingKeys(
+  db: DbClient,
+  rows: Record<string, unknown>[],
+): Promise<Set<string>> {
+  const hashes = [
+    ...new Set(rows.map((r) => String(r.content_hash)).filter(Boolean)),
+  ];
+  if (!hashes.length) return new Set();
+
+  const existing = new Set<string>();
+  // Chunk hash lookups to stay under URL/body limits.
+  for (let i = 0; i < hashes.length; i += 100) {
+    const slice = hashes.slice(i, i + 100);
+    const { data, error } = await db
+      .from("content_items")
+      .select("source, content_hash")
+      .in("content_hash", slice);
+    if (error || !data) continue;
+    for (const row of data as Array<{ source: string; content_hash: string }>) {
+      existing.add(`${row.source}:${row.content_hash}`);
+    }
+  }
+  return existing;
+}
+
+/**
+ * Insert new rows with fresh retrieved_at; update existing WITHOUT bumping
+ * retrieved_at so refresh doesn't fake "everything is new".
+ */
 async function upsertItems(
   db: DbClient,
   items: NormalizedContent[],
-): Promise<{ upserted: number; skipped: number; error?: string }> {
+): Promise<{
+  upserted: number;
+  inserted: number;
+  updated: number;
+  skipped: number;
+  error?: string;
+}> {
   const rows: Record<string, unknown>[] = [];
   let skipped = 0;
 
@@ -78,39 +107,68 @@ async function upsertItems(
   }
 
   if (!rows.length) {
-    return { upserted: 0, skipped };
+    return { upserted: 0, inserted: 0, updated: 0, skipped };
   }
 
-  let upserted = 0;
-  const errors: string[] = [];
+  const existingKeys = await loadExistingKeys(db, rows);
+  const novel: Record<string, unknown>[] = [];
+  const known: Record<string, unknown>[] = [];
 
-  for (let i = 0; i < rows.length; i += UPSERT_CHUNK) {
-    const chunk = rows.slice(i, i + UPSERT_CHUNK);
-    const { error } = await db.from("content_items").upsert(chunk, {
-      onConflict: "source,content_hash",
-      ignoreDuplicates: false,
-    });
-    if (error) {
-      // Fallback: try smaller batches so one bad row doesn't drop the whole wave.
-      for (const row of chunk) {
-        const one = await db.from("content_items").upsert(row, {
-          onConflict: "source,content_hash",
-          ignoreDuplicates: false,
-        });
-        if (one.error) {
-          skipped += 1;
-          if (errors.length < 3) errors.push(one.error.message);
-        } else {
-          upserted += 1;
-        }
-      }
+  for (const row of rows) {
+    if (existingKeys.has(rowKey(row))) {
+      // Preserve original retrieved_at — omit so ON CONFLICT UPDATE leaves it.
+      const { retrieved_at: _drop, ...rest } = row;
+      known.push(rest);
     } else {
-      upserted += chunk.length;
+      novel.push(row);
     }
   }
 
+  let inserted = 0;
+  let updated = 0;
+  const errors: string[] = [];
+
+  async function writeChunk(
+    chunk: Record<string, unknown>[],
+    kind: "insert" | "update",
+  ) {
+    if (!chunk.length) return;
+    for (let i = 0; i < chunk.length; i += UPSERT_CHUNK) {
+      const slice = chunk.slice(i, i + UPSERT_CHUNK);
+      const { error } = await db.from("content_items").upsert(slice, {
+        onConflict: "source,content_hash",
+        ignoreDuplicates: false,
+      });
+      if (error) {
+        for (const row of slice) {
+          const one = await db.from("content_items").upsert(row, {
+            onConflict: "source,content_hash",
+            ignoreDuplicates: false,
+          });
+          if (one.error) {
+            skipped += 1;
+            if (errors.length < 3) errors.push(one.error.message);
+          } else if (kind === "insert") {
+            inserted += 1;
+          } else {
+            updated += 1;
+          }
+        }
+      } else if (kind === "insert") {
+        inserted += slice.length;
+      } else {
+        updated += slice.length;
+      }
+    }
+  }
+
+  await writeChunk(novel, "insert");
+  await writeChunk(known, "update");
+
   return {
-    upserted,
+    upserted: inserted + updated,
+    inserted,
+    updated,
     skipped,
     error: errors.length ? errors.join("; ") : undefined,
   };
@@ -141,8 +199,10 @@ async function runOne(
   const adapter = getAdapter(key);
   if (!adapter) return emptyResult(key, "Unknown adapter");
 
-  // Advice lane only uses primary advice sources unless an explicit single source.
-  if (ctx.lane === "advice" && !ADVICE_SOURCES.includes(key as (typeof ADVICE_SOURCES)[number])) {
+  if (
+    ctx.lane === "advice" &&
+    !ADVICE_SOURCES.includes(key as (typeof ADVICE_SOURCES)[number])
+  ) {
     return emptyResult(key, "Skipped — not an Advice-lane source");
   }
 
@@ -155,7 +215,7 @@ async function runOne(
       .join("; ");
 
     const status: "ok" | "error" | "partial" =
-      combinedError && write.upserted === 0 && fetched.items.length === 0
+      combinedError && write.inserted === 0 && fetched.items.length === 0
         ? "error"
         : combinedError
           ? "partial"
@@ -167,6 +227,8 @@ async function runOne(
       source: key,
       fetched: fetched.items.length,
       upserted: write.upserted,
+      inserted: write.inserted,
+      updated: write.updated,
       skipped: write.skipped,
       error: combinedError || undefined,
     };

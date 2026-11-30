@@ -330,6 +330,9 @@ export function pickAdviceRedditCorpus(
   interestSlugs: string[] = [],
   limit = 28,
 ): AdviceRedditSeed[] {
+  // Rotate every ~3h so refresh isn't the exact same curated stack forever.
+  const slot = Math.floor(Date.now() / (3 * 3_600_000));
+
   const ranked = [...ADVICE_REDDIT_CORPUS]
     .map((seed, index) => ({
       seed,
@@ -338,12 +341,16 @@ export function pickAdviceRedditCorpus(
     }))
     .sort((a, b) => b.score - a.score || a.index - b.index);
 
-  const matched = ranked.filter((r) => r.score >= 2);
-  const general = ranked.filter((r) => r.score < 2);
+  const matched = ranked.filter((r) => r.score >= 2.5);
+  const general = ranked.filter((r) => r.score < 2.5);
   const picked = [
     ...matched,
-    ...general.slice(0, Math.max(6, Math.ceil(limit * 0.25))),
+    ...general.slice(0, Math.min(4, Math.ceil(limit * 0.15))),
   ].slice(0, limit);
 
-  return picked.map((r) => r.seed);
+  if (picked.length <= 1) return picked.map((r) => r.seed);
+
+  const offset = slot % picked.length;
+  const rotated = [...picked.slice(offset), ...picked.slice(0, offset)];
+  return rotated.map((r) => r.seed);
 }

@@ -41,16 +41,31 @@ function retrievedMs(item: ContentItem) {
   return item.retrieved_at ? new Date(item.retrieved_at).getTime() : 0;
 }
 
-/** Keep relative order, but float items synced in the last 2h to the front. */
+/**
+ * Float truly new inserts (retrieved_at bumped only on insert) to the front.
+ * Window is short so a refresh doesn't reshuffle the whole catalog.
+ */
 function preferFreshlyRetrieved(items: ContentItem[]): ContentItem[] {
-  const cutoff = Date.now() - 2 * 3_600_000;
+  const cutoff = Date.now() - 45 * 60_000;
   const fresh: ContentItem[] = [];
   const older: ContentItem[] = [];
   for (const item of items) {
     if (retrievedMs(item) >= cutoff) fresh.push(item);
     else older.push(item);
   }
+  fresh.sort(byFreshDesc);
   return [...fresh, ...older];
+}
+
+function demoteSeen(items: ContentItem[], recentIds: Set<string>): ContentItem[] {
+  if (!recentIds.size) return items;
+  const unseen: ContentItem[] = [];
+  const seen: ContentItem[] = [];
+  for (const item of items) {
+    if (recentIds.has(item.id)) seen.push(item);
+    else unseen.push(item);
+  }
+  return [...unseen, ...seen];
 }
 
 function filterByInterests(
@@ -162,20 +177,19 @@ export async function getPersonalizedFeed(options: {
       sort === "upvoted" ||
       sort === "discussed");
 
+  // Always load recent reads so lite feeds don't keep resurfacing the same cards.
   const [{ data: overlapRows, error: overlapError }, prefsRaw, historyRes, feedbackRes] =
     await Promise.all([
       overlapQuery,
       !lite && sort === "relevant"
         ? getUserLearningPreferenceSlugs(options.userId)
         : Promise.resolve([] as string[]),
-      needsRankingSignals
-        ? supabase
-            .from("reading_history")
-            .select("content_item_id")
-            .eq("user_id", options.userId)
-            .order("last_read_at", { ascending: false })
-            .limit(24)
-        : Promise.resolve({ data: [] as Array<{ content_item_id: string | null }> }),
+      supabase
+        .from("reading_history")
+        .select("content_item_id")
+        .eq("user_id", options.userId)
+        .order("last_read_at", { ascending: false })
+        .limit(lite ? 40 : 24),
       needsRankingSignals
         ? supabase
             .from("content_feedback")
@@ -249,17 +263,17 @@ export async function getPersonalizedFeed(options: {
             );
 
           const matched = scored.filter(
-            (s) => s.score >= 1.2 || s.hard >= CHIP_FLOOR * 0.7,
+            (s) => s.score >= 1.5 || s.hard >= CHIP_FLOOR,
           );
           const general = scored.filter(
-            (s) => s.score < 1.2 && s.hard < CHIP_FLOOR * 0.7,
+            (s) => s.score < 1.5 && s.hard < CHIP_FLOOR,
           );
-          // Majority interest-fit, small general career buffer.
+          // Tiny general buffer — off-interest career spam was filling Advice.
           const mixed = [
             ...matched,
-            ...general.slice(0, Math.min(8, Math.ceil(limit * 0.2))),
+            ...general.slice(0, Math.min(3, Math.ceil(limit * 0.1))),
           ];
-          return (mixed.length ? mixed : scored)
+          return (mixed.length ? mixed : matched.length ? matched : scored)
             .slice(0, pool)
             .map((s) => s.item);
         })()
@@ -275,31 +289,34 @@ export async function getPersonalizedFeed(options: {
 
   candidates = dedupeFeedItems(candidates);
 
-  if (sort === "latest") {
-    return [...candidates].sort(byFreshDesc).slice(0, limit);
-  }
-
-  // Lite: interest order preserved; freshly retrieved (post-refresh) float to the top.
-  if (lite) {
-    const ordered =
-      lane === "advice"
-        ? preferFreshlyRetrieved(candidates)
-        : preferFreshlyRetrieved([...candidates].sort(byFreshDesc));
-    return ordered.slice(0, limit);
-  }
-
   const history = historyRes.data ?? [];
-  const feedbackRows = (feedbackRes.data ?? []) as Array<{
-    feedback_type: string;
-    source_key: string | null;
-    content_item_id: string | null;
-  }>;
-
   const recentIds = new Set<string>(
     (history as Array<{ content_item_id: string | null }>)
       .map((h) => h.content_item_id)
       .filter((id): id is string => Boolean(id)),
   );
+
+  if (sort === "latest") {
+    return demoteSeen(
+      preferFreshlyRetrieved([...candidates].sort(byFreshDesc)),
+      recentIds,
+    ).slice(0, limit);
+  }
+
+  // Lite: new inserts first, then unseen, then previously opened cards.
+  if (lite) {
+    const ordered =
+      lane === "advice"
+        ? preferFreshlyRetrieved(candidates)
+        : preferFreshlyRetrieved([...candidates].sort(byFreshDesc));
+    return demoteSeen(ordered, recentIds).slice(0, limit);
+  }
+
+  const feedbackRows = (feedbackRes.data ?? []) as Array<{
+    feedback_type: string;
+    source_key: string | null;
+    content_item_id: string | null;
+  }>;
   const hiddenSources = new Set<string>(
     feedbackRows
       .filter((f) => f.feedback_type === "hide_source" && f.source_key)

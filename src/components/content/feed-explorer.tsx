@@ -245,9 +245,9 @@ export function FeedExplorer({
         });
         const data = await res.json().catch(() => ({}));
         if (cancelled) return;
-        const upserted = Number(data.upserted ?? 0);
-        if (upserted > 0) {
-          setSyncNote(`Added ${upserted} advice picks`);
+        const inserted = Number(data.inserted ?? data.upserted ?? 0);
+        if (inserted > 0) {
+          setSyncNote(`Added ${inserted} new advice picks`);
           startTransition(() => router.refresh());
         } else {
           setSyncNote("Still gathering advice — try Refresh feed");

@@ -107,14 +107,14 @@ export function AutoInterestSync({
             signal: controller.signal,
           });
           const data = await res.json().catch(() => ({}));
-          upserted = Number(data.upserted ?? 0);
+          upserted = Number(data.inserted ?? data.upserted ?? 0);
         } finally {
           clearTimeout(timer);
         }
       } finally {
         if (cancelled) return;
         if (upserted > 0) {
-          setNote(`Added ${upserted} fresh items`);
+          setNote(`Added ${upserted} new items`);
           startTransition(() => router.refresh());
           dismissTimer = window.setTimeout(() => setNote(null), 2500);
         } else {

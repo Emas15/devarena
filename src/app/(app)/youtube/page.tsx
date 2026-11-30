@@ -8,6 +8,7 @@ import type { ContentLane } from "@/lib/types";
 import Link from "next/link";
 import { Suspense } from "react";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "YouTube" };
 
 function parseLane(raw?: string): ContentLane {
