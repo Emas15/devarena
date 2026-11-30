@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint src --max-warnings 0",
-    "test": "node scripts/test-content-quality.mjs && node scripts/test-popular.mjs",
+    "test": "node scripts/test-content-quality.mjs && node scripts/test-popular.mjs && node scripts/test-substack-feeds.mjs",
     "sync": "curl -X POST http://localhost:3000/api/cron/sync -H \"Authorization: Bearer $CRON_SECRET\""
   },
   "dependencies": {
