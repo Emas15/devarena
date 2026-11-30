@@ -23,6 +23,26 @@ export type TopicProgressStatus = "not_started" | "learning" | "completed" | "sk
 export type BlogStatus = "draft" | "published" | "unpublished";
 export type FeedbackType = "not_interested" | "show_more" | "show_fewer" | "hide_source";
 
+/** Saved from Most Popular — external ranked items, not feed content_items. */
+export interface PopularBookmark {
+  id: string;
+  external_id: string;
+  source: string;
+  kind: string;
+  title: string;
+  url: string;
+  discussion_url: string | null;
+  description: string | null;
+  author: string | null;
+  thumbnail_url: string | null;
+  interest: string | null;
+  host: string | null;
+  on_x: boolean;
+  metrics: Array<{ key: string; value: number }>;
+  published_at: string | null;
+  created_at: string;
+}
+
 export interface Profile {
   id: string;
   email: string | null;

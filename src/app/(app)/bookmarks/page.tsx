@@ -1,18 +1,25 @@
 import { BookmarksPanel } from "@/components/content/bookmarks-panel";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import type { ContentItem } from "@/lib/types";
+import type { ContentItem, PopularBookmark } from "@/lib/types";
 
 export const metadata = { title: "Bookmarks" };
 
 export default async function BookmarksPage() {
   const { user } = await requireUser();
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("bookmarks")
-    .select("*, content_items(*), blogs(id, title, slug, excerpt)")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
+  const [{ data }, { data: popularData }] = await Promise.all([
+    supabase
+      .from("bookmarks")
+      .select("*, content_items(*), blogs(id, title, slug, excerpt)")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("popular_bookmarks")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false }),
+  ]);
 
   const contentItems = (data ?? [])
     .map((b: { content_items: ContentItem | null }) => b.content_items)
@@ -36,6 +43,29 @@ export default async function BookmarksPage() {
     excerpt: string | null;
   }>;
 
+  const popular = (popularData ?? []).map(
+    (row: Record<string, unknown>): PopularBookmark => ({
+      id: String(row.id),
+      external_id: String(row.external_id),
+      source: String(row.source),
+      kind: String(row.kind),
+      title: String(row.title),
+      url: String(row.url),
+      discussion_url: (row.discussion_url as string | null) ?? null,
+      description: (row.description as string | null) ?? null,
+      author: (row.author as string | null) ?? null,
+      thumbnail_url: (row.thumbnail_url as string | null) ?? null,
+      interest: (row.interest as string | null) ?? null,
+      host: (row.host as string | null) ?? null,
+      on_x: Boolean(row.on_x),
+      metrics: Array.isArray(row.metrics)
+        ? (row.metrics as PopularBookmark["metrics"])
+        : [],
+      published_at: (row.published_at as string | null) ?? null,
+      created_at: String(row.created_at ?? ""),
+    }),
+  );
+
   return (
     <div className="space-y-6">
       <div>
@@ -47,7 +77,7 @@ export default async function BookmarksPage() {
         </p>
       </div>
 
-      <BookmarksPanel contentItems={contentItems} blogs={blogs} />
+      <BookmarksPanel contentItems={contentItems} blogs={blogs} popular={popular} />
     </div>
   );
 }
