@@ -179,7 +179,12 @@ export interface UserStats {
 export interface SyncResult {
   source: string;
   fetched: number;
+  /** Total rows written (inserts + updates). Prefer `inserted` for UX. */
   upserted: number;
+  /** Brand-new rows this sync (these get a fresh retrieved_at). */
+  inserted: number;
+  /** Existing rows touched without bumping retrieved_at. */
+  updated: number;
   skipped: number;
   error?: string;
 }
