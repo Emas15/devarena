@@ -50,6 +50,7 @@ export default async function RoadmapDetailPage({
     is_free: boolean | null;
     difficulty: string | null;
     resource_type: string | null;
+    description: string | null;
   };
   type ProgressRow = { topic_id: string; status: string };
 
@@ -75,7 +76,7 @@ export default async function RoadmapDetailPage({
         ? supabase
             .from("roadmap_resources")
             .select(
-              "id, topic_id, title, url, platform, is_free, difficulty, resource_type",
+              "id, topic_id, title, url, platform, is_free, difficulty, resource_type, description",
             )
             .in("topic_id", topicIds)
         : Promise.resolve({ data: [] as ResourceRow[] }),
@@ -150,11 +151,17 @@ export default async function RoadmapDetailPage({
             is_free: resource.is_free,
             difficulty: resource.difficulty,
             resource_type: resource.resource_type,
+            description: resource.description,
           })),
         };
       }),
     };
   });
+
+  const displayName =
+    profile?.full_name?.trim() ||
+    profile?.username?.trim()?.replace(/_/g, " ") ||
+    null;
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
@@ -168,7 +175,7 @@ export default async function RoadmapDetailPage({
         following={Boolean(follow)}
         stages={journeyStages}
         tip={tip}
-        username={profile?.username || profile?.full_name || null}
+        username={displayName}
         prerequisites={
           (roadmap.prerequisites as Array<{
             title: string;

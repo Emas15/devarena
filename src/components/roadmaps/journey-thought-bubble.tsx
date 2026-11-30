@@ -30,14 +30,14 @@ export function JourneyThoughtBubble({
       className={`pointer-events-auto select-none ${compact ? "w-full" : "w-[13.5rem] sm:w-[15rem]"}`}
     >
       <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2.5 shadow-[0_8px_20px_rgba(16,12,10,0.16)]">
-        <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[color:var(--accent-2)]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--accent-2)]">
           Thought
         </p>
-        <p className="mt-1 text-xs leading-snug text-[color:var(--foreground)]">
+        <p className="mt-1 text-sm leading-snug text-[color:var(--foreground)]">
           {thought.line}
         </p>
         {thought.hint ? (
-          <p className="mt-1 text-[10px] leading-snug text-[color:var(--muted-foreground)]">
+          <p className="mt-1 text-xs leading-snug text-[color:var(--muted-foreground)]">
             {thought.hint}
           </p>
         ) : null}
@@ -50,21 +50,22 @@ export function JourneyThoughtBubble({
                 e.stopPropagation();
                 setOpen((v) => !v);
               }}
-              className="inline-flex w-full items-center justify-between gap-1 rounded-lg border border-[color:var(--border)] bg-[color:var(--muted)]/70 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--foreground)]"
+              aria-expanded={open}
+              className="inline-flex w-full items-center justify-between gap-1 rounded-lg border border-[color:var(--border)] bg-[color:var(--muted)]/70 px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[color:var(--foreground)]"
             >
-              See prerequisites
+              Prerequisites
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
               />
             </button>
             {open ? (
-              <ul className="mt-2 max-h-24 space-y-1.5 overflow-y-auto rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] p-2">
+              <ul className="mt-2 space-y-2 rounded-lg border border-[color:var(--border)] bg-[color:var(--background)] p-2.5">
                 {prerequisites.map((p) => (
                   <li key={p.title}>
-                    <p className="text-[10px] font-semibold leading-tight">
+                    <p className="text-xs font-semibold leading-tight">
                       {p.title}
                     </p>
-                    <p className="text-[9px] leading-snug text-[color:var(--muted-foreground)]">
+                    <p className="mt-0.5 text-xs leading-snug text-[color:var(--muted-foreground)]">
                       {p.description}
                     </p>
                   </li>
@@ -75,7 +76,7 @@ export function JourneyThoughtBubble({
         ) : null}
 
         {thought.kind === "project" ? (
-          <p className="mt-2 text-[10px] font-medium text-[color:var(--accent-2)]">
+          <p className="mt-2 text-xs font-medium text-[color:var(--accent-2)]">
             Tip: Build for ROI below
           </p>
         ) : null}
