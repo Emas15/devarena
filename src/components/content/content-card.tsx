@@ -159,7 +159,8 @@ export function ContentCard({
                 className="font-mono text-[10px] uppercase tracking-wide text-[color:var(--muted-foreground)]"
               />
             ) : null}
-            {item.reading_time_minutes ? (
+            {item.reading_time_minutes != null &&
+            item.reading_time_minutes > 0 ? (
               <span className="font-mono text-[10px] text-[color:var(--muted-foreground)]">
                 {item.reading_time_minutes}m
               </span>
@@ -167,6 +168,12 @@ export function ContentCard({
             {duration ? (
               <span className="font-mono text-[10px] text-[color:var(--muted-foreground)]">
                 {String(duration)}
+              </span>
+            ) : null}
+            {item.access_status === "paywalled" ||
+            item.access_status === "preview" ? (
+              <span className="rounded border border-[color:var(--border)] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-[color:var(--muted-foreground)]">
+                Preview
               </span>
             ) : null}
           </div>

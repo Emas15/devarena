@@ -76,12 +76,13 @@ function ChipRow({
         ) : null}
         {topics.map((slug) => {
           const count = counts.get(slug) ?? 0;
+          // Hide empty chips unless they're the active filter.
+          if (count === 0 && activeTopic !== slug) return null;
           return (
             <TopicChip
               key={slug}
-              label={`${slug.replace(/-/g, " ")}${count ? ` (${count})` : ""}`}
+              label={`${slug.replace(/-/g, " ")} (${count})`}
               active={activeTopic === slug}
-              className={count === 0 ? "opacity-45" : undefined}
               onClick={() => onSelect(slug)}
             />
           );
