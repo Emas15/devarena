@@ -1,27 +1,28 @@
-/** Compact horizontal winding path (wireframe-style character strip). */
+/** Vertical camp path — readable on phones without sideways scroll. */
 
 export type JourneyPoint = { x: number; y: number; order: number };
 
-const VIEW_W = 920;
-const VIEW_H = 168;
-const PAD_X = 48;
-const MID_Y = 84;
-/** Vertical wobble so the strip feels like a path, not a flat ruler. */
-const AMP = 36;
+const VIEW_W = 320;
+const PAD_Y = 36;
+const MID_X = 160;
+/** Horizontal wobble so the strip feels like a trail, not a ruler. */
+const AMP = 48;
 
-export function getJourneyViewBox() {
-  return { width: VIEW_W, height: VIEW_H, viewBox: `0 0 ${VIEW_W} ${VIEW_H}` };
+export function getJourneyViewBox(stageCount = 6) {
+  const n = Math.max(1, stageCount);
+  const height = PAD_Y * 2 + Math.max(1, n - 1) * 72 + 48;
+  return { width: VIEW_W, height, viewBox: `0 0 ${VIEW_W} ${height}` };
 }
 
-/** Place any number of stages along a left→right zigzag. */
+/** Place stages along a top→bottom zigzag. */
 export function stagePoint(stageOrder: number, total: number): JourneyPoint {
   const n = Math.max(1, total);
   const i = Math.max(0, Math.min(n - 1, stageOrder - 1));
-  const span = VIEW_W - PAD_X * 2;
-  const x = n === 1 ? VIEW_W / 2 : PAD_X + (span * i) / (n - 1);
-  // Alternate up/down; slight sine so longer paths stay organic
-  const wave = Math.sin((i / Math.max(1, n - 1)) * Math.PI) * 8;
-  const y = MID_Y + (i % 2 === 0 ? -AMP : AMP) + wave * 0.15;
+  const view = getJourneyViewBox(n);
+  const span = view.height - PAD_Y * 2;
+  const y = n === 1 ? view.height / 2 : PAD_Y + (span * i) / (n - 1);
+  const wave = Math.sin((i / Math.max(1, n - 1)) * Math.PI) * 10;
+  const x = MID_X + (i % 2 === 0 ? -AMP : AMP) + wave * 0.2;
   return { order: stageOrder, x, y };
 }
 
@@ -62,4 +63,26 @@ export function resolveTravelerStageOrder(
     if (stageStatus(s.topicStatuses) !== "completed") return s.stage_order;
   }
   return sorted[sorted.length - 1]?.stage_order ?? 1;
+}
+
+/** First topic that is not completed/skipped — “next recommended”. */
+export function nextRecommendedTopic(
+  stages: Array<{
+    stage_order: number;
+    topics: Array<{ id: string; title: string; status: string }>;
+  }>,
+): { stageOrder: number; topicId: string; title: string } | null {
+  const sorted = [...stages].sort((a, b) => a.stage_order - b.stage_order);
+  for (const stage of sorted) {
+    for (const topic of stage.topics) {
+      if (topic.status !== "completed" && topic.status !== "skipped") {
+        return {
+          stageOrder: stage.stage_order,
+          topicId: topic.id,
+          title: topic.title,
+        };
+      }
+    }
+  }
+  return null;
 }
