@@ -1,9 +1,11 @@
 "use client";
 
 import { ContentCard } from "@/components/content/content-card";
+import { SourceBadge } from "@/components/content/source-badge";
 import { EmptyState } from "@/components/ui/empty-state";
-import type { ContentItem } from "@/lib/types";
-import { Bookmark } from "lucide-react";
+import type { ContentItem, PopularBookmark } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { Bookmark, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
@@ -15,14 +17,16 @@ type BlogBookmark = {
   excerpt: string | null;
 };
 
-type Filter = "all" | "article" | "reddit" | "youtube" | "blog";
+type Filter = "all" | "article" | "reddit" | "youtube" | "blog" | "popular";
 
 export function BookmarksPanel({
   contentItems,
   blogs,
+  popular: initialPopular,
 }: {
   contentItems: ContentItem[];
   blogs: BlogBookmark[];
+  popular: PopularBookmark[];
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -30,6 +34,7 @@ export function BookmarksPanel({
   const [q, setQ] = useState("");
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const [items, setItems] = useState(contentItems);
+  const [popular, setPopular] = useState(initialPopular);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -42,7 +47,7 @@ export function BookmarksPanel({
       rows = rows.filter((i) => i.content_type === "reddit");
     } else if (filter === "youtube") {
       rows = rows.filter((i) => i.content_type === "youtube");
-    } else if (filter === "blog") {
+    } else if (filter === "blog" || filter === "popular") {
       rows = [];
     }
     if (needle) {
@@ -67,6 +72,18 @@ export function BookmarksPanel({
         })
       : [];
 
+  const popularRows =
+    filter === "all" || filter === "popular"
+      ? popular.filter((p) => {
+          if (removed.has(`popular:${p.external_id}`)) return false;
+          const needle = q.trim().toLowerCase();
+          if (!needle) return true;
+          return `${p.title} ${p.description ?? ""} ${p.author ?? ""} ${p.source}`
+            .toLowerCase()
+            .includes(needle);
+        })
+      : [];
+
   async function removeContent(id: string) {
     setRemoved((prev) => new Set(prev).add(id));
     setItems((prev) => prev.filter((i) => i.id !== id));
@@ -78,15 +95,27 @@ export function BookmarksPanel({
     startTransition(() => router.refresh());
   }
 
+  async function removePopular(externalId: string) {
+    setRemoved((prev) => new Set(prev).add(`popular:${externalId}`));
+    setPopular((prev) => prev.filter((p) => p.external_id !== externalId));
+    await fetch("/api/bookmarks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ popularExternalId: externalId, action: "remove" }),
+    });
+    startTransition(() => router.refresh());
+  }
+
   const filters: Array<{ id: Filter; label: string }> = [
     { id: "all", label: "All" },
+    { id: "popular", label: "Most Popular" },
     { id: "article", label: "Articles" },
     { id: "reddit", label: "Reddit" },
     { id: "youtube", label: "YouTube" },
     { id: "blog", label: "Blogs" },
   ];
 
-  const empty = !filtered.length && !blogRows.length;
+  const empty = !filtered.length && !blogRows.length && !popularRows.length;
 
   return (
     <div className="space-y-4">
@@ -117,8 +146,65 @@ export function BookmarksPanel({
         </div>
       </div>
 
+      {popularRows.length ? (
+        <section className="space-y-3">
+          {filter === "all" ? (
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-[color:var(--muted-foreground)]">
+              Most Popular
+            </h2>
+          ) : null}
+          {popularRows.map((item) => (
+            <article
+              key={item.external_id}
+              className="card-surface flex items-start gap-3 p-4"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 text-[12px] text-[color:var(--muted-foreground)]">
+                  <SourceBadge source={item.on_x ? "x" : item.source} />
+                  <span className="font-semibold uppercase tracking-wide">{item.kind}</span>
+                  {item.host ? <span className="truncate">{item.host}</span> : null}
+                </div>
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 block font-medium focus-ring"
+                >
+                  {item.title}
+                  <ExternalLink
+                    className="ml-1.5 inline h-3.5 w-3.5 align-baseline text-[color:var(--muted-foreground)]"
+                    aria-hidden
+                  />
+                </a>
+                {item.description ? (
+                  <p className="mt-1 line-clamp-2 text-sm text-[color:var(--muted-foreground)]">
+                    {item.description}
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-[color:var(--muted)] focus-ring"
+                aria-label="Remove bookmark"
+                title="Remove bookmark"
+                onClick={() => removePopular(item.external_id)}
+              >
+                <Bookmark
+                  className={cn("h-4 w-4 fill-current text-[color:var(--accent-2)]")}
+                />
+              </button>
+            </article>
+          ))}
+        </section>
+      ) : null}
+
       {filtered.length ? (
         <div className="space-y-3">
+          {filter === "all" && popularRows.length ? (
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-[color:var(--muted-foreground)]">
+              Feed
+            </h2>
+          ) : null}
           {filtered.map((item) => (
             <ContentCard
               key={item.id}
@@ -151,7 +237,7 @@ export function BookmarksPanel({
         <EmptyState
           icon={Bookmark}
           title="No bookmarks here"
-          description="Save items from your feed, or clear the search filter."
+          description="Save items from Most Popular or your feed, or clear the search filter."
         />
       ) : null}
     </div>
