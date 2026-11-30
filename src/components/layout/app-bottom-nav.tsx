@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import {
   Bookmark,
   BookOpen,
+  Flame,
   Home,
   Map,
   MessageSquare,
@@ -29,6 +30,7 @@ const ICONS = {
   MessageSquare,
   Video,
   Map,
+  Flame,
   Users,
   Bookmark,
   PenSquare,

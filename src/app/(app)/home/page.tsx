@@ -11,7 +11,7 @@ import {
 import { getPersonalizedFeed } from "@/lib/feed";
 import { createClient } from "@/lib/supabase/server";
 import type { ContentItem } from "@/lib/types";
-import { Map } from "lucide-react";
+import { ArrowRight, Flame, Map } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AutoInterestSync } from "@/components/home/auto-interest-sync";
@@ -299,6 +299,29 @@ export default async function HomePage({
             />
           ))}
         </div>
+        {interests.length ? (
+          <Link
+            href="/popular"
+            className="group mt-4 flex items-center gap-3 rounded-[var(--radius-panel)] border-2 border-[color:var(--border)] bg-[color:var(--card)] p-3 transition-colors hover:border-[color:var(--ink)] focus-ring sm:p-4"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md signal-gradient-bg text-[color:var(--accent-foreground)]">
+              <Flame className="h-5 w-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-sm font-bold uppercase tracking-tight sm:text-base">
+                Most popular in your topics
+              </span>
+              <span className="block text-xs text-[color:var(--muted-foreground)] sm:text-sm">
+                All-time classics, what&apos;s trending this week, and what&apos;s rising —
+                articles, videos, repos and courses.
+              </span>
+            </span>
+            <ArrowRight
+              className="h-4 w-4 shrink-0 text-[color:var(--muted-foreground)] transition-transform group-hover:translate-x-0.5"
+              aria-hidden
+            />
+          </Link>
+        ) : null}
       </section>
 
       <Suspense fallback={<FeedSkeleton rows={5} />}>
