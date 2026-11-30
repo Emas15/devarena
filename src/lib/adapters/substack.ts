@@ -4,10 +4,20 @@ import type { NormalizedContent } from "@/lib/types";
 import {
   type ContentAdapter,
   inferTopics,
+  mapLimited,
   parseFeedList,
   stripHtml,
   withDefaults,
 } from "@/lib/adapters/base";
+import {
+  type SubstackFeed,
+  resolveSubstackFeeds,
+} from "@/lib/adapters/substack-feeds";
+
+/** Newest posts kept per newsletter, so one sync cannot flood the feed. */
+const MAX_ITEMS_PER_FEED = 10;
+/** Feeds fetched at the same time. */
+const FEED_CONCURRENCY = 8;
 
 type SubstackItem = {
   title?: string;
@@ -26,7 +36,7 @@ type SubstackItem = {
 };
 
 const parser = new Parser<Record<string, unknown>, SubstackItem>({
-  timeout: 15_000,
+  timeout: 10_000,
   headers: {
     "User-Agent": "DevArena/1.0 (+https://devarena.app)",
     Accept: "application/rss+xml, application/xml, text/xml, */*",
@@ -40,7 +50,22 @@ function resolveSlugs(interestSlugs: string[]): string[] {
   return interestSlugs.length > 0 ? interestSlugs : Object.keys(INTEREST_KEYWORDS);
 }
 
-function mapItem(item: SubstackItem, slugs: string[]): NormalizedContent | null {
+/**
+ * Built-in newsletters carry their own topics, plus any of their `also`
+ * interests the post mentions — the same tags no matter who triggers the sync.
+ * Feeds added through SUBSTACK_FEEDS have no known topics: keywords only.
+ */
+function topicsFor(feed: SubstackFeed, text: string[], slugs: string[]): string[] {
+  if (feed.topics.length === 0) return inferTopics(text, slugs);
+  const mentioned = feed.also?.length ? inferTopics(text, feed.also) : [];
+  return [...new Set([...feed.topics, ...mentioned])];
+}
+
+function mapItem(
+  item: SubstackItem,
+  feed: SubstackFeed,
+  slugs: string[],
+): NormalizedContent | null {
   const title = item.title?.trim();
   const originalUrl = item.link?.trim();
   if (!title || !originalUrl) return null;
@@ -63,7 +88,7 @@ function mapItem(item: SubstackItem, slugs: string[]): NormalizedContent | null 
     thumbnailUrl: item.enclosure?.url,
     publishedAt: published ? new Date(published).toISOString() : undefined,
     accessStatus: "public",
-    topics: inferTopics([title, rawPreview, tags.join(" ")], slugs),
+    topics: topicsFor(feed, [title, rawPreview, tags.join(" ")], slugs),
     tags,
   });
 }
@@ -73,34 +98,33 @@ export const substackAdapter: ContentAdapter = {
 
   async fetch(interestSlugs) {
     const slugs = resolveSlugs(interestSlugs);
-    const feeds = parseFeedList(process.env.SUBSTACK_FEEDS);
-
-    if (feeds.length === 0) {
-      return {
-        items: [],
-        error:
-          "SUBSTACK_FEEDS is not configured. Set comma-separated Substack RSS URLs.",
-      };
-    }
+    // Built-in newsletters for these interests + anything extra in SUBSTACK_FEEDS.
+    const feeds = resolveSubstackFeeds(
+      slugs,
+      parseFeedList(process.env.SUBSTACK_FEEDS),
+    );
 
     const items: NormalizedContent[] = [];
     const errors: string[] = [];
     const seen = new Set<string>();
 
-    for (const feedUrl of feeds) {
+    const fetched = await mapLimited(feeds, FEED_CONCURRENCY, async (feed) => {
       try {
-        const feed = await parser.parseURL(feedUrl);
-        for (const entry of feed.items ?? []) {
-          const mapped = mapItem(entry, slugs);
-          if (!mapped) continue;
-          if (seen.has(mapped.originalUrl)) continue;
-          seen.add(mapped.originalUrl);
-          items.push(mapped);
-        }
+        const parsed = await parser.parseURL(feed.url);
+        return { feed, entries: parsed.items ?? [] };
       } catch (e) {
-        errors.push(
-          `${feedUrl}: ${e instanceof Error ? e.message : String(e)}`,
-        );
+        errors.push(`${feed.name}: ${e instanceof Error ? e.message : String(e)}`);
+        return { feed, entries: [] as SubstackItem[] };
+      }
+    });
+
+    for (const { feed, entries } of fetched) {
+      for (const entry of entries.slice(0, MAX_ITEMS_PER_FEED)) {
+        const mapped = mapItem(entry, feed, slugs);
+        if (!mapped) continue;
+        if (seen.has(mapped.originalUrl)) continue;
+        seen.add(mapped.originalUrl);
+        items.push(mapped);
       }
     }
 

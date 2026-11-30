@@ -36,7 +36,7 @@ Fill in:
 | `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | For Reddit | [reddit.com/prefs/apps](https://www.reddit.com/prefs/apps) |
 | `YOUTUBE_API_KEY` | For YouTube | Google Cloud YouTube Data API v3 |
 | `MEDIUM_TAG_FEEDS` | Optional | Comma-separated Medium RSS URLs |
-| `SUBSTACK_FEEDS` | Optional | Comma-separated Substack RSS URLs |
+| `SUBSTACK_FEEDS` | Optional | Extra Substack RSS URLs, comma-separated. Newsletters for every interest are already built in (`src/lib/adapters/substack-feeds.ts`) |
 
 3. **Supabase database**
 
