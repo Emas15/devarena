@@ -1,0 +1,159 @@
+"use client";
+
+import { ContentCard } from "@/components/content/content-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import type { ContentItem } from "@/lib/types";
+import { Bookmark } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useTransition } from "react";
+
+type BlogBookmark = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+};
+
+type Filter = "all" | "article" | "reddit" | "youtube" | "blog";
+
+export function BookmarksPanel({
+  contentItems,
+  blogs,
+}: {
+  contentItems: ContentItem[];
+  blogs: BlogBookmark[];
+}) {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [q, setQ] = useState("");
+  const [removed, setRemoved] = useState<Set<string>>(new Set());
+  const [items, setItems] = useState(contentItems);
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    let rows = items.filter((item) => !removed.has(item.id));
+    if (filter === "article") {
+      rows = rows.filter((i) =>
+        ["article", "newsletter", "blog"].includes(i.content_type),
+      );
+    } else if (filter === "reddit") {
+      rows = rows.filter((i) => i.content_type === "reddit");
+    } else if (filter === "youtube") {
+      rows = rows.filter((i) => i.content_type === "youtube");
+    } else if (filter === "blog") {
+      rows = [];
+    }
+    if (needle) {
+      rows = rows.filter((i) =>
+        [i.title, i.description, i.author_name]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(needle),
+      );
+    }
+    return rows;
+  }, [items, removed, filter, q]);
+
+  const blogRows =
+    filter === "all" || filter === "blog"
+      ? blogs.filter((b) => {
+          if (removed.has(`blog:${b.id}`)) return false;
+          const needle = q.trim().toLowerCase();
+          if (!needle) return true;
+          return `${b.title} ${b.excerpt ?? ""}`.toLowerCase().includes(needle);
+        })
+      : [];
+
+  async function removeContent(id: string) {
+    setRemoved((prev) => new Set(prev).add(id));
+    setItems((prev) => prev.filter((i) => i.id !== id));
+    await fetch("/api/bookmarks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contentItemId: id, action: "remove" }),
+    });
+    startTransition(() => router.refresh());
+  }
+
+  const filters: Array<{ id: Filter; label: string }> = [
+    { id: "all", label: "All" },
+    { id: "article", label: "Articles" },
+    { id: "reddit", label: "Reddit" },
+    { id: "youtube", label: "YouTube" },
+    { id: "blog", label: "Blogs" },
+  ];
+
+  const empty = !filtered.length && !blogRows.length;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search bookmarks…"
+          aria-label="Search bookmarks"
+          className="h-11 w-full max-w-md rounded-md border border-[color:var(--border)] bg-[color:var(--card)] px-3 text-sm"
+        />
+        <div className="flex flex-wrap gap-1.5">
+          {filters.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={filter === f.id}
+              onClick={() => setFilter(f.id)}
+              className={
+                filter === f.id
+                  ? "rounded-md bg-[color:var(--foreground)] px-3 py-1.5 text-xs font-semibold text-[color:var(--background)]"
+                  : "rounded-md border border-[color:var(--border)] px-3 py-1.5 text-xs font-medium"
+              }
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filtered.length ? (
+        <div className="space-y-3">
+          {filtered.map((item) => (
+            <ContentCard
+              key={item.id}
+              item={item}
+              bookmarked
+              onBookmark={() => removeContent(item.id)}
+            />
+          ))}
+        </div>
+      ) : null}
+
+      {blogRows.length ? (
+        <div className="space-y-3">
+          {blogRows.map((blog) => (
+            <Link
+              key={blog.id}
+              href={`/blogs/view/${blog.slug}`}
+              className="card-surface block p-4"
+            >
+              <p className="font-medium">{blog.title}</p>
+              <p className="mt-1 text-sm text-[color:var(--muted-foreground)]">
+                {blog.excerpt}
+              </p>
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
+      {empty ? (
+        <EmptyState
+          icon={Bookmark}
+          title="No bookmarks here"
+          description="Save items from your feed, or clear the search filter."
+        />
+      ) : null}
+    </div>
+  );
+}

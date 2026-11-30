@@ -88,8 +88,9 @@ export function WashiBackdrop({ className }: { className?: string }) {
         />
       </div>
 
-      <div className="absolute inset-0 bg-[color:var(--background)]/78 dark:bg-[color:var(--background)]/55" />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(235,226,214,0.55)_0%,rgba(235,226,214,0.35)_45%,rgba(235,226,214,0.88)_100%)] dark:bg-[linear-gradient(180deg,rgba(10,8,6,0.55)_0%,rgba(12,9,7,0.4)_45%,rgba(8,7,6,0.72)_100%)]" />
+      {/* Stronger scrim so body text clears WCAG AA over the cafe photo */}
+      <div className="absolute inset-0 bg-[color:var(--background)]/86 dark:bg-[color:var(--background)]/72" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(235,226,214,0.72)_0%,rgba(235,226,214,0.5)_45%,rgba(235,226,214,0.92)_100%)] dark:bg-[linear-gradient(180deg,rgba(10,8,6,0.72)_0%,rgba(12,9,7,0.55)_45%,rgba(8,7,6,0.88)_100%)]" />
 
       <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[color:var(--background)] via-[color:var(--background)]/85 to-transparent" />
 
