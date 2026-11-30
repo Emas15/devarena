@@ -29,6 +29,7 @@ import {
   Flame,
   GitFork,
   Heart,
+  Info,
   LoaderCircle,
   MessageCircle,
   MessagesSquare,
@@ -451,6 +452,11 @@ function SourceStatus({ state, source, now }: { state?: SourceState; source: Pop
       Icon = TriangleAlert;
       tone = "text-[color:var(--danger)]";
       detail = error;
+    } else if (count === 0 && note) {
+      // The source is simply not on offer (Reddit): a fact, not a fault.
+      Icon = Info;
+      tone = "text-[color:var(--muted-foreground)]";
+      detail = note;
     } else if (error || note) {
       Icon = TriangleAlert;
       tone = "text-amber-700 dark:text-amber-400";

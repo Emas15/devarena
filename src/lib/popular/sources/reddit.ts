@@ -41,8 +41,14 @@ const WINDOW: Record<PopularWindow, { t: string; minScore: number }> = {
   trending: { t: "week", minScore: 30 },
 };
 
-export const REDDIT_BLOCKED_MESSAGE =
-  "Reddit refuses requests from this server without API credentials (set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET)";
+/**
+ * Reddit only serves its API to apps it has approved, and it has stopped
+ * approving new ones. Without REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET for an
+ * approved app we do not call Reddit at all: unauthenticated requests are
+ * blocked, so trying would only produce an error on every load.
+ */
+export const REDDIT_UNAVAILABLE_NOTE =
+  "not available (Reddit no longer gives out new API access)";
 
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
@@ -80,23 +86,18 @@ async function accessToken(env: PopularEnv): Promise<string | null> {
 async function fetchTop(
   subreddit: string,
   t: string,
-  token: string | null,
+  token: string,
   env: PopularEnv,
 ): Promise<RedditPost[]> {
   const path = `/r/${encodeURIComponent(subreddit)}/top`;
   const qs = `t=${t}&limit=30&raw_json=1`;
-  const listing = token
-    ? await getJson<RedditListing>(`https://oauth.reddit.com${path}?${qs}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "User-Agent": userAgent(env),
-        },
-        timeoutMs: 7000,
-      })
-    : await getJson<RedditListing>(`https://www.reddit.com${path}.json?${qs}`, {
-        headers: { "User-Agent": userAgent(env) },
-        timeoutMs: 5000,
-      });
+  const listing = await getJson<RedditListing>(`https://oauth.reddit.com${path}?${qs}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "User-Agent": userAgent(env),
+    },
+    timeoutMs: 7000,
+  });
   return (listing.data?.children ?? [])
     .map((c) => c.data)
     .filter((p): p is RedditPost => Boolean(p));
@@ -120,23 +121,22 @@ export async function fetchReddit(
   } catch (e) {
     return { items: [], errors: [`Reddit sign-in failed: ${errorMessage(e)}`] };
   }
+  if (!token) return { items: [], errors: [], note: REDDIT_UNAVAILABLE_NOTE };
+  const bearer = token;
 
   const settled = await Promise.allSettled(
-    subs.map((sub) => fetchTop(sub, t, token, ctx.env)),
+    subs.map((sub) => fetchTop(sub, t, bearer, ctx.env)),
   );
 
   const errors: string[] = [];
   const byId = new Map<string, PopularItem>();
-  let blocked = 0;
 
   settled.forEach((outcome, i) => {
     if (outcome.status === "rejected") {
       const status =
         outcome.reason instanceof HttpError ? outcome.reason.status : 0;
-      // Without OAuth, Reddit answers datacenter IPs with 403/429.
-      if (!token && (status === 403 || status === 429)) blocked += 1;
       // A subreddit that doesn't exist (404) is our catalog's problem, not an outage.
-      else if (status !== 404) {
+      if (status !== 404) {
         errors.push(`r/${subs[i]}: ${errorMessage(outcome.reason)}`);
       }
       return;
@@ -174,8 +174,6 @@ export async function fetchReddit(
       });
     }
   });
-
-  if (blocked > 0 && byId.size === 0) errors.unshift(REDDIT_BLOCKED_MESSAGE);
 
   const items = [...byId.values()]
     .sort((a, b) => b.score - a.score)

@@ -10,7 +10,6 @@
 import { revalidateTag, unstable_cache } from "next/cache";
 import { fetchPopularUnit } from "./index.ts";
 import { GITHUB_RATE_LIMIT_MESSAGE } from "./sources/github.ts";
-import { REDDIT_BLOCKED_MESSAGE } from "./sources/reddit.ts";
 import type {
   PopularEnv,
   PopularSource,
@@ -88,16 +87,14 @@ function readEnv(): PopularEnv {
 }
 
 /**
- * When a source is refusing us outright (Reddit without credentials, GitHub
- * rate limit) stop asking for a while instead of failing N more requests.
- * Per server instance — good enough to avoid hammering.
+ * When a source is refusing us outright (GitHub rate limit) stop asking for
+ * a while instead of failing N more requests. Per server instance — good
+ * enough to avoid hammering.
  */
 const breakers = new Map<PopularSource, { until: number; error: string }>();
 
 function tripBreaker(source: PopularSource, error: string) {
-  if (error === REDDIT_BLOCKED_MESSAGE) {
-    breakers.set(source, { until: Date.now() + 10 * 60_000, error });
-  } else if (error === GITHUB_RATE_LIMIT_MESSAGE) {
+  if (error === GITHUB_RATE_LIMIT_MESSAGE) {
     breakers.set(source, { until: Date.now() + 60_000, error });
   }
 }

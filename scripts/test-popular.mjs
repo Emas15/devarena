@@ -28,6 +28,7 @@ import {
   usefulness,
   videoSummary,
 } from "../src/lib/popular/quality.ts";
+import { REDDIT_UNAVAILABLE_NOTE, fetchReddit } from "../src/lib/popular/sources/reddit.ts";
 import { tabOfKind } from "../src/lib/popular/types.ts";
 
 // --- matcher: whole words, optional prefix, hyphen/space tolerant
@@ -297,5 +298,24 @@ assert.ok(
 );
 assert.ok(!INTEREST_SOURCES["machine-learning"].exclude.test("Neural networks are clean"));
 assert.equal(sourcesForInterest("rust-programming").hn[0], '"rust programming"');
+
+// --- Reddit without credentials: a calm note, and no request at all
+{
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    throw new Error("network must not be used");
+  };
+  try {
+    const result = await fetchReddit("devops", "alltime", sourcesForInterest("devops"), {
+      env: {},
+    });
+    assert.deepEqual(result, { items: [], errors: [], note: REDDIT_UNAVAILABLE_NOTE });
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
 
 console.log("popular tests: ok");
