@@ -16,6 +16,7 @@ import {
   buildAdviceSearchQueries,
   stampAdviceLane,
 } from "@/lib/adapters/lanes/advice";
+import { keepYouTubeByAge } from "@/lib/content-quality";
 
 interface YouTubeSearchItem {
   id?: { videoId?: string };
@@ -109,6 +110,7 @@ function mapVideo(
   const videoId = item.id?.videoId;
   const snippet = item.snippet;
   if (!videoId || !snippet?.title) return null;
+  if (!keepYouTubeByAge(snippet.publishedAt, snippet.title)) return null;
 
   const inferred = inferTopics(
     [snippet.title, snippet.description, snippet.channelTitle, query],
@@ -161,6 +163,10 @@ function mapRssItem(
 ): NormalizedContent | null {
   const videoId = videoIdFromRss(item);
   if (!videoId || !item.title) return null;
+  const publishedAt = item.pubDate
+    ? new Date(item.pubDate).toISOString()
+    : undefined;
+  if (!keepYouTubeByAge(publishedAt, item.title)) return null;
 
   const thumb =
     item.media?.thumbnail?.[0]?.$?.url ||
@@ -187,7 +193,7 @@ function mapRssItem(
     authorUrl: `https://www.youtube.com/channel/${channelId}`,
     originalUrl: item.link || `https://www.youtube.com/watch?v=${videoId}`,
     thumbnailUrl: thumb,
-    publishedAt: item.pubDate ? new Date(item.pubDate).toISOString() : undefined,
+    publishedAt,
     accessStatus: "public",
     topics,
     tags: ["channel-rss"],
@@ -357,10 +363,25 @@ export const youtubeAdapter: ContentAdapter = {
     }
 
     if (advice) {
-      const stamped = stampAdviceLane(items, {
+      let stamped = stampAdviceLane(items, {
         trustSource: true,
         interestSlugs: slugs,
       });
+      // API may return videos that stamp filters out — refill from advice channels.
+      if (stamped.length === 0) {
+        await fetchViaRss(
+          slugs,
+          seen,
+          items,
+          errors,
+          [...ADVICE_YOUTUBE_CHANNELS],
+          true,
+        );
+        stamped = stampAdviceLane(items, {
+          trustSource: true,
+          interestSlugs: slugs,
+        });
+      }
       return {
         items: stamped,
         error:

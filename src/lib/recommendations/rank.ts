@@ -112,10 +112,10 @@ const PREFERENCE_KEYWORDS: Record<string, string[]> = {
   ],
 };
 
-// Interest match is primary; freshness is secondary.
-const W_TOPIC = 0.55;
-const W_FRESHNESS = 0.18;
-const W_PREFERENCE = 0.12;
+// Interest match is primary; freshness (incl. just-synced) is secondary.
+const W_TOPIC = 0.5;
+const W_FRESHNESS = 0.24;
+const W_PREFERENCE = 0.11;
 const W_SOURCE = 0.08;
 const W_ENGAGEMENT = 0.07;
 
@@ -201,14 +201,29 @@ export function scoreTopicOverlap(
   return clamp01(hits / weight);
 }
 
-/** 0.25 — newer content scores higher (~30-day half-life) */
+/** Newer publish dates score higher; just-synced (retrieved_at) boosts hard so refresh surfaces new rows first. */
 export function scoreFreshness(item: ContentItem, now = Date.now()): number {
-  const raw = item.published_at || item.retrieved_at || item.created_at;
-  if (!raw) return 0.2;
-  const ts = new Date(raw).getTime();
-  if (Number.isNaN(ts)) return 0.2;
-  const ageDays = Math.max(0, (now - ts) / MS_DAY);
-  return clamp01(Math.exp(-ageDays / 43));
+  let publish = 0.2;
+  if (item.published_at) {
+    const ts = new Date(item.published_at).getTime();
+    if (!Number.isNaN(ts)) {
+      const ageDays = Math.max(0, (now - ts) / MS_DAY);
+      publish = clamp01(Math.exp(-ageDays / 43));
+    }
+  }
+
+  let retrieved = 0;
+  const retRaw = item.retrieved_at || item.created_at;
+  if (retRaw) {
+    const ts = new Date(retRaw).getTime();
+    if (!Number.isNaN(ts)) {
+      const ageHours = Math.max(0, (now - ts) / 3_600_000);
+      // ~1 within the hour of sync, still strong for ~1 day, then fades.
+      retrieved = clamp01(Math.exp(-ageHours / 20));
+    }
+  }
+
+  return clamp01(publish * 0.35 + retrieved * 0.65);
 }
 
 /** 0.15 — learning preference keyword match */

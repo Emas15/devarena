@@ -2,15 +2,16 @@ import {
   getUserInterestSlugs,
   getUserLearningPreferenceSlugs,
 } from "@/lib/auth/session";
+import { dedupeFeedItems } from "@/lib/content-quality";
 import { CONTENT_FEED_COLUMNS } from "@/lib/feed-columns";
 import { bestInterestScore } from "@/lib/interest-match";
 import { rankContent, scoreTopicOverlap } from "@/lib/recommendations/rank";
 import { createClient } from "@/lib/supabase/server";
 import type { ContentItem, ContentLane, ContentType } from "@/lib/types";
 
-const MATCH_STRICT = 0.3;
-const MATCH_RELAXED = 0.15;
-const CHIP_FLOOR = 1.2;
+const MATCH_STRICT = 0.4;
+const MATCH_RELAXED = 0.22;
+const CHIP_FLOOR = 1.5;
 
 function applyContentTypeFilter(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -28,6 +29,30 @@ function byPublishedDesc(a: ContentItem, b: ContentItem) {
   return tb - ta;
 }
 
+/** Prefer just-synced rows so a refresh puts new content first. */
+function byFreshDesc(a: ContentItem, b: ContentItem) {
+  const ra = a.retrieved_at ? new Date(a.retrieved_at).getTime() : 0;
+  const rb = b.retrieved_at ? new Date(b.retrieved_at).getTime() : 0;
+  if (rb !== ra) return rb - ra;
+  return byPublishedDesc(a, b);
+}
+
+function retrievedMs(item: ContentItem) {
+  return item.retrieved_at ? new Date(item.retrieved_at).getTime() : 0;
+}
+
+/** Keep relative order, but float items synced in the last 2h to the front. */
+function preferFreshlyRetrieved(items: ContentItem[]): ContentItem[] {
+  const cutoff = Date.now() - 2 * 3_600_000;
+  const fresh: ContentItem[] = [];
+  const older: ContentItem[] = [];
+  for (const item of items) {
+    if (retrievedMs(item) >= cutoff) fresh.push(item);
+    else older.push(item);
+  }
+  return [...fresh, ...older];
+}
+
 function filterByInterests(
   items: ContentItem[],
   interests: string[],
@@ -42,7 +67,12 @@ function filterByInterests(
       const score = Math.min(1, hard / 6) * 0.7 + soft * 0.3;
       return { item, score, hard };
     })
-    .sort((a, b) => b.score - a.score || b.hard - a.hard);
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.hard - a.hard ||
+        retrievedMs(b.item) - retrievedMs(a.item),
+    );
 
   let matched = scored.filter(
     (s) => s.score >= MATCH_STRICT || s.hard >= CHIP_FLOOR,
@@ -112,7 +142,7 @@ export async function getPersonalizedFeed(options: {
       .select(CONTENT_FEED_COLUMNS)
       .eq("is_active", true)
       .eq("content_lane", lane)
-      .order("published_at", { ascending: false, nullsFirst: false })
+      .order("retrieved_at", { ascending: false, nullsFirst: false })
       .limit(pool),
     options.contentType,
   );
@@ -185,7 +215,7 @@ export async function getPersonalizedFeed(options: {
         .select(CONTENT_FEED_COLUMNS)
         .eq("is_active", true)
         .eq("content_lane", lane)
-        .order("published_at", { ascending: false, nullsFirst: false })
+        .order("retrieved_at", { ascending: false, nullsFirst: false })
         .limit(pool),
       options.contentType,
     );
@@ -202,7 +232,7 @@ export async function getPersonalizedFeed(options: {
     lane === "advice"
       ? (() => {
           if (focusInterests.length === 0) {
-            return [...poolItems].sort(byPublishedDesc).slice(0, pool);
+            return [...poolItems].sort(byFreshDesc).slice(0, pool);
           }
           const scored = poolItems
             .map((item) => {
@@ -214,12 +244,8 @@ export async function getPersonalizedFeed(options: {
             .sort(
               (a, b) =>
                 b.score - a.score ||
-                (b.item.published_at
-                  ? new Date(b.item.published_at).getTime()
-                  : 0) -
-                  (a.item.published_at
-                    ? new Date(a.item.published_at).getTime()
-                    : 0),
+                retrievedMs(b.item) - retrievedMs(a.item) ||
+                byPublishedDesc(a.item, b.item),
             );
 
           const matched = scored.filter(
@@ -247,16 +273,19 @@ export async function getPersonalizedFeed(options: {
     );
   }
 
+  candidates = dedupeFeedItems(candidates);
+
   if (sort === "latest") {
-    return [...candidates].sort(byPublishedDesc).slice(0, limit);
+    return [...candidates].sort(byFreshDesc).slice(0, limit);
   }
 
-  // Lite Advice must KEEP interest ranking (sorting by date made every account identical).
+  // Lite: interest order preserved; freshly retrieved (post-refresh) float to the top.
   if (lite) {
-    if (lane === "advice") {
-      return candidates.slice(0, limit);
-    }
-    return [...candidates].sort(byPublishedDesc).slice(0, limit);
+    const ordered =
+      lane === "advice"
+        ? preferFreshlyRetrieved(candidates)
+        : preferFreshlyRetrieved([...candidates].sort(byFreshDesc));
+    return ordered.slice(0, limit);
   }
 
   const history = historyRes.data ?? [];
@@ -334,13 +363,15 @@ export async function getPersonalizedFeed(options: {
   }
 
   // Source quality defaults live in rankContent — skip the extra sources query.
-  return rankContent(filtered, {
-    interestSlugs: focusInterests,
-    learningPreferenceSlugs: prefs,
-    recentIds,
-    showMoreIds,
-    showFewerIds,
-  }).slice(0, limit);
+  return preferFreshlyRetrieved(
+    rankContent(filtered, {
+      interestSlugs: focusInterests,
+      learningPreferenceSlugs: prefs,
+      recentIds,
+      showMoreIds,
+      showFewerIds,
+    }),
+  ).slice(0, limit);
 }
 
 export async function searchAll(query: string, userId?: string) {

@@ -15,6 +15,7 @@ import { Map } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AutoInterestSync } from "@/components/home/auto-interest-sync";
+import { SourceLagBanner } from "@/components/home/source-lag-banner";
 
 export const metadata = { title: "Home" };
 
@@ -124,13 +125,9 @@ async function HomeFeedBody({
     <>
       <AutoInterestSync thinFeed={thinFeed} />
 
-      {failedSources.length ? (
-        <div className="border-2 border-[color:var(--warning)]/50 bg-[color:var(--ember)]/10 px-4 py-3 text-sm font-medium">
-          Sources lagging:{" "}
-          {(failedSources as Array<{ key: string }>).map((s) => s.key).join(", ")}.
-          Showing latest available.
-        </div>
-      ) : null}
+      <SourceLagBanner
+        sources={(failedSources as Array<{ key: string }>).map((s) => s.key)}
+      />
 
       <section className="space-y-1">
         <div className="mb-2 flex items-end justify-between gap-3 border-b-2 border-[color:var(--ink)] pb-3">
