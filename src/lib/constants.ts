@@ -348,6 +348,7 @@ export const NAV_ITEMS = [
   { href: "/reddit", label: "Reddit", shortLabel: "Reddit", icon: "MessageSquare" },
   { href: "/youtube", label: "YouTube", shortLabel: "YouTube", icon: "Video" },
   { href: "/roadmaps", label: "Roadmaps", shortLabel: "Roadmaps", icon: "Map" },
+  { href: "/popular", label: "Most Popular", shortLabel: "Popular", icon: "Flame" },
   { href: "/following", label: "Following", shortLabel: "Following", icon: "Users" },
   { href: "/bookmarks", label: "Bookmarks", shortLabel: "Bookmarks", icon: "Bookmark" },
   { href: "/blogs", label: "My Blogs", shortLabel: "Blogs", icon: "PenSquare" },
@@ -365,6 +366,8 @@ export const SOURCE_LABELS: Record<string, string> = {
   hackernews: "Hacker News",
   reddit: "Reddit",
   youtube: "YouTube",
+  github: "GitHub",
+  x: "X",
   devarena: "DevArena",
   engineering_blog: "Engineering Blog",
 };
