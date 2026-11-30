@@ -19,21 +19,40 @@ export type RoadmapListItem = {
   difficulty: string | null;
 };
 
-const FLAGSHIP = new Set([
+const DEFAULT_FLAGSHIP = [
   "frontend-engineer",
   "backend-engineer",
   "data-engineer",
   "ai-engineer",
-]);
+];
+
+/** Map onboarding career slugs → journey slugs when they differ. */
+const CAREER_TO_JOURNEY: Record<string, string> = {
+  "ai-engineer": "ai-engineer",
+  "data-engineer": "data-engineer",
+  "frontend-engineer": "frontend-engineer",
+  "backend-engineer": "backend-engineer",
+  "devops-engineer": "devops-engineer",
+  "cloud-engineer": "cloud-engineer",
+  "full-stack-engineer": "full-stack-engineer",
+  "software-engineer": "software-engineer",
+  "machine-learning-engineer": "machine-learning-engineer",
+  "cybersecurity-engineer": "cybersecurity-engineer",
+  "ml-engineer": "machine-learning-engineer",
+  "security-engineer": "cybersecurity-engineer",
+};
 
 export function RoadmapsExplorer({
   roadmaps,
   initialQuery = "",
   initialCategory = "",
+  preferredCareerSlug = null,
 }: {
   roadmaps: RoadmapListItem[];
   initialQuery?: string;
   initialCategory?: string;
+  /** User's primary career from onboarding — becomes the flagship journey. */
+  preferredCareerSlug?: string | null;
 }) {
   const categories = useMemo(
     () => [...new Set(roadmaps.map((r) => r.category))].sort(),
@@ -55,13 +74,22 @@ export function RoadmapsExplorer({
         r.summary.toLowerCase().includes(q)
       );
     });
+    const preferred =
+      (preferredCareerSlug &&
+        (CAREER_TO_JOURNEY[preferredCareerSlug] || preferredCareerSlug)) ||
+      null;
+
     return [...rows].sort((a, b) => {
-      const af = FLAGSHIP.has(a.slug) ? 0 : 1;
-      const bf = FLAGSHIP.has(b.slug) ? 0 : 1;
+      if (preferred) {
+        if (a.slug === preferred && b.slug !== preferred) return -1;
+        if (b.slug === preferred && a.slug !== preferred) return 1;
+      }
+      const af = DEFAULT_FLAGSHIP.includes(a.slug) ? 0 : 1;
+      const bf = DEFAULT_FLAGSHIP.includes(b.slug) ? 0 : 1;
       if (af !== bf) return af - bf;
       return a.role_name.localeCompare(b.role_name);
     });
-  }, [roadmaps, query, category]);
+  }, [roadmaps, query, category, preferredCareerSlug]);
 
   function pickCategory(next: string) {
     startTransition(() => setCategory(next));
@@ -85,6 +113,7 @@ export function RoadmapsExplorer({
         <button
           type="button"
           onClick={() => pickCategory("")}
+          aria-pressed={!category}
           className={`rounded-full border px-3 py-1 text-xs transition-colors ${
             !category
               ? "border-[color:var(--accent)] text-[color:var(--accent)]"
@@ -97,6 +126,7 @@ export function RoadmapsExplorer({
           <button
             key={c}
             type="button"
+            aria-pressed={category === c}
             onClick={() => pickCategory(c)}
             className={`rounded-full border px-3 py-1 text-xs transition-colors ${
               category === c
@@ -112,7 +142,14 @@ export function RoadmapsExplorer({
       {filtered.length ? (
         <div className="relative z-10 grid gap-5 md:grid-cols-2">
           {filtered.map((roadmap, index) => {
-            const isFlagship = FLAGSHIP.has(roadmap.slug);
+            const preferredSlug =
+              (preferredCareerSlug &&
+                (CAREER_TO_JOURNEY[preferredCareerSlug] ||
+                  preferredCareerSlug)) ||
+              null;
+            const isFlagship = preferredSlug
+              ? roadmap.slug === preferredSlug
+              : DEFAULT_FLAGSHIP.includes(roadmap.slug);
             const cover = roadmapCoverSrc(roadmap.slug);
             return (
               <Link

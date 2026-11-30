@@ -4,7 +4,7 @@ export const devopsEngineerRoadmap: SeedRoadmap = {
   slug: "devops-engineer",
   title: "Complete DevOps Engineering Roadmap",
   role_name: "DevOps Engineer",
-  category: "Cloud and Infrastructure",
+  category: "Platform Engineering",
   summary:
     "Learn Linux, CI/CD, containers, infrastructure as code, cloud operations, and reliability practices that ship software safely.",
   overview: {

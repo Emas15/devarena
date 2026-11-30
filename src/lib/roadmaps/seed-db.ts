@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { serializeProject } from "@/lib/roadmaps/project-ideas";
 import { allSeedRoadmaps } from "./seed";
 import type { SeedRoadmap } from "./types";
 
@@ -115,7 +116,7 @@ export async function seedRoadmapsToDatabase(
             title: topic.title,
             description: topic.description,
             why_it_matters: topic.why_it_matters,
-            project_ideas: topic.project_ideas,
+            project_ideas: topic.project_ideas.map(serializeProject),
           })
           .select("id")
           .single();
@@ -131,16 +132,34 @@ export async function seedRoadmapsToDatabase(
 
         if (topic.resources.length === 0) continue;
 
-        const resourceRows = topic.resources.map((resource) => ({
-          topic_id: topicId,
-          title: resource.title,
-          description: resource.description ?? null,
-          url: resource.url,
-          platform: resource.platform ?? null,
-          difficulty: resource.difficulty ?? null,
-          is_free: resource.is_free ?? null,
-          resource_type: resource.resource_type ?? null,
-        }));
+        const resourceRows = topic.resources.map((resource) => {
+          const meta = [
+            resource.price
+              ? `Price: ${resource.price}`
+              : resource.is_free === false
+                ? "Price: Paid"
+                : resource.is_free === true
+                  ? "Price: Free"
+                  : null,
+            resource.difficulty ? `Level: ${resource.difficulty}` : null,
+            resource.last_verified
+              ? `Verified: ${resource.last_verified}`
+              : null,
+            resource.description?.trim() || null,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return {
+            topic_id: topicId,
+            title: resource.title,
+            description: meta || null,
+            url: resource.url,
+            platform: resource.platform ?? null,
+            difficulty: resource.difficulty ?? null,
+            is_free: resource.is_free ?? null,
+            resource_type: resource.resource_type ?? null,
+          };
+        });
 
         const { error: resourceError } = await supabase
           .from("roadmap_resources")

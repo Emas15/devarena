@@ -15,7 +15,6 @@ export type JourneyThought = {
 
 /**
  * Thoughts follow the camp you're standing on first, then progress flavor.
- * (Percent-only logic made every camp say "let's get started" at 0%.)
  */
 export function resolveJourneyThought(input: {
   percent: number;
@@ -46,16 +45,16 @@ export function resolveJourneyThought(input: {
   if (percent >= 100) {
     return {
       kind: "done",
-      line: "we cleared the whole path — time to apply!",
-      hint: "Turn this journey into a portfolio story.",
+      line: "Path complete — package this into a portfolio story.",
+      hint: "Pick one shipped project and write what you measured.",
     };
   }
 
   if (isFirst && percent === 0) {
     return {
       kind: "prereq",
-      line: "umm… let's see the prerequisites first",
-      hint: "Peek below, then mark your first topic Learning.",
+      line: "Start with the prerequisites, then mark your first topic Learning.",
+      hint: "Expand prerequisites below when you need a checklist.",
     };
   }
 
@@ -63,47 +62,47 @@ export function resolveJourneyThought(input: {
     return {
       kind: "start",
       line: campClear
-        ? "camp 1 done — ready to walk forward?"
-        : "umm… let's get started here",
-      hint: `Work through “${stageTitle}” topics, then jump ahead.`,
+        ? "Camp 1 clear — walk to the next camp when ready."
+        : "Begin here — clear this camp’s topics at your pace.",
+      hint: `Focus on “${stageTitle}”, then jump ahead anytime.`,
     };
   }
 
   if (ratio < 0.34) {
     return {
       kind: "explore",
-      line: "ok, foundations first… this camp matters",
-      hint: `You're at “${stageTitle}”. Clear it when it clicks.`,
+      line: "Foundations camp — worth finishing before you specialize.",
+      hint: `You’re at “${stageTitle}”. Mark Done when it clicks.`,
     };
   }
 
   if (ratio < 0.55) {
     return {
       kind: "mid",
-      line: "i am getting better… but way more to go",
-      hint: "Keep marking Done — the traveler follows your career camp.",
+      line: "Progress is compounding — keep the status buttons honest.",
+      hint: "The traveler follows the first unfinished camp.",
     };
   }
 
   if (!isLast && (hasProjects || ratio < 0.8)) {
     return {
       kind: "project",
-      line: "now maybe i should make a project…",
-      hint: "Use Build for ROI ideas below — demos beat theory.",
+      line: "Ship a Build for ROI project from this camp.",
+      hint: "Prefer demos with a measurable deliverable over notes alone.",
     };
   }
 
   if (isLast) {
     return {
       kind: "late",
-      line: "career gate — ship something hireable",
-      hint: "Capstone + interview prep. Almost home.",
+      line: "Last camp — capstone and interview prep.",
+      hint: `Finish “${stageTitle}”, then apply with evidence.`,
     };
   }
 
   return {
     kind: "late",
-    line: "almost there — polish before the finish",
+    line: "Almost done — polish before the finish line.",
     hint: `Finish “${stageTitle}”, then the last camp.`,
   };
 }

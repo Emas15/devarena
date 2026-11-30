@@ -4,7 +4,7 @@ export const softwareEngineerRoadmap: SeedRoadmap = {
   slug: "software-engineer",
   title: "Complete Software Engineering Roadmap",
   role_name: "Software Engineer",
-  category: "Software Engineering",
+  category: "Career Foundations",
   summary:
     "A role-agnostic path covering CS fundamentals, programming, software design, collaboration, systems thinking, and career readiness.",
   overview: {

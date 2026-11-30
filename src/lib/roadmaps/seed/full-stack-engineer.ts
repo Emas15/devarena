@@ -4,7 +4,7 @@ export const fullStackEngineerRoadmap: SeedRoadmap = {
   slug: "full-stack-engineer",
   title: "Complete Full-Stack Engineering Roadmap",
   role_name: "Full-Stack Engineer",
-  category: "Software Engineering",
+  category: "Product Engineering",
   summary:
     "Learn to ship complete products across UI, APIs, databases, auth, and deployment with a pragmatic full-stack workflow.",
   overview: {

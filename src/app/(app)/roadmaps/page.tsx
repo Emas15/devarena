@@ -1,5 +1,5 @@
 import { RoadmapsExplorer } from "@/components/roadmaps/roadmaps-explorer";
-import { requireUser } from "@/lib/auth/session";
+import { getUserCareerSlugs, requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Career Journeys" };
@@ -10,16 +10,19 @@ export default async function RoadmapsPage({
   searchParams: Promise<{ q?: string; category?: string }>;
 }) {
   const params = await searchParams;
-  await requireUser();
+  const { user } = await requireUser();
   const supabase = await createClient();
 
-  const { data: roadmaps } = await supabase
-    .from("roadmaps")
-    .select(
-      "id, slug, title, role_name, category, summary, estimated_months, difficulty",
-    )
-    .eq("is_published", true)
-    .order("role_name");
+  const [{ data: roadmaps }, careers] = await Promise.all([
+    supabase
+      .from("roadmaps")
+      .select(
+        "id, slug, title, role_name, category, summary, estimated_months, difficulty",
+      )
+      .eq("is_published", true)
+      .order("role_name"),
+    getUserCareerSlugs(user.id),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -33,8 +36,9 @@ export default async function RoadmapsPage({
             Career Journeys
           </h1>
           <p className="mt-3 max-w-2xl text-sm text-[color:var(--panel-ink-fg)]/70 sm:text-base">
-            Pick a path. Walk the world map. Jump camps, clear stages, and stack
-            free + paid resources that actually move careers.
+            Pick a path. Walk the map, clear camps, and follow free + paid
+            resources with real URLs. Pace is yours — we assume ~8 hrs/week
+            when quoting months.
           </p>
         </div>
       </header>
@@ -52,6 +56,7 @@ export default async function RoadmapsPage({
         }>}
         initialQuery={params.q ?? ""}
         initialCategory={params.category ?? ""}
+        preferredCareerSlug={careers[0] ?? null}
       />
     </div>
   );

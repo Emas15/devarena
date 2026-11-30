@@ -18,10 +18,12 @@ import { Button } from "@/components/ui/button";
 import {
   buildJourneyPath,
   getJourneyViewBox,
+  nextRecommendedTopic,
   resolveTravelerStageOrder,
   stagePoint,
   stageStatus,
 } from "@/lib/roadmaps/journey-layout";
+import { parseProjectIdea } from "@/lib/roadmaps/project-ideas";
 import { resolveJourneyThought } from "@/lib/roadmaps/journey-thoughts";
 import { cn } from "@/lib/utils";
 import { ExternalLink, Sparkles } from "lucide-react";
@@ -35,6 +37,7 @@ export type JourneyResource = {
   is_free: boolean | null;
   difficulty: string | null;
   resource_type: string | null;
+  description?: string | null;
 };
 
 export type JourneyTopic = {
@@ -85,12 +88,16 @@ export function JourneyMap({
   prerequisites?: PrerequisiteItem[];
   username?: string | null;
 }) {
-  const view = getJourneyViewBox();
+  const view = useMemo(
+    () => getJourneyViewBox(stages.length),
+    [stages.length],
+  );
   const points = useMemo(
     () => stages.map((s) => stagePoint(s.stage_order, stages.length)),
     [stages],
   );
   const pathD = useMemo(() => buildJourneyPath(points), [points]);
+  const panelRef = useRef<HTMLElement | null>(null);
 
   const [campStages, setCampStages] = useState(stages);
   const progressOrder = useMemo(
@@ -198,7 +205,23 @@ export function JourneyMap({
 
   function jumpTo(order: number) {
     void walkTo(order, true);
+    requestAnimationFrame(() => {
+      panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
+
+  const nextTopic = useMemo(
+    () => nextRecommendedTopic(campStages),
+    [campStages],
+  );
+
+  const campPercent = useMemo(() => {
+    if (!selected || !selected.topics.length) return 0;
+    const done = selected.topics.filter(
+      (t) => t.status === "completed" || t.status === "skipped",
+    ).length;
+    return Math.round((done / selected.topics.length) * 100);
+  }, [selected]);
 
   const progressBoot = useRef(true);
   useEffect(() => {
@@ -233,22 +256,52 @@ export function JourneyMap({
           <p className="mt-2 max-w-2xl text-sm text-[color:var(--panel-ink-fg)]/70">
             {summary}
           </p>
+          {estimatedMonths ? (
+            <p className="mt-2 text-xs text-[color:var(--panel-ink-fg)]/55">
+              Pace assumption: ~{estimatedMonths} months at ~8 hrs/week (adjust
+              to your schedule).
+            </p>
+          ) : null}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <FollowRoadmapButton roadmapId={roadmapId} following={following} />
             <p className="text-sm text-[color:var(--panel-ink-fg)]/65">
               {stages.length} camps
               {estimatedMonths ? ` · ~${estimatedMonths} mo` : ""}
               {" · "}
-              {percent}%
+              {percent}% overall
+              {selected ? ` · camp ${campPercent}%` : ""}
               {walking ? " · walking…" : ""}
             </p>
           </div>
-          <div className="mt-3 h-1.5 max-w-md overflow-hidden rounded-full bg-white/10">
+          <div
+            className="mt-3 h-1.5 max-w-md overflow-hidden rounded-full bg-white/10"
+            role="progressbar"
+            aria-valuenow={percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Journey progress"
+          >
             <div
               className="h-full rounded-full bg-[color:var(--accent)] transition-all duration-500"
               style={{ width: `${percent}%` }}
             />
           </div>
+          {nextTopic ? (
+            <p className="mt-3 text-sm text-[color:var(--panel-ink-fg)]/80">
+              Next up:{" "}
+              <button
+                type="button"
+                className="font-semibold text-[color:var(--accent)] underline-offset-2 hover:underline"
+                onClick={() => jumpTo(nextTopic.stageOrder)}
+              >
+                {nextTopic.title}
+              </button>
+              <span className="text-[color:var(--panel-ink-fg)]/55">
+                {" "}
+                (camp {nextTopic.stageOrder})
+              </span>
+            </p>
+          ) : null}
           {tip ? (
             <p className="mt-3 flex items-start gap-2 text-sm text-[color:var(--accent)]">
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
@@ -272,172 +325,177 @@ export function JourneyMap({
             </p>
           </div>
 
-          <div className="grid gap-3 rounded-2xl border border-[color:var(--border)] bg-[linear-gradient(160deg,#d9cbb8_0%,#cbb89f_45%,#b8a486_100%)] p-3 dark:bg-[linear-gradient(160deg,#2a2218_0%,#1c1610_55%,#14100c_100%)] lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-center">
+          <div className="grid gap-3 rounded-2xl border border-[color:var(--border)] bg-[linear-gradient(160deg,#d9cbb8_0%,#cbb89f_45%,#b8a486_100%)] p-3 dark:bg-[linear-gradient(160deg,#2a2218_0%,#1c1610_55%,#14100c_100%)] lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:items-start">
             <JourneyThoughtBubble
               thought={thought}
               prerequisites={prerequisites}
               compact
             />
 
-            <div className="relative min-w-0 overflow-x-auto">
-              <div className="relative min-w-[28rem]">
-                <svg
-                  viewBox={view.viewBox}
-                  className="h-[9.5rem] w-full sm:h-[10.5rem]"
-                  role="img"
-                  aria-label={`${stages.length}-camp journey path`}
-                >
-                  {pathD ? (
-                    <>
-                      <path
-                        d={pathD}
-                        fill="none"
-                        stroke="rgba(16,12,10,0.3)"
-                        strokeWidth="10"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d={pathD}
-                        fill="none"
-                        stroke="var(--accent)"
-                        strokeWidth="4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeDasharray="2 10"
-                      />
-                    </>
-                  ) : null}
+            <div className="relative mx-auto w-full max-w-sm">
+              <svg
+                viewBox={view.viewBox}
+                className="h-auto w-full"
+                role="img"
+                aria-label={`${stages.length}-camp vertical journey path`}
+              >
+                {pathD ? (
+                  <>
+                    <path
+                      d={pathD}
+                      fill="none"
+                      stroke="rgba(16,12,10,0.3)"
+                      strokeWidth="12"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d={pathD}
+                      fill="none"
+                      stroke="var(--accent)"
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeDasharray="2 10"
+                    />
+                  </>
+                ) : null}
 
-                  {stages.map((stage) => {
-                    const pt = points.find(
-                      (p) => p.order === stage.stage_order,
-                    )!;
-                    const status = stageStatus(
-                      stage.topics.map((t) => t.status),
-                    );
-                    const isSelected = selectedOrder === stage.stage_order;
-                    const isHere = standOrder === stage.stage_order;
-                    const isCareer = liveProgressOrder === stage.stage_order;
-                    const done = status === "completed";
-                    return (
-                      <g
-                        key={stage.id}
-                        transform={`translate(${pt.x}, ${pt.y})`}
-                        className="cursor-pointer outline-none"
-                        onClick={() => jumpTo(stage.stage_order)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            jumpTo(stage.stage_order);
-                          }
+                {stages.map((stage) => {
+                  const pt = points.find((p) => p.order === stage.stage_order)!;
+                  const status = stageStatus(
+                    stage.topics.map((t) => t.status),
+                  );
+                  const isSelected = selectedOrder === stage.stage_order;
+                  const isHere = standOrder === stage.stage_order;
+                  const isCareer = liveProgressOrder === stage.stage_order;
+                  const done = status === "completed";
+                  const labelSide = pt.x >= view.width / 2 ? "left" : "right";
+                  return (
+                    <g
+                      key={stage.id}
+                      transform={`translate(${pt.x}, ${pt.y})`}
+                      className="cursor-pointer outline-none"
+                      onClick={() => jumpTo(stage.stage_order)}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Camp ${stage.stage_order}: ${stage.title}`}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          jumpTo(stage.stage_order);
+                        }
+                      }}
+                    >
+                      {isHere ? (
+                        <>
+                          <circle
+                            r={34}
+                            fill="none"
+                            stroke="#e8a45a"
+                            strokeWidth="2.5"
+                            strokeDasharray="10 8"
+                            strokeLinecap="round"
+                            className="animate-journey-orbit origin-center"
+                            style={{ transformBox: "fill-box" }}
+                          />
+                          <circle
+                            r={42}
+                            fill="none"
+                            stroke="#c4783a"
+                            strokeWidth="1.5"
+                            strokeDasharray="6 12"
+                            strokeLinecap="round"
+                            className="animate-journey-orbit-rev origin-center opacity-80"
+                            style={{ transformBox: "fill-box" }}
+                          />
+                        </>
+                      ) : null}
+                      <circle
+                        r={isSelected || isHere ? 22 : 20}
+                        fill={done ? "#d97706" : "#fffdf9"}
+                        stroke={
+                          isSelected
+                            ? "#1a1410"
+                            : isCareer
+                              ? "#e8a45a"
+                              : "rgba(16,12,10,0.4)"
+                        }
+                        strokeWidth={isSelected || isHere ? 3 : 2}
+                      />
+                      {done ? (
+                        <path
+                          d="M-6 0 L-2 5 L7 -6"
+                          fill="none"
+                          stroke="#fffdf9"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      ) : (
+                        <text
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize="14"
+                          fontWeight="800"
+                          fill="#1a1410"
+                          style={{
+                            fontFamily:
+                              "ui-sans-serif, system-ui, sans-serif",
+                          }}
+                        >
+                          {stage.stage_order}
+                        </text>
+                      )}
+                      <text
+                        x={labelSide === "right" ? 30 : -30}
+                        y={5}
+                        textAnchor={labelSide === "right" ? "start" : "end"}
+                        fontSize="11"
+                        fontWeight="700"
+                        fill="#1a1410"
+                        className="pointer-events-none dark:fill-[#f5ebe0]"
+                        style={{
+                          fontFamily: "ui-sans-serif, system-ui, sans-serif",
                         }}
                       >
-                        {/* Orbiting rings = you are here (smooth moving like ref) */}
-                        {isHere ? (
-                          <>
-                            <circle
-                              r={26}
-                              fill="none"
-                              stroke="#e8a45a"
-                              strokeWidth="2"
-                              strokeDasharray="10 8"
-                              strokeLinecap="round"
-                              className="animate-journey-orbit origin-center"
-                              style={{ transformBox: "fill-box" }}
-                            />
-                            <circle
-                              r={32}
-                              fill="none"
-                              stroke="#c4783a"
-                              strokeWidth="1.5"
-                              strokeDasharray="6 12"
-                              strokeLinecap="round"
-                              className="animate-journey-orbit-rev origin-center opacity-80"
-                              style={{ transformBox: "fill-box" }}
-                            />
-                          </>
-                        ) : null}
-                        <circle
-                          r={isSelected || isHere ? 17 : 15}
-                          fill={done ? "#d97706" : "#fffdf9"}
-                          stroke={
-                            isSelected
-                              ? "#1a1410"
-                              : isCareer
-                                ? "#e8a45a"
-                                : "rgba(16,12,10,0.4)"
-                          }
-                          strokeWidth={isSelected || isHere ? 2.5 : 2}
-                        />
-                        {done ? (
-                          <path
-                            d="M-5 0 L-1.5 4 L6 -5"
-                            fill="none"
-                            stroke="#fffdf9"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        ) : (
-                          <text
-                            textAnchor="middle"
-                            dominantBaseline="central"
-                            fontSize="12"
-                            fontWeight="800"
-                            fill="#1a1410"
-                            style={{ fontFamily: "ui-sans-serif, system-ui, sans-serif" }}
-                          >
-                            {stage.stage_order}
-                          </text>
-                        )}
-                        <text
-                          y={30}
-                          textAnchor="middle"
-                          fontSize="9"
-                          fontWeight="700"
-                          fill="#1a1410"
-                          className="pointer-events-none dark:fill-[#f5ebe0]"
-                          style={{ fontFamily: "ui-sans-serif, system-ui, sans-serif" }}
-                        >
-                          {stage.title.length > 14
-                            ? `${stage.title.slice(0, 12)}…`
-                            : stage.title}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
+                        {stage.title.length > 22
+                          ? `${stage.title.slice(0, 20)}…`
+                          : stage.title}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
 
-                {standPoint ? (
+              {standPoint ? (
+                <div
+                  className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[118%] transition-[left,top] duration-500 ease-out"
+                  style={{
+                    left: `${travelerLeftPct}%`,
+                    top: `${travelerTopPct}%`,
+                  }}
+                >
                   <div
-                    className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[118%] transition-[left,top] duration-500 ease-out"
-                    style={{
-                      left: `${travelerLeftPct}%`,
-                      top: `${travelerTopPct}%`,
-                    }}
+                    className={cn(
+                      "w-10 sm:w-11",
+                      walking ? "animate-journey-walk" : "animate-journey-bob",
+                    )}
                   >
-                    <div
-                      className={cn(
-                        "w-9 sm:w-10",
-                        walking
-                          ? "animate-journey-walk"
-                          : "animate-journey-bob",
-                      )}
-                    >
-                      <JourneyTraveler className="h-9 w-9 sm:h-10 sm:w-10" />
-                    </div>
+                    <JourneyTraveler className="h-10 w-10 sm:h-11 sm:w-11" />
                   </div>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
             </div>
           </div>
         </section>
 
         {/* Roadmap / camp content */}
-        <section id="stage-camp-panel" className="card-surface overflow-hidden">
+        <section
+          id="stage-camp-panel"
+          ref={panelRef}
+          className="card-surface overflow-hidden"
+        >
           {selected ? (
             <div>
               <div className="space-y-3 px-5 py-5 sm:px-7 sm:py-6">
@@ -472,6 +530,8 @@ export function JourneyMap({
                             ? "primary"
                             : "outline"
                         }
+                        aria-label={`Camp ${s.stage_order}: ${s.title}`}
+                        aria-pressed={s.stage_order === selected.stage_order}
                         onClick={() => jumpTo(s.stage_order)}
                       >
                         {s.stage_order}
@@ -529,13 +589,36 @@ export function JourneyMap({
                           <p className="text-xs font-bold uppercase tracking-wide text-[color:var(--accent-2)]">
                             Build for ROI
                           </p>
-                          <ul className="mt-2 space-y-1 text-sm text-[color:var(--muted-foreground)]">
-                            {topic.project_ideas.map((idea) => (
-                              <li key={idea} className="flex gap-2">
-                                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--accent)]" />
-                                <span>{idea}</span>
-                              </li>
-                            ))}
+                          <ul className="mt-2 space-y-3 text-sm text-[color:var(--muted-foreground)]">
+                            {topic.project_ideas.map((idea) => {
+                              const parsed = parseProjectIdea(idea);
+                              if ("goal" in parsed) {
+                                return (
+                                  <li
+                                    key={idea}
+                                    className="rounded-lg border border-[color:var(--border)] bg-[color:var(--card)]/60 px-3 py-2"
+                                  >
+                                    <p className="font-medium text-[color:var(--foreground)]">
+                                      {parsed.goal}
+                                    </p>
+                                    <p className="mt-1 text-xs leading-relaxed">
+                                      {parsed.scope}
+                                    </p>
+                                    <p className="mt-1 text-[11px]">
+                                      {parsed.difficulty} · ~
+                                      {parsed.estimated_hours}h · Deliverable:{" "}
+                                      {parsed.deliverable}
+                                    </p>
+                                  </li>
+                                );
+                              }
+                              return (
+                                <li key={idea} className="flex gap-2">
+                                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--accent)]" />
+                                  <span>{parsed.line}</span>
+                                </li>
+                              );
+                            })}
                           </ul>
                         </div>
                       ) : null}
@@ -597,6 +680,11 @@ function ResourceGroup({
                 {resource.difficulty ? ` · ${resource.difficulty}` : ""}
               </span>
             </p>
+            {resource.description ? (
+              <p className="mt-1 text-[11px] leading-snug text-[color:var(--muted-foreground)]">
+                {resource.description}
+              </p>
+            ) : null}
           </div>
           <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 opacity-60" />
         </a>
