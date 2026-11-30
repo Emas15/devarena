@@ -244,7 +244,15 @@ export function toUpsertRow(item: NormalizedContent) {
 export const normalizedToDbRow = toUpsertRow;
 
 export function emptyResult(source: string, error?: string): SyncResult {
-  return { source, fetched: 0, upserted: 0, skipped: 0, error };
+  return {
+    source,
+    fetched: 0,
+    upserted: 0,
+    inserted: 0,
+    updated: 0,
+    skipped: 0,
+    error,
+  };
 }
 
 export function dedupeNormalized(items: NormalizedContent[]): NormalizedContent[] {

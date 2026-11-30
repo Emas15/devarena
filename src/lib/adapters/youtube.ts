@@ -206,6 +206,7 @@ async function searchYouTube(
   apiKey: string,
   query: string,
   maxResults = 15,
+  opts?: { order?: "relevance" | "date"; publishedAfter?: string },
 ): Promise<YouTubeSearchItem[]> {
   const params = new URLSearchParams({
     part: "snippet",
@@ -215,7 +216,11 @@ async function searchYouTube(
     key: apiKey,
     relevanceLanguage: "en",
     safeSearch: "moderate",
+    order: opts?.order ?? "relevance",
   });
+  if (opts?.publishedAfter) {
+    params.set("publishedAfter", opts.publishedAfter);
+  }
 
   const res = await fetch(
     `https://www.googleapis.com/youtube/v3/search?${params.toString()}`,
@@ -313,13 +318,31 @@ export const youtubeAdapter: ContentAdapter = {
             slug: slugs[0] ?? "career-advice",
           }))
         : collectQueries(slugs);
-      const batchSize = advice ? queries.length : 3;
+      // Rotate query order every ~3h so refresh isn't the same top videos forever.
+      const slot = Math.floor(Date.now() / (3 * 3_600_000));
+      const rotatedQueries =
+        queries.length > 1
+          ? [
+              ...queries.slice(slot % queries.length),
+              ...queries.slice(0, slot % queries.length),
+            ]
+          : queries;
+      const batchSize = advice ? rotatedQueries.length : 3;
       const ytMax = advice ? 25 : 15;
-      for (let i = 0; i < queries.length; i += batchSize) {
-        const batch = queries.slice(i, i + batchSize);
+      const publishedAfter = new Date(
+        Date.now() - (advice ? 180 : 365) * 86_400_000,
+      ).toISOString();
+      for (let i = 0; i < rotatedQueries.length; i += batchSize) {
+        const batch = rotatedQueries.slice(i, i + batchSize);
         const settled = await Promise.allSettled(
-          batch.map(async ({ query, slug }) => {
-            const results = await searchYouTube(apiKey, query, ytMax);
+          batch.map(async ({ query, slug }, qi) => {
+            // Alternate relevance/date so Advice doesn't freeze on evergreen hits.
+            const order =
+              advice && (slot + qi) % 2 === 1 ? "date" : "relevance";
+            const results = await searchYouTube(apiKey, query, ytMax, {
+              order,
+              publishedAfter,
+            });
             return { query, slug, results };
           }),
         );

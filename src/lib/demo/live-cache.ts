@@ -96,7 +96,15 @@ export async function syncDemoContent(
   for (const key of sources) {
     const adapter = getAdapter(key);
     if (!adapter) {
-      results.push({ source: key, fetched: 0, upserted: 0, skipped: 0, error: "Unknown adapter" });
+      results.push({
+        source: key,
+        fetched: 0,
+        upserted: 0,
+        inserted: 0,
+        updated: 0,
+        skipped: 0,
+        error: "Unknown adapter",
+      });
       continue;
     }
 
@@ -105,6 +113,8 @@ export async function syncDemoContent(
       let sourceUpserted = 0;
       let skipped = 0;
 
+      let sourceInserted = 0;
+      let sourceUpdated = 0;
       for (const item of items) {
         if (!item.title || !item.originalUrl) {
           skipped += 1;
@@ -113,8 +123,19 @@ export async function syncDemoContent(
         const row = toUpsertRow(item);
         const mapKey = `${row.source}:${row.content_hash}`;
         const existing = byHash.get(mapKey);
-        const next = toContentItem(row, existing?.id);
-        byHash.set(mapKey, next);
+        if (existing) {
+          // Keep retrieved_at on updates (same as prod sync).
+          const next = toContentItem(
+            { ...row, retrieved_at: existing.retrieved_at },
+            existing.id,
+          );
+          byHash.set(mapKey, next);
+          sourceUpdated += 1;
+        } else {
+          const next = toContentItem(row);
+          byHash.set(mapKey, next);
+          sourceInserted += 1;
+        }
         sourceUpserted += 1;
       }
 
@@ -128,10 +149,12 @@ export async function syncDemoContent(
         source: key,
         fetched: items.length,
         upserted: sourceUpserted,
+        inserted: sourceInserted,
+        updated: sourceUpdated,
         skipped,
         error,
       });
-      upserted += sourceUpserted;
+      upserted += sourceInserted;
     } catch (e) {
       const message = e instanceof Error ? e.message : "sync failed";
       store.sourceStatus[key] = {
@@ -139,7 +162,15 @@ export async function syncDemoContent(
         last_sync_status: "error",
         last_sync_error: message,
       };
-      results.push({ source: key, fetched: 0, upserted: 0, skipped: 0, error: message });
+      results.push({
+        source: key,
+        fetched: 0,
+        upserted: 0,
+        inserted: 0,
+        updated: 0,
+        skipped: 0,
+        error: message,
+      });
     }
   }
 

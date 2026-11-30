@@ -490,11 +490,12 @@ export function stampAdviceLane(
     (item) => scoreAdviceInterestFit(item, interestSlugs) < 1.2,
   );
   // Keep personalization visible without emptying the sync for niche interests.
+  // Tiny general buffer — large buffers flooded feeds with off-interest career spam.
   const kept =
     interestSlugs.length > 0
       ? [
           ...matched,
-          ...general.slice(0, Math.max(8, Math.ceil(matched.length * 0.35))),
+          ...general.slice(0, Math.min(3, Math.ceil(matched.length * 0.15))),
         ]
       : ranked;
 
