@@ -345,6 +345,7 @@ export const INTEREST_YOUTUBE_CHANNELS: Record<string, string[]> = {
 export const NAV_ITEMS = [
   { href: "/home", label: "Home", shortLabel: "Home", icon: "Home" },
   { href: "/articles", label: "Articles", shortLabel: "Articles", icon: "BookOpen" },
+  { href: "/tech-news", label: "Tech News", shortLabel: "News", icon: "Newspaper" },
   { href: "/reddit", label: "Reddit", shortLabel: "Reddit", icon: "MessageSquare" },
   { href: "/youtube", label: "YouTube", shortLabel: "YouTube", icon: "Video" },
   { href: "/roadmaps", label: "Roadmaps", shortLabel: "Roadmaps", icon: "Map" },

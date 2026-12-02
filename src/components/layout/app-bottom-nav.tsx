@@ -11,6 +11,7 @@ import {
   Map,
   MessageSquare,
   MoreHorizontal,
+  Newspaper,
   PenSquare,
   Settings,
   Trophy,
@@ -27,6 +28,7 @@ import { useEffect, useState } from "react";
 const ICONS = {
   Home,
   BookOpen,
+  Newspaper,
   MessageSquare,
   Video,
   Map,
@@ -191,7 +193,7 @@ export function AppBottomNav({ userName }: { userName?: string | null }) {
                       : "",
                   )}
                 >
-                  {"shortLabel" in item ? item.shortLabel : item.label}
+                  {item.shortLabel}
                 </span>
               </Link>
             );
