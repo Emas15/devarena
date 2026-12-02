@@ -87,7 +87,7 @@ function ChipRow({
 }) {
   if (!topics.length) return null;
   return (
-    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex flex-wrap gap-2">
       <TopicChip
         label="All"
         active={!activeTopic}
@@ -102,11 +102,7 @@ function ChipRow({
             key={slug}
             label={`${slug.replace(/^r\//i, "").replace(/-/g, " ")} (${count})`}
             active={activeTopic === slug}
-            className={
-              disabled
-                ? "pointer-events-none opacity-40"
-                : "shrink-0 whitespace-nowrap"
-            }
+            className={disabled ? "pointer-events-none opacity-40" : undefined}
             onClick={() => {
               if (!disabled) onSelect(slug);
             }}

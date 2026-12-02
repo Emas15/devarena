@@ -3,8 +3,8 @@ import { FeedSkeleton } from "@/components/content/feed-skeleton";
 import { AutoInterestSync } from "@/components/home/auto-interest-sync";
 import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
+import { getBookmarkedContentItemIds } from "@/lib/bookmarks";
 import { getPersonalizedFeed } from "@/lib/feed";
-import { createClient } from "@/lib/supabase/server";
 import type { ContentLane } from "@/lib/types";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -44,7 +44,7 @@ async function ArticlesFeed({
   lane: ContentLane;
 }) {
   const interests = await getUserInterestSlugs(userId);
-  const [items, bookmarksRes] = await Promise.all([
+  const [items, bookmarkedIds] = await Promise.all([
     getPersonalizedFeed({
       userId,
       interests,
@@ -54,9 +54,7 @@ async function ArticlesFeed({
       lite: true,
       lane,
     }),
-    createClient().then((supabase) =>
-      supabase.from("bookmarks").select("content_item_id").eq("user_id", userId),
-    ),
+    getBookmarkedContentItemIds(userId),
   ]);
 
   const thinFeed = items.length < 8;
@@ -97,11 +95,7 @@ async function ArticlesFeed({
             </Link>
           </div>
         }
-        bookmarkedIds={
-          (bookmarksRes.data ?? [])
-            .map((b: { content_item_id: string | null }) => b.content_item_id)
-            .filter(Boolean) as string[]
-        }
+        bookmarkedIds={bookmarkedIds}
       />
     </>
   );
