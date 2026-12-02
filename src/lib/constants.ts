@@ -370,6 +370,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   x: "X",
   devarena: "DevArena",
   engineering_blog: "Engineering Blog",
+  tech_news: "Tech News",
 };
 
 export const XP_REWARDS = {
