@@ -73,7 +73,7 @@ export default async function BookmarksPage() {
           Bookmarks
         </h1>
         <p className="mt-2 text-sm text-[color:var(--muted-foreground)]">
-          Saved for later — search, filter by type, remove anytime.
+          Saved for later — Tech News, Most Popular, articles, and more.
         </p>
       </div>
 

@@ -17,7 +17,28 @@ type BlogBookmark = {
   excerpt: string | null;
 };
 
-type Filter = "all" | "article" | "reddit" | "youtube" | "blog" | "popular";
+type Filter =
+  | "all"
+  | "news"
+  | "article"
+  | "reddit"
+  | "youtube"
+  | "blog"
+  | "popular";
+
+function isTechNewsItem(item: ContentItem) {
+  if (item.source === "tech_news") return true;
+  return (item.tags ?? []).includes("news");
+}
+
+function matchesSearch(item: ContentItem, needle: string) {
+  if (!needle) return true;
+  return [item.title, item.description, item.author_name]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase()
+    .includes(needle);
+}
 
 export function BookmarksPanel({
   contentItems,
@@ -36,30 +57,31 @@ export function BookmarksPanel({
   const [items, setItems] = useState(contentItems);
   const [popular, setPopular] = useState(initialPopular);
 
-  const filtered = useMemo(() => {
+  const { newsRows, feedRows } = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    let rows = items.filter((item) => !removed.has(item.id));
+    const active = items.filter((item) => !removed.has(item.id));
+    const news = active.filter(
+      (item) => isTechNewsItem(item) && matchesSearch(item, needle),
+    );
+    let feed = active.filter((item) => !isTechNewsItem(item));
+
     if (filter === "article") {
-      rows = rows.filter((i) =>
+      feed = feed.filter((i) =>
         ["article", "newsletter", "blog"].includes(i.content_type),
       );
     } else if (filter === "reddit") {
-      rows = rows.filter((i) => i.content_type === "reddit");
+      feed = feed.filter((i) => i.content_type === "reddit");
     } else if (filter === "youtube") {
-      rows = rows.filter((i) => i.content_type === "youtube");
-    } else if (filter === "blog" || filter === "popular") {
-      rows = [];
+      feed = feed.filter((i) => i.content_type === "youtube");
+    } else if (filter === "blog" || filter === "popular" || filter === "news") {
+      feed = [];
     }
-    if (needle) {
-      rows = rows.filter((i) =>
-        [i.title, i.description, i.author_name]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase()
-          .includes(needle),
-      );
-    }
-    return rows;
+
+    feed = feed.filter((item) => matchesSearch(item, needle));
+    return {
+      newsRows: filter === "all" || filter === "news" ? news : [],
+      feedRows: feed,
+    };
   }, [items, removed, filter, q]);
 
   const blogRows =
@@ -109,13 +131,18 @@ export function BookmarksPanel({
   const filters: Array<{ id: Filter; label: string }> = [
     { id: "all", label: "All" },
     { id: "popular", label: "Most Popular" },
+    { id: "news", label: "Tech News" },
     { id: "article", label: "Articles" },
     { id: "reddit", label: "Reddit" },
     { id: "youtube", label: "YouTube" },
     { id: "blog", label: "Blogs" },
   ];
 
-  const empty = !filtered.length && !blogRows.length && !popularRows.length;
+  const empty =
+    !feedRows.length &&
+    !newsRows.length &&
+    !blogRows.length &&
+    !popularRows.length;
 
   return (
     <div className="space-y-4">
@@ -198,14 +225,32 @@ export function BookmarksPanel({
         </section>
       ) : null}
 
-      {filtered.length ? (
+      {newsRows.length ? (
+        <section className="space-y-3">
+          {filter === "all" ? (
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-[color:var(--muted-foreground)]">
+              Tech News
+            </h2>
+          ) : null}
+          {newsRows.map((item) => (
+            <ContentCard
+              key={item.id}
+              item={item}
+              bookmarked
+              onBookmark={() => removeContent(item.id)}
+            />
+          ))}
+        </section>
+      ) : null}
+
+      {feedRows.length ? (
         <div className="space-y-3">
-          {filter === "all" && popularRows.length ? (
+          {filter === "all" && (popularRows.length || newsRows.length) ? (
             <h2 className="text-sm font-semibold uppercase tracking-wide text-[color:var(--muted-foreground)]">
               Feed
             </h2>
           ) : null}
-          {filtered.map((item) => (
+          {feedRows.map((item) => (
             <ContentCard
               key={item.id}
               item={item}
@@ -218,6 +263,12 @@ export function BookmarksPanel({
 
       {blogRows.length ? (
         <div className="space-y-3">
+          {filter === "all" &&
+          (popularRows.length || newsRows.length || feedRows.length) ? (
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-[color:var(--muted-foreground)]">
+              Blogs
+            </h2>
+          ) : null}
           {blogRows.map((blog) => (
             <Link
               key={blog.id}
@@ -237,7 +288,7 @@ export function BookmarksPanel({
         <EmptyState
           icon={Bookmark}
           title="No bookmarks here"
-          description="Save items from Most Popular or your feed, or clear the search filter."
+          description="Save Tech News, Most Popular, or feed items — or clear the search filter."
         />
       ) : null}
     </div>
