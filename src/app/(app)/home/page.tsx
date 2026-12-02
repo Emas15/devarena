@@ -134,7 +134,12 @@ async function HomeFeedBody({
           <h2 className="font-display text-lg font-bold uppercase tracking-tight sm:text-2xl">
             Tech News
           </h2>
-          <RefreshFeedButton sources={["tech_news", "hackernews"]} />
+          <Link
+            href="/tech-news"
+            className="text-xs font-bold uppercase tracking-wide text-[color:var(--accent-2)] dark:text-[color:var(--accent)]"
+          >
+            View all
+          </Link>
         </div>
         <p className="mb-2 text-sm text-[color:var(--muted-foreground)]">
           Deals, launches, and industry headlines — not tutorials.

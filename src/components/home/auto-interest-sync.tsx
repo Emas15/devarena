@@ -10,9 +10,13 @@ const DEFAULT_SOURCES = [
   "hackernews",
   "medium",
   "hashnode",
+  "tech_news",
 ] as const;
 
-type Source = (typeof DEFAULT_SOURCES)[number];
+type Source =
+  | (typeof DEFAULT_SOURCES)[number]
+  | "tech_news"
+  | "substack";
 
 const SESSION_KEY = "da:auto-sync-v2";
 const COOLDOWN_MS = 1000 * 60 * 45;

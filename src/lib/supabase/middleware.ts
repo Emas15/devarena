@@ -4,9 +4,11 @@ import { NextResponse, type NextRequest } from "next/server";
 const PROTECTED_PREFIXES = [
   "/home",
   "/articles",
+  "/tech-news",
   "/reddit",
   "/youtube",
   "/roadmaps",
+  "/popular",
   "/following",
   "/bookmarks",
   "/blogs",
