@@ -372,6 +372,15 @@ export const SOURCE_LABELS: Record<string, string> = {
   devarena: "DevArena",
   engineering_blog: "Engineering Blog",
   tech_news: "Tech News",
+  techcrunch: "TechCrunch",
+  "the-verge": "The Verge",
+  "ars-technica": "Ars Technica",
+  wired: "WIRED",
+  engadget: "Engadget",
+  nvidia: "NVIDIA",
+  aws: "AWS",
+  cerebras: "Cerebras",
+  "hacker-news": "Hacker News",
 };
 
 export const XP_REWARDS = {
