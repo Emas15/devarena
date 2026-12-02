@@ -13,6 +13,8 @@ const SOURCE_COLORS: Record<string, string> = {
   github: "bg-violet-600/15 text-violet-900 dark:bg-violet-500/10 dark:text-violet-300",
   x: "bg-zinc-800/15 text-zinc-900 dark:bg-zinc-400/15 dark:text-zinc-200",
   devarena: "bg-[color:var(--accent-soft)] text-[color:var(--accent-2)] dark:text-[color:var(--accent)]",
+  tech_news: "bg-cyan-600/15 text-cyan-950 dark:bg-cyan-500/10 dark:text-cyan-300",
+  engineering_blog: "bg-teal-600/15 text-teal-950 dark:bg-teal-500/10 dark:text-teal-300",
 };
 
 export function SourceBadge({ source, className }: { source: string; className?: string }) {

@@ -8,7 +8,9 @@ import {
   getUserInterestSlugs,
   requireUser,
 } from "@/lib/auth/session";
+import { getBookmarkedContentItemIds } from "@/lib/bookmarks";
 import { getPersonalizedFeed } from "@/lib/feed";
+import { getTechNewsItems } from "@/lib/tech-news";
 import { createClient } from "@/lib/supabase/server";
 import type { ContentItem } from "@/lib/types";
 import { ArrowRight, Flame, Map } from "lucide-react";
@@ -73,7 +75,7 @@ async function HomeFeedBody({
 }) {
   const supabase = await createClient();
 
-  const [rankedArticles, reddit, videos, roadmaps, sources, bookmarksRes] =
+  const [rankedArticles, reddit, videos, techNews, roadmaps, sources, bookmarkedIds] =
     await Promise.all([
       getPersonalizedFeed({
         userId,
@@ -99,6 +101,7 @@ async function HomeFeedBody({
         sort: "relevant",
         lite: true,
       }).catch(() => [] as ContentItem[]),
+      getTechNewsItems().catch(() => [] as ContentItem[]),
       supabase
         .from("roadmaps")
         .select("id, slug, title, summary, category, role_name")
@@ -108,12 +111,8 @@ async function HomeFeedBody({
         .from("content_sources")
         .select("key, last_sync_status")
         .eq("last_sync_status", "error"),
-      supabase.from("bookmarks").select("content_item_id").eq("user_id", userId),
+      getBookmarkedContentItemIds(userId),
     ]);
-
-  const bookmarkedIds = (bookmarksRes.data ?? [])
-    .map((b: { content_item_id: string | null }) => b.content_item_id)
-    .filter(Boolean) as string[];
 
   const failedSources = sources.data ?? [];
   const thinFeed =
@@ -129,6 +128,27 @@ async function HomeFeedBody({
       <SourceLagBanner
         sources={(failedSources as Array<{ key: string }>).map((s) => s.key)}
       />
+
+      <section className="space-y-1">
+        <div className="mb-2 flex items-end justify-between gap-3 border-b-2 border-[color:var(--ink)] pb-3">
+          <h2 className="font-display text-lg font-bold uppercase tracking-tight sm:text-2xl">
+            Tech News
+          </h2>
+          <RefreshFeedButton sources={["tech_news", "hackernews"]} />
+        </div>
+        <p className="mb-2 text-sm text-[color:var(--muted-foreground)]">
+          Deals, launches, and industry headlines — not tutorials.
+        </p>
+        <div className="overflow-hidden rounded-[var(--radius-panel)] border border-[color:var(--border)] bg-[color:var(--card)]">
+          <HomeFeedSection
+            items={techNews}
+            bookmarkedIds={bookmarkedIds}
+            emptyIcon="book"
+            emptyTitle="No tech news yet"
+            emptyDescription="Hit Refresh to pull the latest industry headlines."
+          />
+        </div>
+      </section>
 
       <section className="space-y-1">
         <div className="mb-2 flex items-end justify-between gap-3 border-b-2 border-[color:var(--ink)] pb-3">

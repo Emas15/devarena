@@ -4,6 +4,7 @@ import { AutoInterestSync } from "@/components/home/auto-interest-sync";
 import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
 import { INTEREST_SUBREDDITS } from "@/lib/constants";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
+import { getBookmarkedContentItemIds } from "@/lib/bookmarks";
 import { getPersonalizedFeed } from "@/lib/feed";
 import type { ContentLane } from "@/lib/types";
 import Link from "next/link";
@@ -46,15 +47,18 @@ async function RedditFeed({
     ),
   ];
 
-  const items = await getPersonalizedFeed({
-    userId,
-    interests,
-    contentType: "reddit",
-    sort: "relevant",
-    limit: lane === "advice" ? 40 : 24,
-    lite: true,
-    lane,
-  });
+  const [items, bookmarkedIds] = await Promise.all([
+    getPersonalizedFeed({
+      userId,
+      interests,
+      contentType: "reddit",
+      sort: "relevant",
+      limit: lane === "advice" ? 40 : 24,
+      lite: true,
+      lane,
+    }),
+    getBookmarkedContentItemIds(userId),
+  ]);
 
   const thinFeed = items.length < (lane === "advice" ? 8 : 3);
   const refreshSources =
@@ -94,6 +98,7 @@ async function RedditFeed({
             </Link>
           </div>
         }
+        bookmarkedIds={bookmarkedIds}
       />
     </>
   );

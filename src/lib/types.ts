@@ -17,7 +17,8 @@ export type ContentSourceKey =
   | "reddit"
   | "youtube"
   | "devarena"
-  | "engineering_blog";
+  | "engineering_blog"
+  | "tech_news";
 
 export type TopicProgressStatus = "not_started" | "learning" | "completed" | "skipped";
 export type BlogStatus = "draft" | "published" | "unpublished";

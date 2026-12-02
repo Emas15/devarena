@@ -19,6 +19,7 @@ const FAST_SOURCES = [
   "medium",
   "devto",
   "hashnode",
+  "tech_news",
 ] as const;
 
 const ADVICE_FAST_SOURCES = ["reddit", "youtube", "medium", "devto"] as const;

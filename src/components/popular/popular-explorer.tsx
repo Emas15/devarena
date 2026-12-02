@@ -869,12 +869,11 @@ export function PopularExplorer({
         <span>{windowMeta.hint[tab]}</span>
       </p>
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex flex-wrap gap-2">
         <TopicChip
           label="All interests"
           active={!interest}
           onClick={() => selectInterest(null)}
-          className="shrink-0 whitespace-nowrap"
         />
         {interests.map(({ slug, label }) => (
           <TopicChip
@@ -887,12 +886,11 @@ export function PopularExplorer({
             }
             active={interest === slug}
             onClick={() => selectInterest(slug)}
-            className="shrink-0 whitespace-nowrap"
           />
         ))}
       </div>
 
-      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex flex-wrap gap-1.5">
         {[["all", "All"] as [string, string], ...filters].map(([value, label]) => {
           const count = value === "all" ? view.total : (view.perGroup.get(value) ?? 0);
           if (count === 0 && value !== "all" && filter !== value) return null;
@@ -907,7 +905,7 @@ export function PopularExplorer({
                 setShown(PAGE);
               }}
               className={cn(
-                "min-h-9 shrink-0 whitespace-nowrap rounded-full border px-3 text-xs font-semibold focus-ring",
+                "min-h-9 whitespace-nowrap rounded-full border px-3 text-xs font-semibold focus-ring",
                 active
                   ? "border-[color:var(--foreground)] bg-[color:var(--foreground)] text-[color:var(--background)]"
                   : "border-[color:var(--border)] text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]",

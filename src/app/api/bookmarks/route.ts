@@ -92,6 +92,26 @@ export async function POST(request: Request) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+    // If the same URL already exists in the feed store, bookmark that too
+    // so Articles / Home / Reddit / YouTube show the filled icon.
+    if (popularItem.url) {
+      const { data: matched } = await supabase
+        .from("content_items")
+        .select("id")
+        .eq("original_url", popularItem.url)
+        .limit(1)
+        .maybeSingle();
+      if (matched?.id) {
+        await supabase.from("bookmarks").upsert(
+          {
+            user_id: user.id,
+            content_item_id: matched.id,
+            blog_id: null,
+          },
+          { onConflict: "user_id,content_item_id" },
+        );
+      }
+    }
     await recordActivity(user.id, "bookmark");
     return NextResponse.json({ ok: true });
   }

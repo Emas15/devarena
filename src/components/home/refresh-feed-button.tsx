@@ -12,7 +12,9 @@ type Source =
   | "medium"
   | "devto"
   | "reddit"
-  | "hashnode";
+  | "hashnode"
+  | "tech_news"
+  | "substack";
 
 const DEFAULT_SOURCES: Source[] = [
   "youtube",
@@ -21,6 +23,7 @@ const DEFAULT_SOURCES: Source[] = [
   "medium",
   "devto",
   "hashnode",
+  "tech_news",
 ];
 
 function formatUpdated(at: number | null) {
