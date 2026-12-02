@@ -2,6 +2,7 @@
 
 import { FeedList } from "@/components/content/feed-actions";
 import { TopicChip } from "@/components/content/topic-chip";
+import { TECH_NEWS_OUTLETS } from "@/lib/tech-news-outlets";
 import type { ContentItem } from "@/lib/types";
 import { useMemo, useState } from "react";
 
@@ -9,6 +10,10 @@ function matchesOutlet(item: ContentItem, outlet: string | null) {
   if (!outlet) return true;
   if (outlet === "hacker-news") return item.source === "hackernews";
   return (item.tags ?? []).includes(outlet);
+}
+
+function outletLabel(slug: string) {
+  return TECH_NEWS_OUTLETS[slug]?.label ?? slug.replace(/-/g, " ");
 }
 
 export function TechNewsClientFilters({
@@ -57,7 +62,7 @@ export function TechNewsClientFilters({
             return (
               <TopicChip
                 key={slug}
-                label={`${slug.replace(/-/g, " ")} (${count})`}
+                label={`${outletLabel(slug)} (${count})`}
                 active={outlet === slug}
                 onClick={() => setOutlet(slug)}
               />

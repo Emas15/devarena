@@ -5,6 +5,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { sanitizeHtml } from "@/lib/adapters/base";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { resolveTechNewsOutlet } from "@/lib/tech-news-outlets";
 import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 
@@ -47,7 +48,13 @@ export default async function ArticleDetailPage({
     <article className="mx-auto max-w-3xl">
       <ReadingTracker contentItemId={item.id} />
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        <SourceBadge source={item.source} />
+        <SourceBadge
+          source={
+            item.source === "tech_news" || item.source === "hackernews"
+              ? resolveTechNewsOutlet(item).slug
+              : item.source
+          }
+        />
         {item.published_at ? (
           <RelativeTime
             date={item.published_at}

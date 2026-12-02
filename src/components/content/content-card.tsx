@@ -3,7 +3,7 @@
 import { SourceBadge } from "@/components/content/source-badge";
 import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { SOURCE_LABELS } from "@/lib/constants";
+import { resolveTechNewsOutlet } from "@/lib/tech-news-outlets";
 import type { ContentItem } from "@/lib/types";
 import { cn, truncate } from "@/lib/utils";
 import {
@@ -99,17 +99,26 @@ export function ContentCard({
         ? `/reddit/${item.id}`
         : `/articles/${item.id}`);
 
-  const isExternal = item.content_type === "youtube";
+  const isExternal =
+    item.content_type === "youtube" || item.access_status === "external_only";
   const upvotes = item.engagement?.score ?? item.engagement?.ups;
   const comments = item.engagement?.num_comments ?? item.engagement?.comments;
   const duration = item.engagement?.duration;
-  const placeholder =
-    THUMB_PLACEHOLDERS[item.source] ?? {
-      tint: "from-[color:var(--accent)]/30 via-[color:var(--muted)] to-[color:var(--muted)]",
-      Icon: BookOpen,
-    };
+  const outlet =
+    item.source === "tech_news" || item.source === "hackernews"
+      ? resolveTechNewsOutlet(item)
+      : null;
+  const badgeSource = outlet?.slug ?? item.source;
+  const placeholder = outlet
+    ? { tint: outlet.thumbTint, Icon: Newspaper }
+    : (THUMB_PLACEHOLDERS[item.source] ?? {
+        tint: "from-[color:var(--accent)]/30 via-[color:var(--muted)] to-[color:var(--muted)]",
+        Icon: BookOpen,
+      });
   const PlaceholderIcon = placeholder.Icon;
-  const sourceLabel = SOURCE_LABELS[item.source] ?? item.source;
+  const sourceLabel = outlet?.label ?? item.source.replace(/-/g, " ");
+  const cardHref =
+    isExternal && !href ? item.original_url : target;
 
   return (
     <article
@@ -121,7 +130,7 @@ export function ContentCard({
       <div className="absolute left-0 top-0 h-full w-1 bg-transparent transition-colors group-hover:bg-[color:var(--accent)]" />
       <div className="flex gap-3 py-3.5 pl-3 pr-2 sm:gap-5 sm:py-5 sm:pl-4 sm:pr-3">
         <CardLink
-          href={target}
+          href={cardHref}
           external={isExternal}
           className="relative block h-[4.75rem] w-[4.75rem] shrink-0 overflow-hidden rounded-md bg-[color:var(--muted)] sm:h-28 sm:w-40"
         >
@@ -152,7 +161,7 @@ export function ContentCard({
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <SourceBadge source={item.source} />
+            <SourceBadge source={badgeSource} />
             {item.published_at ? (
               <RelativeTime
                 date={item.published_at}
@@ -178,7 +187,7 @@ export function ContentCard({
             ) : null}
           </div>
 
-          <CardLink href={target} external={isExternal} className="mt-1.5">
+          <CardLink href={cardHref} external={isExternal} className="mt-1.5">
             <h3 className="font-display text-[0.95rem] font-bold leading-snug tracking-tight transition-colors group-hover:text-[color:var(--accent-2)] sm:text-xl dark:group-hover:text-[color:var(--accent)]">
               {item.title}
             </h3>
