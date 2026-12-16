@@ -1,10 +1,10 @@
 "use client";
 
-import { AppSidebar } from "@/components/layout/app-sidebar";
+import { WashiBackdrop } from "@/components/atmosphere/washi-backdrop";
+import { BrandLogo } from "@/components/brand/brand-logo";
+import { AppBottomNav } from "@/components/layout/app-bottom-nav";
 import { GlobalSearch } from "@/components/layout/global-search";
-import { Button } from "@/components/ui/button";
-import { Menu } from "lucide-react";
-import { ReactNode, useState } from "react";
+import { ReactNode } from "react";
 
 export function AppShell({
   children,
@@ -15,31 +15,31 @@ export function AppShell({
   userName?: string | null;
   demoMode?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-
   return (
-    <div className="flex min-h-screen">
-      <AppSidebar open={open} onClose={() => setOpen(false)} userName={userName} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        {demoMode ? (
-          <div className="bg-[color:var(--accent)] px-4 py-2 text-center text-sm font-medium text-[color:var(--accent-foreground)]">
-            Preview mode — no Supabase. Click Refresh feed to pull live DEV/HN/Medium (and Reddit/YouTube if keys are in .env.local).
+    <div className="relative flex min-h-screen flex-col">
+      <WashiBackdrop />
+
+      {demoMode ? (
+        <div className="relative z-20 signal-gradient-bg px-4 py-2 text-center text-sm font-bold uppercase tracking-wide text-[color:var(--accent-foreground)]">
+          Preview mode — Refresh feed to pull live content
+        </div>
+      ) : null}
+
+      <header className="sticky top-0 z-30 border-b border-[color:var(--border)] bg-[color:var(--panel-ink)]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-3 sm:h-[4.25rem] sm:gap-5 sm:px-6">
+          <BrandLogo href="/home" size="sm" inverted className="shrink-0" />
+          <div className="min-w-0 flex-1">
+            <GlobalSearch />
           </div>
-        ) : null}
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-[color:var(--border)] bg-[color:var(--background)]/80 px-4 backdrop-blur-md lg:px-8">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            onClick={() => setOpen(true)}
-            aria-label="Open menu"
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
-          <GlobalSearch />
-        </header>
-        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
-      </div>
+        </div>
+        <div className="h-1 w-full signal-gradient-bg" />
+      </header>
+
+      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-3 py-3 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-[calc(9rem+env(safe-area-inset-bottom))]">
+        {children}
+      </main>
+
+      <AppBottomNav userName={userName} />
     </div>
   );
 }

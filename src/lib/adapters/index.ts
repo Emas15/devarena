@@ -6,6 +6,7 @@ import { hashnodeAdapter } from "@/lib/adapters/hashnode";
 import { mediumAdapter } from "@/lib/adapters/medium";
 import { redditAdapter } from "@/lib/adapters/reddit";
 import { substackAdapter } from "@/lib/adapters/substack";
+import { techNewsAdapter } from "@/lib/adapters/tech-news";
 import { youtubeAdapter } from "@/lib/adapters/youtube";
 import type { NormalizedContent } from "@/lib/types";
 
@@ -29,17 +30,19 @@ export { hashnodeAdapter } from "@/lib/adapters/hashnode";
 export { hackernewsAdapter } from "@/lib/adapters/hackernews";
 export { mediumAdapter } from "@/lib/adapters/medium";
 export { substackAdapter } from "@/lib/adapters/substack";
+export { techNewsAdapter } from "@/lib/adapters/tech-news";
 export { redditAdapter } from "@/lib/adapters/reddit";
 export { youtubeAdapter } from "@/lib/adapters/youtube";
 
 export const adapters: ContentAdapter[] = [
-  devtoAdapter,
-  hashnodeAdapter,
-  hackernewsAdapter,
-  mediumAdapter,
-  substackAdapter,
   redditAdapter,
   youtubeAdapter,
+  hackernewsAdapter,
+  mediumAdapter,
+  devtoAdapter,
+  hashnodeAdapter,
+  substackAdapter,
+  techNewsAdapter,
 ];
 
 export const ALL_ADAPTERS = adapters;

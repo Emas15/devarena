@@ -1,3 +1,5 @@
+import type { SeedProject } from "@/lib/roadmaps/project-ideas";
+
 export type ResourceDifficulty = "beginner" | "intermediate" | "advanced";
 
 export interface SeedResource {
@@ -5,9 +7,13 @@ export interface SeedResource {
   description?: string;
   url: string;
   platform?: string;
+  /** Shown as Free / Paid / or a short price label like "$49". */
+  price?: string;
   difficulty?: ResourceDifficulty;
   is_free?: boolean;
   resource_type?: string;
+  /** ISO date YYYY-MM-DD when a human last checked the URL. */
+  last_verified?: string;
 }
 
 export interface SeedTopic {
@@ -15,9 +21,11 @@ export interface SeedTopic {
   description: string;
   /** Why this topic matters for the role */
   why_it_matters: string;
-  project_ideas: string[];
+  project_ideas: Array<string | SeedProject>;
   resources: SeedResource[];
 }
+
+export type { SeedProject };
 
 export interface SeedStage {
   title: string;

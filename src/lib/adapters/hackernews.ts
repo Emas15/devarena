@@ -94,13 +94,14 @@ export const hackernewsAdapter: ContentAdapter = {
 
       const idSet = new Set<number>();
       const ids: number[] = [];
-      for (const id of [...topIds.slice(0, 60), ...newIds.slice(0, 40)]) {
+      // Keep this tight — interest filter still applies; fewer round-trips = faster refresh.
+      for (const id of [...topIds.slice(0, 35), ...newIds.slice(0, 20)]) {
         if (idSet.has(id)) continue;
         idSet.add(id);
         ids.push(id);
       }
 
-      const stories = await mapLimited(ids, 20, async (id) => {
+      const stories = await mapLimited(ids, 25, async (id) => {
         try {
           return await fetchJson<HnItem>(`/item/${id}.json`);
         } catch {
@@ -112,21 +113,10 @@ export const hackernewsAdapter: ContentAdapter = {
       for (const story of stories) {
         if (!story) continue;
         const mapped = mapStory(story, slugs);
-        if (mapped) items.push(mapped);
-      }
-
-      // If interest filter was too strict, fall back to unfiltered top stories
-      if (items.length < 8 && slugs.length > 0) {
-        for (const story of stories) {
-          if (!story?.title || story.type !== "story") continue;
-          if (items.some((i) => i.externalId === String(story.id))) continue;
-          const mapped = mapStory(story, []);
-          if (mapped) {
-            mapped.topics = inferTopics([story.title, story.text], slugs);
-            items.push(mapped);
-          }
-          if (items.length >= 30) break;
-        }
+        // Require at least one inferred topic when interests are set — no unfiltered filler.
+        if (!mapped) continue;
+        if (slugs.length > 0 && !(mapped.topics?.length)) continue;
+        items.push(mapped);
       }
 
       return { items };

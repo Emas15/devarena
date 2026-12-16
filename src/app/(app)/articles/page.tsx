@@ -1,94 +1,122 @@
-import { TopicChip } from "@/components/content/topic-chip";
-import { FeedList } from "@/components/content/feed-actions";
+import { FeedExplorer } from "@/components/content/feed-explorer";
+import { FeedSkeleton } from "@/components/content/feed-skeleton";
+import { AutoInterestSync } from "@/components/home/auto-interest-sync";
 import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
+import { getBookmarkedContentItemIds } from "@/lib/bookmarks";
 import { getPersonalizedFeed } from "@/lib/feed";
-import { createClient } from "@/lib/supabase/server";
-import { BookOpen } from "lucide-react";
+import type { ContentLane } from "@/lib/types";
+import Link from "next/link";
+import { Suspense } from "react";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Blogs & Articles" };
+
+function parseLane(raw?: string): ContentLane {
+  return raw === "advice" ? "advice" : "skills";
+}
+
+function ArticlesHeader({ lane }: { lane: ContentLane }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h1 className="font-display text-2xl font-bold uppercase tracking-tight sm:text-3xl">
+        Articles
+      </h1>
+      <RefreshFeedButton
+        lane={lane}
+        sources={
+          lane === "advice"
+            ? ["devto", "medium"]
+            : ["hackernews", "medium", "devto", "hashnode"]
+        }
+      />
+    </div>
+  );
+}
+
+async function ArticlesFeed({
+  userId,
+  topic,
+  lane,
+}: {
+  userId: string;
+  topic?: string;
+  lane: ContentLane;
+}) {
+  const interests = await getUserInterestSlugs(userId);
+  const [items, bookmarkedIds] = await Promise.all([
+    getPersonalizedFeed({
+      userId,
+      interests,
+      contentType: ["article", "newsletter", "blog"],
+      sort: "relevant",
+      limit: lane === "advice" ? 40 : 24,
+      lite: true,
+      lane,
+    }),
+    getBookmarkedContentItemIds(userId),
+  ]);
+
+  const thinFeed = items.length < 8;
+  // Advice articles only come from blog adapters — don't wait on Reddit/YouTube.
+  const refreshSources =
+    lane === "advice"
+      ? (["devto", "medium"] as const)
+      : (["hackernews", "medium", "devto", "hashnode"] as const);
+
+  return (
+    <>
+      <AutoInterestSync
+        thinFeed={thinFeed}
+        lane={lane}
+        prioritize={[...refreshSources]}
+      />
+      <FeedExplorer
+        items={items}
+        topics={interests}
+        initialTopic={topic ?? null}
+        initialLane={lane}
+        syncSources={[...refreshSources]}
+        emptyIcon="book"
+        emptyTitle={lane === "advice" ? "No advice matched" : "No articles matched"}
+        emptyDescription={
+          lane === "advice"
+            ? "Refreshing career picks for your interests…"
+            : "Try Refresh feed, or update interests in Settings."
+        }
+        emptyAction={
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <RefreshFeedButton lane={lane} sources={[...refreshSources]} />
+            <Link
+              href="/settings?edit=interests"
+              className="text-sm text-[color:var(--accent)] underline-offset-4 hover:underline"
+            >
+              Edit interests
+            </Link>
+          </div>
+        }
+        bookmarkedIds={bookmarkedIds}
+      />
+    </>
+  );
+}
 
 export default async function ArticlesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ topic?: string; sort?: string }>;
+  searchParams: Promise<{ topic?: string; lane?: string }>;
 }) {
   const params = await searchParams;
+  const topic = params.topic;
+  const lane = parseLane(params.lane);
   const { user } = await requireUser();
-  const interests = await getUserInterestSlugs(user.id);
-  const sort = (params.sort as "relevant" | "latest" | "trending") || "relevant";
-
-  const items = await getPersonalizedFeed({
-    userId: user.id,
-    contentType: ["article", "newsletter", "blog"],
-    topic: params.topic,
-    sort,
-    limit: 40,
-  });
-
-  const supabase = await createClient();
-  const { data: bookmarks } = await supabase
-    .from("bookmarks")
-    .select("content_item_id")
-    .eq("user_id", user.id);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Blogs & Articles</h1>
-          <p className="mt-2 text-[color:var(--muted-foreground)]">
-            Personalized from DEV, Hashnode, Hacker News, Medium, Substack, and DevArena writers.
-          </p>
-        </div>
-        <RefreshFeedButton />
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <TopicChip label="All" href="/articles" active={!params.topic} />
-        {interests.map((slug) => (
-          <TopicChip
-            key={slug}
-            label={slug.replace(/-/g, " ")}
-            href={`/articles?topic=${slug}`}
-            active={params.topic === slug}
-          />
-        ))}
-      </div>
-
-      <div className="flex flex-wrap gap-2 text-sm">
-        {[
-          { key: "relevant", label: "Most relevant" },
-          { key: "latest", label: "Latest" },
-          { key: "trending", label: "Trending" },
-        ].map((s) => (
-          <a
-            key={s.key}
-            href={`/articles?sort=${s.key}${params.topic ? `&topic=${params.topic}` : ""}`}
-            className={
-              sort === s.key
-                ? "font-medium text-[color:var(--accent)]"
-                : "text-[color:var(--muted-foreground)] hover:text-[color:var(--foreground)]"
-            }
-          >
-            {s.label}
-          </a>
-        ))}
-      </div>
-
-      {items.length ? (
-        <FeedList
-          items={items}
-          bookmarkedIds={(bookmarks ?? []).map((b) => b.content_item_id).filter(Boolean) as string[]}
-        />
-      ) : (
-        <EmptyState
-          icon={BookOpen}
-          title="No articles matched"
-          description="Refresh the feed or broaden your interests in Settings."
-        />
-      )}
+      <ArticlesHeader lane={lane} />
+      <Suspense fallback={<FeedSkeleton rows={6} />}>
+        <ArticlesFeed userId={user.id} topic={topic} lane={lane} />
+      </Suspense>
     </div>
   );
 }

@@ -6,6 +6,7 @@ export type ExperienceLevel =
   | "professional";
 
 export type ContentType = "article" | "reddit" | "youtube" | "blog" | "newsletter";
+export type ContentLane = "skills" | "advice";
 export type AccessStatus = "public" | "preview" | "paywalled" | "external_only";
 export type ContentSourceKey =
   | "medium"
@@ -16,11 +17,32 @@ export type ContentSourceKey =
   | "reddit"
   | "youtube"
   | "devarena"
-  | "engineering_blog";
+  | "engineering_blog"
+  | "tech_news";
 
 export type TopicProgressStatus = "not_started" | "learning" | "completed" | "skipped";
 export type BlogStatus = "draft" | "published" | "unpublished";
 export type FeedbackType = "not_interested" | "show_more" | "show_fewer" | "hide_source";
+
+/** Saved from Most Popular — external ranked items, not feed content_items. */
+export interface PopularBookmark {
+  id: string;
+  external_id: string;
+  source: string;
+  kind: string;
+  title: string;
+  url: string;
+  discussion_url: string | null;
+  description: string | null;
+  author: string | null;
+  thumbnail_url: string | null;
+  interest: string | null;
+  host: string | null;
+  on_x: boolean;
+  metrics: Array<{ key: string; value: number }>;
+  published_at: string | null;
+  created_at: string;
+}
 
 export interface Profile {
   id: string;
@@ -60,6 +82,7 @@ export interface ContentItem {
   access_status: AccessStatus;
   topics: string[];
   tags: string[];
+  content_lane: ContentLane;
   reading_time_minutes: number | null;
   engagement: Record<string, number | string | null>;
   is_active: boolean;
@@ -84,6 +107,8 @@ export interface NormalizedContent {
   accessStatus?: AccessStatus;
   topics?: string[];
   tags?: string[];
+  /** skills = tooling/tech; advice = career/motivation/getting-started */
+  contentLane?: ContentLane;
   readingTimeMinutes?: number;
   engagement?: Record<string, number | string | null>;
 }
@@ -175,7 +200,12 @@ export interface UserStats {
 export interface SyncResult {
   source: string;
   fetched: number;
+  /** Total rows written (inserts + updates). Prefer `inserted` for UX. */
   upserted: number;
+  /** Brand-new rows this sync (these get a fresh retrieved_at). */
+  inserted: number;
+  /** Existing rows touched without bumping retrieved_at. */
+  updated: number;
   skipped: number;
   error?: string;
 }

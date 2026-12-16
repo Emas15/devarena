@@ -1,113 +1,125 @@
-import { FeedList } from "@/components/content/feed-actions";
-import { TopicChip } from "@/components/content/topic-chip";
+import { FeedExplorer } from "@/components/content/feed-explorer";
+import { FeedSkeleton } from "@/components/content/feed-skeleton";
+import { AutoInterestSync } from "@/components/home/auto-interest-sync";
 import { RefreshFeedButton } from "@/components/home/refresh-feed-button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { INTEREST_SUBREDDITS } from "@/lib/constants";
 import { getUserInterestSlugs, requireUser } from "@/lib/auth/session";
+import { getBookmarkedContentItemIds } from "@/lib/bookmarks";
 import { getPersonalizedFeed } from "@/lib/feed";
-import { createClient } from "@/lib/supabase/server";
-import { MessageSquare } from "lucide-react";
+import type { ContentLane } from "@/lib/types";
+import Link from "next/link";
+import { Suspense } from "react";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Reddit" };
+
+function parseLane(raw?: string): ContentLane {
+  return raw === "advice" ? "advice" : "skills";
+}
+
+function RedditHeader({ lane }: { lane: ContentLane }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h1 className="font-display text-2xl font-bold uppercase tracking-tight sm:text-3xl">
+        Reddit
+      </h1>
+      <RefreshFeedButton
+        lane={lane}
+        sources={lane === "advice" ? ["reddit"] : ["reddit", "hackernews"]}
+      />
+    </div>
+  );
+}
+
+async function RedditFeed({
+  userId,
+  topic,
+  lane,
+}: {
+  userId: string;
+  topic?: string;
+  lane: ContentLane;
+}) {
+  const interests = await getUserInterestSlugs(userId);
+  const communities = [
+    ...new Set(
+      interests.flatMap((slug) => INTEREST_SUBREDDITS[slug] ?? []).slice(0, 12),
+    ),
+  ];
+
+  const [items, bookmarkedIds] = await Promise.all([
+    getPersonalizedFeed({
+      userId,
+      interests,
+      contentType: "reddit",
+      sort: "relevant",
+      limit: lane === "advice" ? 40 : 24,
+      lite: true,
+      lane,
+    }),
+    getBookmarkedContentItemIds(userId),
+  ]);
+
+  const thinFeed = items.length < (lane === "advice" ? 8 : 3);
+  const refreshSources =
+    lane === "advice" ? (["reddit"] as const) : (["reddit", "hackernews"] as const);
+
+  return (
+    <>
+      <AutoInterestSync
+        thinFeed={thinFeed}
+        lane={lane}
+        prioritize={[...refreshSources]}
+      />
+      <FeedExplorer
+        items={items}
+        topics={interests}
+        communityTopics={lane === "skills" ? communities : undefined}
+        initialTopic={topic ?? null}
+        initialLane={lane}
+        syncSources={[...refreshSources]}
+        emptyIcon="message"
+        emptyTitle={
+          lane === "advice" ? "No advice threads yet" : "No discussions matched"
+        }
+        emptyDescription={
+          lane === "advice"
+            ? "Refreshing career picks for your interests…"
+            : "No posts for your interests yet — tap Refresh feed, or update interests in Settings."
+        }
+        emptyAction={
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <RefreshFeedButton lane={lane} sources={[...refreshSources]} />
+            <Link
+              href="/settings?edit=interests"
+              className="text-sm text-[color:var(--accent)] underline-offset-4 hover:underline"
+            >
+              Edit interests
+            </Link>
+          </div>
+        }
+        bookmarkedIds={bookmarkedIds}
+      />
+    </>
+  );
+}
 
 export default async function RedditPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sort?: string; community?: string }>;
+  searchParams: Promise<{ topic?: string; lane?: string }>;
 }) {
   const params = await searchParams;
+  const topic = params.topic;
+  const lane = parseLane(params.lane);
   const { user } = await requireUser();
-  const interests = await getUserInterestSlugs(user.id);
-  const sort =
-    (params.sort as "relevant" | "latest" | "trending" | "upvoted" | "discussed") || "relevant";
-
-  let items = await getPersonalizedFeed({
-    userId: user.id,
-    contentType: "reddit",
-    sort,
-    limit: 40,
-  });
-
-  if (params.community) {
-    items = items.filter(
-      (i) =>
-        String(i.engagement?.subreddit ?? "").toLowerCase() === params.community?.toLowerCase() ||
-        i.tags?.some((t) => t.toLowerCase().includes(params.community!.toLowerCase()))
-    );
-  }
-
-  const recommended = [
-    ...new Set(interests.flatMap((slug) => INTEREST_SUBREDDITS[slug] ?? []).slice(0, 12)),
-  ];
-
-  const supabase = await createClient();
-  const { data: followed } = await supabase
-    .from("followed_communities")
-    .select("*")
-    .eq("user_id", user.id);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Reddit discussions</h1>
-          <p className="mt-2 text-[color:var(--muted-foreground)]">
-            Communities matched to your interests. Engagement stats come from the Reddit API.
-          </p>
-        </div>
-        <RefreshFeedButton />
-      </div>
-
-      <section className="card-surface p-5">
-        <h2 className="font-semibold">Recommended communities</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {recommended.map((sub) => (
-            <TopicChip
-              key={sub}
-              label={`r/${sub}`}
-              href={`/reddit?community=${sub}`}
-              active={params.community === sub}
-            />
-          ))}
-        </div>
-        {(followed ?? []).length ? (
-          <p className="mt-3 text-xs text-[color:var(--muted-foreground)]">
-            Following: {(followed ?? []).map((f) => f.community_name).join(", ")}
-          </p>
-        ) : null}
-      </section>
-
-      <div className="flex flex-wrap gap-3 text-sm">
-        {[
-          ["relevant", "Most relevant"],
-          ["latest", "Latest"],
-          ["trending", "Trending"],
-          ["upvoted", "Most upvoted"],
-          ["discussed", "Most discussed"],
-        ].map(([key, label]) => (
-          <a
-            key={key}
-            href={`/reddit?sort=${key}${params.community ? `&community=${params.community}` : ""}`}
-            className={
-              sort === key
-                ? "font-medium text-[color:var(--accent)]"
-                : "text-[color:var(--muted-foreground)]"
-            }
-          >
-            {label}
-          </a>
-        ))}
-      </div>
-
-      {items.length ? (
-        <FeedList items={items} />
-      ) : (
-        <EmptyState
-          icon={MessageSquare}
-          title="No Reddit discussions yet"
-          description="Configure Reddit API credentials in .env.local, then refresh the feed."
-        />
-      )}
+      <RedditHeader lane={lane} />
+      <Suspense fallback={<FeedSkeleton rows={6} />}>
+        <RedditFeed userId={user.id} topic={topic} lane={lane} />
+      </Suspense>
     </div>
   );
 }

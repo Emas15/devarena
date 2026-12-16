@@ -1,4 +1,5 @@
-import { INTEREST_KEYWORDS } from "@/lib/constants";
+import { INTEREST_KEYWORDS, INTEREST_SUBREDDITS } from "@/lib/constants";
+import { bestInterestScore } from "@/lib/interest-match";
 import type { ContentItem } from "@/lib/types";
 
 export interface RankOptions {
@@ -111,11 +112,12 @@ const PREFERENCE_KEYWORDS: Record<string, string[]> = {
   ],
 };
 
-const W_TOPIC = 0.4;
-const W_FRESHNESS = 0.25;
-const W_PREFERENCE = 0.15;
-const W_SOURCE = 0.1;
-const W_ENGAGEMENT = 0.1;
+// Interest match is primary; freshness (incl. just-synced) is secondary.
+const W_TOPIC = 0.5;
+const W_FRESHNESS = 0.24;
+const W_PREFERENCE = 0.11;
+const W_SOURCE = 0.08;
+const W_ENGAGEMENT = 0.07;
 
 const MS_DAY = 86_400_000;
 
@@ -162,6 +164,7 @@ export function scoreTopicOverlap(
   if (interestSlugs.length === 0) return 0.35;
 
   const topics = new Set((item.topics ?? []).map((t) => t.toLowerCase()));
+  const tags = (item.tags ?? []).map((t) => t.toLowerCase());
   const text = itemText(item);
   let hits = 0;
   let weight = 0;
@@ -169,29 +172,58 @@ export function scoreTopicOverlap(
   for (const slug of interestSlugs) {
     weight += 1;
     const slugNorm = slug.toLowerCase();
+    const slugWords = slugNorm.replace(/-/g, " ");
     if (topics.has(slugNorm)) {
       hits += 1;
       continue;
     }
 
-    const keywords = INTEREST_KEYWORDS[slug] ?? [slug.replace(/-/g, " ")];
-    const matched = keywords.some((kw) => text.includes(kw.toLowerCase()));
-    if (matched || text.includes(slug.replace(/-/g, " "))) {
-      hits += 0.7;
+    const keywords = INTEREST_KEYWORDS[slug] ?? [slugWords];
+    const keywordHit = keywords.some((kw) => text.includes(kw.toLowerCase()));
+    if (keywordHit || text.includes(slugWords)) {
+      hits += 0.85;
+      continue;
     }
+
+    // Reddit / source tags: r/netsec should match application-security interests.
+    const subs = INTEREST_SUBREDDITS[slug] ?? [];
+    const subHit = subs.some((sub) => {
+      const s = sub.toLowerCase();
+      return tags.some((t) => t.includes(s) || t.includes(`r/${s}`));
+    });
+    if (subHit) {
+      hits += 0.9;
+      continue;
+    }
+
   }
 
   return clamp01(hits / weight);
 }
 
-/** 0.25 — newer content scores higher (~30-day half-life) */
+/** Newer publish dates score higher; just-synced (retrieved_at) boosts hard so refresh surfaces new rows first. */
 export function scoreFreshness(item: ContentItem, now = Date.now()): number {
-  const raw = item.published_at || item.retrieved_at || item.created_at;
-  if (!raw) return 0.2;
-  const ts = new Date(raw).getTime();
-  if (Number.isNaN(ts)) return 0.2;
-  const ageDays = Math.max(0, (now - ts) / MS_DAY);
-  return clamp01(Math.exp(-ageDays / 43));
+  let publish = 0.2;
+  if (item.published_at) {
+    const ts = new Date(item.published_at).getTime();
+    if (!Number.isNaN(ts)) {
+      const ageDays = Math.max(0, (now - ts) / MS_DAY);
+      publish = clamp01(Math.exp(-ageDays / 43));
+    }
+  }
+
+  let retrieved = 0;
+  const retRaw = item.retrieved_at || item.created_at;
+  if (retRaw) {
+    const ts = new Date(retRaw).getTime();
+    if (!Number.isNaN(ts)) {
+      const ageHours = Math.max(0, (now - ts) / 3_600_000);
+      // ~1 within the hour of sync, still strong for ~1 day, then fades.
+      retrieved = clamp01(Math.exp(-ageHours / 20));
+    }
+  }
+
+  return clamp01(publish * 0.35 + retrieved * 0.65);
 }
 
 /** 0.15 — learning preference keyword match */
@@ -265,7 +297,9 @@ export function scoreEngagementFeedback(
 }
 
 export function scoreItem(item: ContentItem, options: RankOptions): number {
-  const topic = scoreTopicOverlap(item, options.interestSlugs);
+  const soft = scoreTopicOverlap(item, options.interestSlugs);
+  const hard = Math.min(1, bestInterestScore(item, options.interestSlugs) / 6);
+  const topic = soft * 0.35 + hard * 0.65;
   const freshness = scoreFreshness(item);
   const preference = scorePreference(item, options.learningPreferenceSlugs);
   const source = scoreSourceQuality(item, options.sourceQuality);

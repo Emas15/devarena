@@ -4,10 +4,16 @@ import type { NormalizedContent } from "@/lib/types";
 import {
   type ContentAdapter,
   inferTopics,
+  keepInterestMatched,
   parseFeedList,
   stripHtml,
+  tagsFromInterestKeywords,
   withDefaults,
 } from "@/lib/adapters/base";
+import {
+  adviceBlogTags,
+  stampAdviceLane,
+} from "@/lib/adapters/lanes/advice";
 
 type MediumItem = {
   title?: string;
@@ -76,9 +82,22 @@ function mapItem(item: MediumItem, slugs: string[]): NormalizedContent | null {
 export const mediumAdapter: ContentAdapter = {
   key: "medium",
 
-  async fetch(interestSlugs) {
+  async fetch(interestSlugs, ctx) {
+    const advice = ctx?.lane === "advice";
     const slugs = resolveSlugs(interestSlugs);
-    const feeds = parseFeedList(process.env.MEDIUM_TAG_FEEDS);
+    const envFeeds = advice
+      ? []
+      : parseFeedList(process.env.MEDIUM_TAG_FEEDS);
+    // Advice: fewer RSS feeds in parallel = much faster refresh + still rich.
+    const tagList = advice
+      ? adviceBlogTags(slugs, ctx?.careers, 5)
+      : tagsFromInterestKeywords(slugs).slice(0, 8);
+    const interestFeeds = tagList.map(
+      (tag) => `https://medium.com/feed/tag/${encodeURIComponent(tag)}`,
+    );
+    const feeds = [...envFeeds, ...interestFeeds]
+      .filter((url, i, arr) => arr.indexOf(url) === i)
+      .slice(0, advice ? 5 : 10);
 
     if (feeds.length === 0) {
       return {
@@ -92,21 +111,48 @@ export const mediumAdapter: ContentAdapter = {
     const errors: string[] = [];
     const seen = new Set<string>();
 
-    for (const feedUrl of feeds) {
-      try {
+    const settled = await Promise.allSettled(
+      feeds.map(async (feedUrl) => {
         const feed = await parser.parseURL(feedUrl);
-        for (const entry of feed.items ?? []) {
-          const mapped = mapItem(entry, slugs);
-          if (!mapped) continue;
-          if (seen.has(mapped.originalUrl)) continue;
-          seen.add(mapped.originalUrl);
-          items.push(mapped);
-        }
-      } catch (e) {
+        return { feedUrl, entries: feed.items ?? [] };
+      }),
+    );
+
+    for (const outcome of settled) {
+      if (outcome.status === "rejected") {
         errors.push(
-          `${feedUrl}: ${e instanceof Error ? e.message : String(e)}`,
+          outcome.reason instanceof Error
+            ? outcome.reason.message
+            : String(outcome.reason),
         );
+        continue;
       }
+      for (const entry of outcome.value.entries) {
+        const mapped = mapItem(entry, slugs);
+        if (!mapped) continue;
+        if (!advice && !keepInterestMatched(mapped, slugs)) continue;
+        if (seen.has(mapped.originalUrl)) continue;
+        seen.add(mapped.originalUrl);
+        items.push(mapped);
+      }
+    }
+
+    if (advice) {
+      const stamped = stampAdviceLane(items, {
+        trustSource: true,
+        interestSlugs: slugs,
+      });
+      return {
+        items: stamped,
+        error:
+          stamped.length === 0
+            ? errors.length
+              ? errors.slice(0, 3).join("; ")
+              : "No advice Medium posts matched"
+            : errors.length
+              ? errors.slice(0, 3).join("; ")
+              : undefined,
+      };
     }
 
     return {

@@ -6,6 +6,10 @@ import {
   tagsFromInterestKeywords,
   withDefaults,
 } from "@/lib/adapters/base";
+import {
+  adviceBlogTags,
+  stampAdviceLane,
+} from "@/lib/adapters/lanes/advice";
 
 interface DevToArticle {
   id: number;
@@ -73,29 +77,49 @@ function mapArticle(article: DevToArticle, slugs: string[]): NormalizedContent {
   });
 }
 
+async function fetchTag(tag: string, perPage = 20): Promise<DevToArticle[]> {
+  const res = await fetch(
+    `https://dev.to/api/articles?per_page=${perPage}&tag=${encodeURIComponent(tag)}`,
+    { headers: { Accept: "application/json" }, next: { revalidate: 0 } },
+  );
+  if (!res.ok) throw new Error(`devto:${tag} HTTP ${res.status}`);
+  const articles = (await res.json()) as DevToArticle[];
+  return Array.isArray(articles) ? articles : [];
+}
+
 export const devtoAdapter: ContentAdapter = {
   key: "devto",
 
-  async fetch(interestSlugs) {
+  async fetch(interestSlugs, ctx) {
+    const advice = ctx?.lane === "advice";
     const slugs = resolveSlugs(interestSlugs);
-    const tags = tagsFromInterestKeywords(slugs).slice(0, 10);
+    // Advice: high-yield career/roadmap tags, one parallel wave.
+    const tags = advice
+      ? adviceBlogTags(slugs, ctx?.careers, 6)
+      : tagsFromInterestKeywords(slugs).slice(0, 6);
     const items: NormalizedContent[] = [];
     const errors: string[] = [];
     const seen = new Set<number>();
+    const perPage = advice ? 30 : 20;
 
-    for (const tag of tags) {
-      try {
-        const res = await fetch(
-          `https://dev.to/api/articles?per_page=30&tag=${encodeURIComponent(tag)}`,
-          { headers: { Accept: "application/json" }, next: { revalidate: 0 } },
-        );
-        if (!res.ok) {
-          errors.push(`devto:${tag} HTTP ${res.status}`);
+    const batchSize = advice ? tags.length : 3;
+    for (let i = 0; i < tags.length; i += batchSize) {
+      const batch = tags.slice(i, i + batchSize);
+      const settled = await Promise.allSettled(
+        batch.map((tag) => fetchTag(tag, perPage)),
+      );
+      for (let j = 0; j < settled.length; j += 1) {
+        const outcome = settled[j]!;
+        const tag = batch[j]!;
+        if (outcome.status === "rejected") {
+          errors.push(
+            outcome.reason instanceof Error
+              ? outcome.reason.message
+              : `devto:${tag} failed`,
+          );
           continue;
         }
-        const articles = (await res.json()) as DevToArticle[];
-        if (!Array.isArray(articles)) continue;
-        for (const article of articles) {
+        for (const article of outcome.value) {
           if (!article?.id || !article.title || !(article.url || article.canonical_url)) {
             continue;
           }
@@ -103,9 +127,25 @@ export const devtoAdapter: ContentAdapter = {
           seen.add(article.id);
           items.push(mapArticle(article, slugs));
         }
-      } catch (e) {
-        errors.push(e instanceof Error ? e.message : "devto fetch failed");
       }
+    }
+
+    if (advice) {
+      const stamped = stampAdviceLane(items, {
+        trustSource: true,
+        interestSlugs: slugs,
+      });
+      return {
+        items: stamped,
+        error:
+          stamped.length === 0
+            ? errors.length
+              ? errors.slice(0, 3).join("; ")
+              : "No advice DEV posts matched"
+            : errors.length
+              ? errors.slice(0, 3).join("; ")
+              : undefined,
+      };
     }
 
     return {

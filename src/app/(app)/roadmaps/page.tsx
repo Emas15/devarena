@@ -1,11 +1,8 @@
-import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
-import { requireUser } from "@/lib/auth/session";
+import { RoadmapsExplorer } from "@/components/roadmaps/roadmaps-explorer";
+import { getUserCareerSlugs, requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { Map } from "lucide-react";
-import Link from "next/link";
 
-export const metadata = { title: "Career Roadmaps" };
+export const metadata = { title: "Career Journeys" };
 
 export default async function RoadmapsPage({
   searchParams,
@@ -13,87 +10,54 @@ export default async function RoadmapsPage({
   searchParams: Promise<{ q?: string; category?: string }>;
 }) {
   const params = await searchParams;
-  await requireUser();
+  const { user } = await requireUser();
   const supabase = await createClient();
 
-  let query = supabase
-    .from("roadmaps")
-    .select("*")
-    .eq("is_published", true)
-    .order("role_name");
-
-  if (params.category) query = query.eq("category", params.category);
-  if (params.q) {
-    query = query.or(
-      `title.ilike.%${params.q}%,role_name.ilike.%${params.q}%,summary.ilike.%${params.q}%`
-    );
-  }
-
-  const { data: roadmaps } = await query;
-  const categories = [...new Set((roadmaps ?? []).map((r) => r.category))];
+  const [{ data: roadmaps }, careers] = await Promise.all([
+    supabase
+      .from("roadmaps")
+      .select(
+        "id, slug, title, role_name, category, summary, estimated_months, difficulty",
+      )
+      .eq("is_published", true)
+      .order("role_name"),
+    getUserCareerSlugs(user.id),
+  ]);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Career Roadmaps</h1>
-        <p className="mt-2 text-[color:var(--muted-foreground)]">
-          Structured learning paths with real resources, projects, and progress tracking.
-        </p>
-      </div>
-
-      <form className="max-w-md">
-        <Input name="q" defaultValue={params.q} placeholder="Search roles…" />
-      </form>
-
-      <div className="flex flex-wrap gap-2">
-        <Link
-          href="/roadmaps"
-          className={`rounded-full border px-3 py-1 text-xs ${!params.category ? "border-[color:var(--accent)] text-[color:var(--accent)]" : ""}`}
-        >
-          All
-        </Link>
-        {categories.map((c) => (
-          <Link
-            key={c}
-            href={`/roadmaps?category=${encodeURIComponent(c)}`}
-            className={`rounded-full border px-3 py-1 text-xs ${
-              params.category === c ? "border-[color:var(--accent)] text-[color:var(--accent)]" : ""
-            }`}
-          >
-            {c}
-          </Link>
-        ))}
-      </div>
-
-      {(roadmaps ?? []).length ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {(roadmaps ?? []).map((roadmap) => (
-            <Link
-              key={roadmap.id}
-              href={`/roadmaps/${roadmap.slug}`}
-              className="card-surface p-5 transition-colors hover:border-[color:var(--accent)]/40"
-            >
-              <p className="text-xs uppercase tracking-wide text-[color:var(--muted-foreground)]">
-                {roadmap.category}
-              </p>
-              <h2 className="mt-2 text-lg font-semibold">{roadmap.title}</h2>
-              <p className="mt-2 text-sm text-[color:var(--muted-foreground)] line-clamp-3">
-                {roadmap.summary}
-              </p>
-              <p className="mt-4 text-xs text-[color:var(--muted-foreground)]">
-                {roadmap.estimated_months ? `~${roadmap.estimated_months} months · ` : ""}
-                {roadmap.difficulty}
-              </p>
-            </Link>
-          ))}
+    <div className="space-y-8">
+      <header className="overflow-hidden rounded-[1.35rem] ink-panel">
+        <div className="relative px-5 py-7 sm:px-8 sm:py-9">
+          <div className="pointer-events-none absolute -right-10 top-0 h-40 w-40 rounded-full bg-[color:var(--accent)]/25 blur-2xl" />
+          <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[color:var(--accent)]">
+            Expeditions
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-bold uppercase tracking-tight text-[color:var(--panel-ink-fg)] sm:text-5xl">
+            Career Journeys
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm text-[color:var(--panel-ink-fg)]/70 sm:text-base">
+            Pick a path. Walk the map, clear camps, and follow free + paid
+            resources with real URLs. Pace is yours — we assume ~8 hrs/week
+            when quoting months.
+          </p>
         </div>
-      ) : (
-        <EmptyState
-          icon={Map}
-          title="No roadmaps found"
-          description="Seed roadmaps via POST /api/admin/seed-roadmaps with Authorization: Bearer $CRON_SECRET"
-        />
-      )}
+      </header>
+
+      <RoadmapsExplorer
+        roadmaps={(roadmaps ?? []) as Array<{
+          id: string;
+          slug: string;
+          title: string;
+          role_name: string;
+          category: string;
+          summary: string;
+          estimated_months: number | null;
+          difficulty: string | null;
+        }>}
+        initialQuery={params.q ?? ""}
+        initialCategory={params.category ?? ""}
+        preferredCareerSlug={careers[0] ?? null}
+      />
     </div>
   );
 }

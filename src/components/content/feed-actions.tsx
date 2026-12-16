@@ -3,7 +3,7 @@
 import { ContentCard } from "@/components/content/content-card";
 import type { ContentItem } from "@/lib/types";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function FeedList({
   items,
@@ -14,7 +14,11 @@ export function FeedList({
 }) {
   const router = useRouter();
   const [hidden, setHidden] = useState<Set<string>>(new Set());
-  const [bookmarks, setBookmarks] = useState<Set<string>>(new Set(bookmarkedIds));
+  const [bookmarks, setBookmarks] = useState<Set<string>>(() => new Set(bookmarkedIds));
+
+  useEffect(() => {
+    setBookmarks(new Set(bookmarkedIds));
+  }, [bookmarkedIds]);
 
   async function toggleBookmark(id: string) {
     const removing = bookmarks.has(id);
